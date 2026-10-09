@@ -43,9 +43,16 @@ public static class DependencyInjection
         var mapboxOptions = configuration.GetSection(MapboxOptions.SectionName).Get<MapboxOptions>() ?? new MapboxOptions();
         if (!Uri.TryCreate(mapboxOptions.BaseUrl, UriKind.Absolute, out var mapboxBaseUri) || mapboxOptions.TimeoutSeconds <= 0)
             throw new InvalidOperationException("Mapbox configuration is invalid.");
+        var weatherOptions = configuration.GetSection(WeatherOptions.SectionName).Get<WeatherOptions>() ?? new WeatherOptions();
+        var openMeteoOptions = configuration.GetSection(OpenMeteoOptions.SectionName).Get<OpenMeteoOptions>() ?? new OpenMeteoOptions();
+        ValidateWeatherOptions(weatherOptions, openMeteoOptions);
+        var forecastBaseUri = new Uri(openMeteoOptions.ForecastBaseUrl, UriKind.Absolute);
+        var archiveBaseUri = new Uri(openMeteoOptions.ArchiveBaseUrl, UriKind.Absolute);
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(importOptions);
+        services.AddSingleton(weatherOptions);
+        services.AddSingleton(openMeteoOptions);
         services.Configure<WikimediaOptions>(configuration.GetSection(WikimediaOptions.SectionName));
         services.Configure<WikidataOptions>(configuration.GetSection(WikidataOptions.SectionName));
         services.Configure<WikipediaOptions>(configuration.GetSection(WikipediaOptions.SectionName));
@@ -67,6 +74,17 @@ public static class DependencyInjection
         {
             client.BaseAddress = mapboxBaseUri;
             client.Timeout = TimeSpan.FromSeconds(mapboxOptions.TimeoutSeconds);
+        });
+        services.AddSingleton<IOpenMeteoRequestGate, OpenMeteoRequestGate>();
+        services.AddHttpClient(OpenMeteoWeatherProvider.ForecastClientName, client =>
+        {
+            client.BaseAddress = forecastBaseUri;
+            ConfigureOpenMeteoClient(client, openMeteoOptions);
+        });
+        services.AddHttpClient(OpenMeteoWeatherProvider.ArchiveClientName, client =>
+        {
+            client.BaseAddress = archiveBaseUri;
+            ConfigureOpenMeteoClient(client, openMeteoOptions);
         });
 
         var placesOptions = configuration.GetSection("PlacesImport").Get<PlacesImportOptions>() ?? new();
@@ -103,6 +121,8 @@ public static class DependencyInjection
         services.AddScoped<IWikipediaSummaryProvider, WikipediaSummaryProvider>();
         services.AddScoped<IImageProvider, WikimediaCommonsImageProvider>();
         services.AddScoped<IRoutingProvider, MapboxDirectionsProvider>();
+        services.AddScoped<IWeatherProvider, OpenMeteoWeatherProvider>();
+        services.AddScoped<IWeatherSnapshotRepository, WeatherSnapshotRepository>();
         services.AddScoped<IDestinationImportRepository, DestinationImportRepository>();
         services.AddScoped<SeedWikidataIdsSeeder>();
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
@@ -136,7 +156,30 @@ public static class DependencyInjection
             throw new InvalidOperationException("Places/Overpass configuration is invalid.");
     }
 
+    internal static void ValidateWeatherOptions(WeatherOptions weather, OpenMeteoOptions openMeteo)
+    {
+        if (weather.ForecastDays is <= 0 or > 7 || weather.ForecastHorizonDays is <= 0 or > 16
+            || weather.ForecastDays > weather.ForecastHorizonDays || weather.ForecastTtlMinutes <= 0
+            || weather.ClimateTtlDays <= 0 || weather.ClimateStartYear < 1950
+            || weather.ClimateEndYear < weather.ClimateStartYear || weather.CoordinatePrecision is < 0 or > 4
+            || string.IsNullOrWhiteSpace(weather.TimeZoneId)
+            || !Uri.TryCreate(openMeteo.ForecastBaseUrl, UriKind.Absolute, out _)
+            || !Uri.TryCreate(openMeteo.ArchiveBaseUrl, UriKind.Absolute, out _)
+            || openMeteo.TimeoutSeconds <= 0 || openMeteo.MaxConcurrency is <= 0 or > 16
+            || string.IsNullOrWhiteSpace(openMeteo.UserAgent))
+            throw new InvalidOperationException("Weather/Open-Meteo configuration is invalid.");
+        try { _ = TimeZoneInfo.FindSystemTimeZoneById(weather.TimeZoneId); }
+        catch (TimeZoneNotFoundException) { throw new InvalidOperationException("Weather/Open-Meteo configuration is invalid."); }
+        catch (InvalidTimeZoneException) { throw new InvalidOperationException("Weather/Open-Meteo configuration is invalid."); }
+    }
+
     private static void ConfigureWikimediaClient(HttpClient client, WikimediaOptions options)
+    {
+        client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+    }
+
+    private static void ConfigureOpenMeteoClient(HttpClient client, OpenMeteoOptions options)
     {
         client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
         client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);

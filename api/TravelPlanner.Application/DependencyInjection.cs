@@ -11,6 +11,7 @@ public static class DependencyInjection
         services.AddScoped<IRecommendationService, RecommendationService>();
         services.AddScoped<IDestinationImportService, DestinationImportService>();
         services.AddScoped<IDestinationSearchService, DestinationSearchService>();
+        services.AddScoped<IWeatherService, WeatherService>();
         return services;
     }
 }

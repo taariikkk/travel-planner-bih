@@ -15,3 +15,14 @@ export type Destination = {
   population?: number | null; imageUrl?: string | null; imageAttribution?: ImageAttribution | null;
   descriptionAttribution?: TextAttribution | null; descriptionLanguage?: "bs" | "en" | null;
 };
+
+export type WeatherForecastDay = {
+  date: string; weatherCode: number; minTemperatureC: number | null; maxTemperatureC: number | null;
+  precipitationProbabilityPercent: number | null; precipitationMm: number | null; maxWindSpeedKmh: number | null;
+};
+export type WeatherResponse = {
+  latitude: number; longitude: number; requestedDate: string; timezone: string;
+  forecast: { data: WeatherForecastDay[]; fetchedAt: string; isStale: boolean } | null;
+  climate: { data: { month: number; averageTemperatureC: number; referencePeriod: string }; fetchedAt: string; isStale: boolean } | null;
+  attribution: { name: string; url: string; license: string };
+};

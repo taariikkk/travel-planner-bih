@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { apiFetch, getErrorMessage } from "../../lib/api";
 import { formatTag, getLanguage, LANGUAGE_COOKIE, text } from "../../lib/i18n";
 import DestinationPlacesRefresh from "./destination-places-refresh";
@@ -9,6 +10,7 @@ import { DestinationPlacesProvider } from "./destination-places-context";
 import DestinationPlacesExplorer from "./destination-places-explorer";
 import DestinationFavoriteButton from "./destination-favorite-button";
 import { formatDestinationStatistics } from "./destination-statistics";
+import DestinationWeather, { DestinationWeatherFallback } from "./destination-weather";
 import type { Destination } from "./types";
 import styles from "./destination.module.css";
 
@@ -28,11 +30,9 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
   const token = process.env.MAPBOX_ACCESS_TOKEN?.trim();
   const publicToken = token?.startsWith("pk.") ? token : null;
   const statistics = formatDestinationStatistics(destination, language, extra);
-  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
   const quickFacts = [
     { label: labels.stay, value: `${destination.suggestedStayMinDays}–${destination.suggestedStayMaxDays} ${labels.days}` },
     { label: labels.bestTime, value: destination.bestTimeToVisit },
-    ...(destination.averageTemperatureC != null ? [{ label: extra.temperature, value: `${number.format(destination.averageTemperatureC)} °C` }] : []),
   ];
   const hasDescription = destination.description.trim().length > 0;
 
@@ -54,7 +54,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
 
       <div className={styles.detailColumn}>
         <section className={styles.detailSection} aria-labelledby="overview-title"><span>01</span><div><h2 id="overview-title">{extra.overview}</h2>{hasDescription ? <><p lang={destination.descriptionLanguage ?? language}>{destination.description}</p>{destination.descriptionAttribution ? <p className={styles.attribution}>{extra.descriptionAttribution}: <a href={destination.descriptionAttribution.url} target="_blank" rel="noreferrer">{destination.descriptionAttribution.license} ↗</a></p> : null}</> : <p>{extra.descriptionEmpty}</p>}</div></section>
-        <section className={styles.detailSection} aria-labelledby="weather-title"><span>02</span><div><h2 id="weather-title">{extra.weather}</h2><p>{extra.weatherEmpty}</p></div></section>
+        <section className={styles.detailSection} aria-labelledby="weather-title"><span>02</span><div><h2 id="weather-title">{extra.weather}</h2><Suspense fallback={<DestinationWeatherFallback language={language} />}><DestinationWeather latitude={destination.latitude} longitude={destination.longitude} language={language} /></Suspense></div></section>
         <section className={styles.detailSection} aria-labelledby="facts-title"><span>03</span><div><h2 id="facts-title">{extra.facts}</h2>{quickFacts.length ? <dl className={styles.quickFacts}>{quickFacts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl> : <p>{extra.factsEmpty}</p>}</div></section>
         <section className={styles.detailSection} aria-labelledby="places-title"><span>04</span><DestinationPlacesExplorer destination={destination} token={publicToken} language={language} /></section>
       </div>

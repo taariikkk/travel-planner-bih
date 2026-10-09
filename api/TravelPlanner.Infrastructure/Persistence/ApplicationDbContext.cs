@@ -160,9 +160,14 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
         modelBuilder.Entity<WeatherSnapshot>(entity =>
         {
             entity.ToTable("WeatherSnapshot");
-            entity.Property(snapshot => snapshot.RawData).IsRequired();
+            entity.Property(snapshot => snapshot.Latitude).HasPrecision(6, 4);
+            entity.Property(snapshot => snapshot.Longitude).HasPrecision(7, 4);
+            entity.Property(snapshot => snapshot.SnapshotType).IsRequired().HasMaxLength(16);
+            entity.Property(snapshot => snapshot.PeriodKey).IsRequired().HasMaxLength(32);
+            entity.Property(snapshot => snapshot.RawData).IsRequired().HasColumnType("jsonb");
+            entity.HasIndex(snapshot => new { snapshot.SnapshotType, snapshot.Latitude, snapshot.Longitude, snapshot.PeriodKey }).IsUnique();
             entity.HasOne(snapshot => snapshot.Destination).WithMany(destination => destination.WeatherSnapshots)
-                .HasForeignKey(snapshot => snapshot.DestinationId).OnDelete(DeleteBehavior.Cascade);
+                .HasForeignKey(snapshot => snapshot.DestinationId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<SavedPlace>(entity =>

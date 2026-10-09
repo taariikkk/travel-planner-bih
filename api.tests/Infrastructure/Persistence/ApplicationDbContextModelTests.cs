@@ -55,6 +55,7 @@ public sealed class ApplicationDbContextModelTests
         var tripDay = context.Model.FindEntityType(typeof(TripDay))!;
         var itineraryItem = context.Model.FindEntityType(typeof(ItineraryItem))!;
         var savedPlace = context.Model.FindEntityType(typeof(SavedPlace))!;
+        var weather = context.Model.FindEntityType(typeof(WeatherSnapshot))!;
 
         Assert.Equal("text[]", user.FindProperty(nameof(User.Preferences))!.GetColumnType());
         Assert.Equal("text[]", destination.FindProperty(nameof(Destination.Tags))!.GetColumnType());
@@ -86,6 +87,11 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal("CURRENT_TIMESTAMP", savedPlace.FindProperty(nameof(SavedPlace.CreatedAt))!.GetDefaultValueSql());
         Assert.Contains(savedPlace.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(SavedPlace.UserId), nameof(SavedPlace.DestinationId)]));
         Assert.Contains(savedPlace.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(SavedPlace.UserId), nameof(SavedPlace.PlaceId)]));
+        Assert.True(weather.FindProperty(nameof(WeatherSnapshot.DestinationId))!.IsNullable);
+        Assert.Equal("jsonb", weather.FindProperty(nameof(WeatherSnapshot.RawData))!.GetColumnType());
+        Assert.Equal("numeric(6,4)", weather.FindProperty(nameof(WeatherSnapshot.Latitude))!.GetColumnType());
+        Assert.Contains(weather.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([
+            nameof(WeatherSnapshot.SnapshotType), nameof(WeatherSnapshot.Latitude), nameof(WeatherSnapshot.Longitude), nameof(WeatherSnapshot.PeriodKey)]));
         var designTimeSavedPlace = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SavedPlace))!;
         Assert.Contains(designTimeSavedPlace.GetCheckConstraints(), constraint => constraint.Name == "CK_SavedPlace_ExactlyOneTarget");
     }

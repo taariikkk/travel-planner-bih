@@ -22,6 +22,28 @@ public sealed class PlacesIntegrationTests
     private static readonly PlaceData Imported = new("node/123", "OSM name", "restaurant", 43.3, 17.8, DescriptionEn: "OSM description", Website: "https://example.org/");
 
     [PostgisFact]
+    public async Task Weather_cache_upsert_is_atomic_under_concurrency_and_keeps_the_newest_snapshot()
+    {
+        await using var database = await Database.CreateAsync();
+        var first = new WeatherCacheEntry(43.8563m, 18.4131m, "forecast", "2026-10-09", Now, Now.AddHours(1), "{\"timezone\":\"Europe/Sarajevo\",\"days\":[]}");
+        var second = first with { FetchedAt = Now.AddMinutes(1), ExpiresAt = Now.AddHours(2), RawData = "{\"timezone\":\"Europe/Sarajevo\",\"days\":[1]}" };
+        await Task.WhenAll(UpsertAsync(first), UpsertAsync(second));
+        await using var check = database.Context();
+        var snapshot = await check.WeatherSnapshots.SingleAsync();
+        Assert.Null(snapshot.DestinationId);
+        Assert.Equal(second.FetchedAt, snapshot.FetchedAt);
+        Assert.Equal(second.ExpiresAt, snapshot.ExpiresAt);
+        using var stored = JsonDocument.Parse(snapshot.RawData);
+        Assert.Equal(1, stored.RootElement.GetProperty("days").GetArrayLength());
+
+        async Task UpsertAsync(WeatherCacheEntry entry)
+        {
+            await using var context = database.Context();
+            await new WeatherSnapshotRepository(context).UpsertAsync(entry, default);
+        }
+    }
+
+    [PostgisFact]
     public async Task Shared_OSM_identity_preserves_references_and_manual_overrides_after_refresh()
     {
         await using var database = await Database.CreateAsync();
@@ -295,7 +317,7 @@ public sealed class PlacesIntegrationTests
             var database = new Database(connection, schema);
             await using var context = database.Context();
             await context.Database.ExecuteSqlRawAsync($"CREATE SCHEMA {schema}");
-            foreach (var table in new[] { "Destination", "Place", "DestinationPlace", "PlacesImportState", "OverpassRequestState", "User", "SavedPlace", "Trip", "TripDay", "ItineraryItem" })
+            foreach (var table in new[] { "Destination", "Place", "DestinationPlace", "PlacesImportState", "OverpassRequestState", "User", "SavedPlace", "Trip", "TripDay", "ItineraryItem", "WeatherSnapshot" })
                 await context.Database.ExecuteSqlRawAsync($"CREATE TABLE {schema}.\"{table}\" (LIKE public.\"{table}\" INCLUDING ALL)");
             await context.Database.ExecuteSqlRawAsync($"INSERT INTO {schema}.\"Destination\" SELECT * FROM public.\"Destination\"");
             await context.Database.ExecuteSqlRawAsync("""

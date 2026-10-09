@@ -201,11 +201,11 @@ Ne radi se prije nego što Overpass uvoz radi i vidiš šta nedostaje.
 - [ ] Pregled uvezenih opisa (ispravke ručnim vrijednostima)
 
 ### Open-Meteo integracija
-- [ ] `IWeatherProvider` interfejs
-- [ ] `OpenMeteoWeatherProvider` implementacija (prognoza + mjesečni klimatski prosjeci)
-- [ ] Endpoint `GET /api/weather?lat=&lng=&date=`
-- [ ] Keširanje u `WeatherSnapshot` sa osvježavanjem po isteku TTL-a (na zahtjev, bez Hangfirea)
-- [ ] Prikaz prognoze i prosječne temperature na stranici destinacije
+- [x] `IWeatherProvider` interfejs
+- [x] `OpenMeteoWeatherProvider` implementacija (prognoza + mjesečni klimatski prosjeci)
+- [x] Endpoint `GET /api/weather?lat=&lng=&date=`
+- [x] Keširanje u `WeatherSnapshot` sa osvježavanjem po isteku TTL-a (na zahtjev, bez Hangfirea)
+- [x] Prikaz prognoze i prosječne temperature na stranici destinacije
 
 **Definicija završenosti Sedmice 3-4**: korisnik odgovori na wizard, dobije
 rangirane preporuke sa objašnjenjem, koristi navigaciju (navbar, nakon prijave sidebar), na stranici "Istraži"
@@ -331,10 +331,3 @@ i deployovan je:
       funkcija, nije potrebna za MVP
 
 ---
-
-## Napomena o korištenju ovog fajla sa Codexom
-
-Ovaj fajl **nije** nešto što Codex automatski čita (to je posao AGENTS.md).
-Ovo je tvoj lični tracking alat: prije svakog Codex prompta, dođi ovdje, uzmi
-sljedeću nečekiranu stavku, i to postane sadržaj tvog zadatka. Kad Codex završi
-i ti provjeriš/commituješ, vrati se i čekiraj `[x]`.

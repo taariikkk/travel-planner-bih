@@ -986,21 +986,50 @@ namespace TravelPlanner.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("DestinationId")
+                    b.Property<Guid?>("DestinationId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("FetchedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(6, 4)
+                        .HasColumnType("numeric(6,4)");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("numeric(7,4)");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<string>("RawData")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("SnapshotType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("DestinationId");
 
-                    b.ToTable("WeatherSnapshot", (string)null);
+                    b.HasIndex("SnapshotType", "Latitude", "Longitude", "PeriodKey")
+                        .IsUnique();
+
+                    b.ToTable("WeatherSnapshot", t =>
+                        {
+                            t.HasCheckConstraint("CK_WeatherSnapshot_Latitude", "\"Latitude\" BETWEEN -90 AND 90");
+
+                            t.HasCheckConstraint("CK_WeatherSnapshot_Longitude", "\"Longitude\" BETWEEN -180 AND 180");
+                        });
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Accommodation", b =>
@@ -1135,8 +1164,7 @@ namespace TravelPlanner.Api.Migrations
                     b.HasOne("TravelPlanner.Api.Domain.Entities.Destination", "Destination")
                         .WithMany("WeatherSnapshots")
                         .HasForeignKey("DestinationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Destination");
                 });

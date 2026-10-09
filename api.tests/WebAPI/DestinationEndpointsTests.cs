@@ -160,6 +160,68 @@ public sealed class DestinationEndpointsTests
     }
 
     [Fact]
+    public async Task Weather_is_public_and_returns_forecast_and_climate()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        using var response = await client.GetAsync("/api/weather?lat=43.8563&lng=18.4131&date=2026-10-09");
+        var weather = await response.Content.ReadFromJsonAsync<WeatherResponse>();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(weather);
+        Assert.Single(weather.Forecast!.Data);
+        Assert.Equal(13.4, weather.Climate!.Data.AverageTemperatureC);
+        Assert.Equal(1, factory.Weather.Calls);
+    }
+
+    [Fact]
+    public async Task Weather_returns_climate_when_forecast_is_outside_the_available_horizon()
+    {
+        using var factory = new ApiFactory();
+        factory.Weather.Result = factory.Weather.Result! with
+        {
+            RequestedDate = new(2027, 7, 1),
+            Forecast = null,
+            Climate = new(new(7, 21.2, "1991–2020"), new(2026, 10, 9, 10, 0, 0, TimeSpan.Zero), false)
+        };
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/weather?lat=43.8563&lng=18.4131&date=2027-07-01");
+        var weather = await response.Content.ReadFromJsonAsync<WeatherResponse>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Null(weather!.Forecast);
+        Assert.Equal(21.2, weather.Climate!.Data.AverageTemperatureC);
+    }
+
+    [Theory]
+    [InlineData("/api/weather?lng=18&date=2026-10-09")]
+    [InlineData("/api/weather?lat=91&lng=18&date=2026-10-09")]
+    [InlineData("/api/weather?lat=43&lng=181&date=2026-10-09")]
+    [InlineData("/api/weather?lat=43&lng=18&date=09-10-2026")]
+    public async Task Weather_validates_coordinates_and_iso_date(string url)
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(url)).StatusCode);
+        Assert.Equal(0, factory.Weather.Calls);
+    }
+
+    [Fact]
+    public async Task Weather_returns_unavailable_and_is_rate_limited()
+    {
+        using var unavailableFactory = new ApiFactory();
+        unavailableFactory.Weather.Result = null;
+        using var unavailableClient = unavailableFactory.CreateClient();
+        Assert.Equal(HttpStatusCode.ServiceUnavailable,
+            (await unavailableClient.GetAsync("/api/weather?lat=43&lng=18&date=2026-10-09")).StatusCode);
+
+        using var limitedFactory = new ApiFactory(weatherPermitLimit: 1);
+        using var limitedClient = limitedFactory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await limitedClient.GetAsync("/api/weather?lat=43&lng=18&date=2026-10-09")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await limitedClient.GetAsync("/api/weather?lat=44&lng=17&date=2026-10-09")).StatusCode);
+    }
+
+    [Fact]
     public async Task Recommend_validates_request_and_returns_at_most_five_localized_results()
     {
         using var factory = new ApiFactory();
@@ -342,11 +404,12 @@ public sealed class DestinationEndpointsTests
     }
 
     private sealed class ApiFactory(int importPermitLimit = 5, int searchPermitLimit = 20,
-        bool useRealImporter = false, int? refreshTimeoutSeconds = null) : WebApplicationFactory<Program>
+        bool useRealImporter = false, int? refreshTimeoutSeconds = null, int weatherPermitLimit = 10) : WebApplicationFactory<Program>
     {
         public PlacesImporter Places { get; } = new();
         public ImportRepository ImportRepository { get; } = new();
         public GatedProvider Provider { get; } = new();
+        public Weather Weather { get; } = new();
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
@@ -359,7 +422,9 @@ public sealed class DestinationEndpointsTests
                 ["RateLimiting:DestinationImportPermitLimit"] = importPermitLimit.ToString(),
                 ["RateLimiting:DestinationImportWindowSeconds"] = "60",
                 ["RateLimiting:DestinationSearchPermitLimit"] = searchPermitLimit.ToString(),
-                ["RateLimiting:DestinationSearchWindowSeconds"] = "60"
+                ["RateLimiting:DestinationSearchWindowSeconds"] = "60",
+                ["RateLimiting:WeatherPermitLimit"] = weatherPermitLimit.ToString(),
+                ["RateLimiting:WeatherWindowSeconds"] = "60"
             }));
             builder.ConfigureTestServices(services =>
             {
@@ -391,6 +456,8 @@ public sealed class DestinationEndpointsTests
                 services.AddSingleton<IDestinationImportService>(new Importer());
                 services.RemoveAll<IDestinationSearchService>();
                 services.AddSingleton<IDestinationSearchService>(new Search());
+                services.RemoveAll<IWeatherService>();
+                services.AddSingleton<IWeatherService>(Weather);
             });
         }
     }
@@ -486,6 +553,20 @@ public sealed class DestinationEndpointsTests
     {
         public Task<DestinationImportResult> ImportAsync(string qid, CancellationToken cancellationToken) =>
             Task.FromResult(DestinationImportResult.Success("test-grad"));
+    }
+
+    private sealed class Weather : IWeatherService
+    {
+        public int Calls { get; private set; }
+        public WeatherResponse? Result { get; set; } = new(43.8563, 18.4131, new(2026, 10, 9), "Europe/Sarajevo",
+            new([new(new(2026, 10, 9), 1, 7, 18, 10, 0, 12)], new(2026, 10, 9, 10, 0, 0, TimeSpan.Zero), false),
+            new(new(10, 13.4, "1991–2020"), new(2026, 10, 9, 10, 0, 0, TimeSpan.Zero), false),
+            new("Open-Meteo", "https://open-meteo.com/", "CC BY 4.0"));
+        public Task<WeatherResponse?> GetWeatherAsync(double latitude, double longitude, DateOnly date, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(Result);
+        }
     }
 
     private sealed class Details : IDestinationDetailsRepository
