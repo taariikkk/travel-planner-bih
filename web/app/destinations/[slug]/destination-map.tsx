@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { GeoJSONSource, Map as MapboxMap, MapMouseEvent, Popup, SymbolLayerSpecification } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { Destination, Place } from "./types";
@@ -9,6 +9,7 @@ import { createClusteredPlaceSource, createPlaceFeatureCollection, getMapBoundsC
 import { getPlaceMarkerKind } from "./place-explorer-data";
 import { createMapFocusTracker, MAP_ICON_PATHS, mapAnimationDuration, mapFitPadding, markerSvg, observeMapSize, selectedMapPlace, shouldCloseMapPopup, validMapPlace, type MapFocusRequest, type MapIconKind } from "./map-presentation";
 import styles from "./destination-map.module.css";
+import { getMapRecovery, MAP_STYLES, mapHttpStatus, type MapMode } from "./map-recovery";
 
 const SOURCE = "destination-places";
 const CLUSTERS = "place-clusters";
@@ -44,10 +45,23 @@ export default function DestinationMap({ destination, token, language, places, s
   const latest = useRef({ places, selectedPlaceId, onPlaceSelect, focusRequest });
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
+  const recovery = getMapRecovery(token);
+  const recoveryState = useSyncExternalStore(recovery.subscribe, recovery.getSnapshot, recovery.getServerSnapshot);
+  const { mode, blocked, retryAt } = recoveryState;
+  const [retryClock, setRetryClock] = useState(0);
+  const retryReady = retryClock >= retryAt;
+  const [loadedMode, setLoadedMode] = useState<MapMode | null>(null);
+  const savedView = useRef<{ latitude: number; longitude: number; center: [number, number]; zoom: number; selection: string | null; popup: string | null } | null>(null);
+  const takeFocus = useRef(createMapFocusTracker());
   const latitude = destination.latitude;
   const longitude = destination.longitude;
   const hasCoordinates = latitude != null && longitude != null && Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
   const legendKinds = [...new Set(places.filter(validMapPlace).map(place => getPlaceMarkerKind(place.category)))];
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRetryClock(Date.now()), Math.max(0, retryAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [retryAt]);
 
   useEffect(() => {
     latest.current = { places, selectedPlaceId, onPlaceSelect, focusRequest };
@@ -55,28 +69,50 @@ export default function DestinationMap({ destination, token, language, places, s
   }, [places, selectedPlaceId, onPlaceSelect, focusRequest]);
 
   useEffect(() => {
-    if (!token || !hasCoordinates || latitude == null || longitude == null || !container.current) return;
+    if (blocked || !token || !hasCoordinates || latitude == null || longitude == null || !container.current) return;
     let disposed = false;
+    let stopped = false;
     let map: MapboxMap | undefined;
     let popup: Popup | undefined;
     let tooltip: Popup | undefined;
     let popupPlaceId: string | null = null;
-    let localSelection: string | null = null;
+    const saved = savedView.current;
+    const view = saved?.latitude === latitude && saved.longitude === longitude ? saved : null;
+    let localSelection: string | null = view?.selection ?? null;
     let hoveredId: string | null = null;
     let stopObserving: (() => void) | undefined;
-    const takeFocus = createMapFocusTracker();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const duration = () => mapAnimationDuration(reducedMotion.matches);
-    const timeout = window.setTimeout(() => { if (!disposed) setStatus("error"); }, 40000);
+    const releaseMap = () => {
+      sync.current = null;
+      mapRef.current = null;
+      stopObserving?.();
+      window.clearTimeout(timeout);
+      if (map) savedView.current = { latitude, longitude, center: map.getCenter().toArray(), zoom: map.getZoom(), selection: localSelection, popup: popupPlaceId };
+      tooltip?.remove();
+      popup?.remove();
+      map?.remove();
+      map = undefined;
+    };
+    const fail = () => {
+      if (disposed || stopped) return;
+      stopped = true;
+      setStatus("error");
+      // Leave the current Mapbox event stack before destroying its renderer.
+      queueMicrotask(() => { if (!disposed) releaseMap(); });
+    };
+    const timeout = window.setTimeout(fail, 40000);
 
     import("mapbox-gl").then(({ default: mapboxgl }) => {
-      if (disposed || !container.current) return;
+      if (disposed || stopped || !container.current) return;
+      setStatus("loading");
+      setLoadedMode(null);
       if (!mapboxgl.supported()) { window.clearTimeout(timeout); setStatus("error"); return; }
       map = new mapboxgl.Map({
         container: container.current, accessToken: token,
-        style: "mapbox://styles/mapbox/standard-satellite",
-        config: { basemap: { showRoadsAndTransit: true, showPedestrianRoads: true, showPlaceLabels: true, showRoadLabels: true, showPointOfInterestLabels: false, showTransitLabels: false, font: "Inter", lightPreset: "day" } },
-        projection: "mercator", center: [longitude, latitude], zoom: 14,
+        style: MAP_STYLES[mode],
+        ...(mode === "satellite" ? { config: { basemap: { showRoadsAndTransit: true, showPedestrianRoads: true, showPlaceLabels: true, showRoadLabels: true, showPointOfInterestLabels: false, showTransitLabels: false, font: "Inter", lightPreset: "day" } } } : {}),
+        projection: "mercator", center: view?.center ?? [longitude, latitude], zoom: view?.zoom ?? 14,
         pitch: 0, bearing: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
         cooperativeGestures: false, scrollZoom: true,
         locale: { "AttributionControl.ToggleAttribution": copy.attribution },
@@ -171,16 +207,23 @@ export default function DestinationMap({ destination, token, language, places, s
       new mapboxgl.Marker({ element: destinationButton, anchor: "bottom" }).setLngLat([longitude, latitude]).addTo(map);
 
       map.on("load", async () => {
-        if (disposed || !map) return;
+        if (disposed || stopped || !map) return;
         try {
+          if (mode === "streets") {
+            // Keep the fallback consistent with Standard Satellite: our database
+            // markers provide POIs; the basemap provides roads and place names.
+            for (const id of ["poi-label", "transit-label"]) {
+              if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+            }
+          }
           // A small fixed sprite set scales to thousands of GeoJSON points.
           await Promise.all((Object.keys(MAP_ICON_PATHS) as MapIconKind[]).flatMap(kind => [false, true].map(async selected => {
             const image = new Image(80, 88);
             image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markerSvg(kind, selected))}`;
             await image.decode();
-            if (!disposed && map) map.addImage(`${kind}${selected ? "-selected" : ""}`, image, { pixelRatio: 2 });
+            if (!disposed && !stopped && map) map.addImage(`${kind}${selected ? "-selected" : ""}`, image, { pixelRatio: 2 });
           })));
-          if (disposed || !map) return;
+          if (disposed || stopped || !map) return;
           map.addSource(SOURCE, { ...createClusteredPlaceSource([]), attribution: `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">${extra.osmAttribution}</a>` });
           for (const id of [SELECTED, HOVER]) map.addSource(id, { type: "geojson", data: iconData([]) });
           map.addLayer({ id: CLUSTERS, type: "circle", source: SOURCE, filter: ["has", "point_count"], paint: {
@@ -269,32 +312,39 @@ export default function DestinationMap({ destination, token, language, places, s
             const activeId = current.onPlaceSelect ? current.selectedPlaceId : localSelection;
             if (shouldCloseMapPopup(popupPlaceId, activeId, current.places)) closePopup();
             syncSelection();
-            const focus = takeFocus(current.focusRequest, current.places);
+            const focus = takeFocus.current(current.focusRequest, current.places);
             if (focus) { showPlacePopup(focus); focusPlace(focus); }
           };
           sync.current();
+          const restored = selectedMapPlace(latest.current.places, view?.popup ?? null);
+          if (!popupPlaceId && restored && (!latest.current.onPlaceSelect || latest.current.selectedPlaceId === restored.id)) showPlacePopup(restored);
           window.clearTimeout(timeout);
+          setLoadedMode(mode);
           setStatus("ready");
         } catch {
-          if (!disposed) { window.clearTimeout(timeout); setStatus("error"); }
+          fail();
         }
       });
-      map.on("error", () => {
-        // A failed individual tile must not cover an otherwise usable map.
-        if (!disposed && !sync.current) { window.clearTimeout(timeout); setStatus("error"); }
+      map.on("error", event => {
+        if (disposed || stopped) return;
+        const httpStatus = mapHttpStatus(event.error);
+        if (httpStatus === 429) {
+          stopped = true;
+          setStatus("loading");
+          // Tear down immediately after this event, cancelling queued satellite tiles.
+          queueMicrotask(() => { if (!disposed) { releaseMap(); recovery.rateLimited(mode); } });
+        } else if (httpStatus === 401 || httpStatus === 403) {
+          fail();
+        }
+        // Isolated missing tiles are recoverable; the startup deadline handles
+        // a style that never loads instead of hiding an otherwise usable map.
       });
-    }).catch(() => { if (!disposed) { window.clearTimeout(timeout); setStatus("error"); } });
+    }).catch(fail);
     return () => {
       disposed = true;
-      sync.current = null;
-      mapRef.current = null;
-      stopObserving?.();
-      window.clearTimeout(timeout);
-      tooltip?.remove();
-      popup?.remove();
-      map?.remove();
+      releaseMap();
     };
-  }, [attempt, token, hasCoordinates, latitude, longitude, destination.name, language, labels.mapDestination, extra, copy]);
+  }, [attempt, mode, blocked, recovery, token, hasCoordinates, latitude, longitude, destination.name, language, labels.mapDestination, extra, copy]);
 
   function move(action: "in" | "out" | "all" | "reset") {
     const map = mapRef.current;
@@ -314,8 +364,8 @@ export default function DestinationMap({ destination, token, language, places, s
   return <div className={`${styles.root} ${explorer ? styles.explorer : ""}`}>
     <div className={styles.frame}>
       <div ref={container} className={styles.canvas} role="region" aria-label={copy.region(destination.name)} />
-      {status === "ready" && token && hasCoordinates ? <>
-        <span className={styles.badge}>{copy.satellite}</span>
+      {status === "ready" && loadedMode === mode && !blocked && token && hasCoordinates ? <>
+        <span className={styles.badge}>{mode === "satellite" ? copy.satellite : copy.streets}</span>
         <div className={styles.controls} role="group" aria-label={copy.controls}>
           <button type="button" title={copy.zoomIn} aria-label={copy.zoomIn} onClick={() => move("in")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg></button>
           <button type="button" title={copy.zoomOut} aria-label={copy.zoomOut} onClick={() => move("out")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
@@ -323,10 +373,11 @@ export default function DestinationMap({ destination, token, language, places, s
           <button type="button" title={copy.reset} aria-label={copy.reset} onClick={() => move("reset")}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4m0 12v4M2 12h4m12 0h4" /><circle cx="12" cy="12" r="1" /></svg></button>
         </div>
       </> : null}
-      {(!token || !hasCoordinates || status !== "ready") && <div className={styles.status} role="status">
-        {!hasCoordinates ? <p>{extra.mapCoordinatesEmpty}</p> : !token || status === "error" ? <><p>{labels.mapUnavailable}</p><p>{labels.mapFallback}</p>{token && <button type="button" onClick={() => { setStatus("loading"); setAttempt(value => value + 1); }}>{labels.retry}</button>}</> : <p>{labels.mapLoading}</p>}
+      {(!token || !hasCoordinates || blocked || status !== "ready" || loadedMode !== mode) && <div className={styles.status} role="status">
+        {!hasCoordinates ? <p>{extra.mapCoordinatesEmpty}</p> : !token || blocked || status === "error" ? <><p>{blocked ? copy.rateLimited : labels.mapUnavailable}</p><p>{labels.mapFallback}</p>{token && <button type="button" disabled={blocked && !retryReady} onClick={() => { if (blocked && !recovery.retry()) return; setStatus("loading"); setAttempt(value => value + 1); }}>{labels.retry}</button>}</> : <p>{labels.mapLoading}</p>}
       </div>}
     </div>
+    {mode === "streets" && !blocked && <div className={styles.recovery}><span role="status">{copy.satelliteFallback}</span><button type="button" disabled={!retryReady} onClick={() => { recovery.retry(); }}>{copy.retrySatellite}</button></div>}
     <ul className={styles.legend} aria-label={copy.legend}>
       <li><MapIcon kind="destination" />{labels.mapDestination}</li>
       {legendKinds.map(kind => <li key={kind}><MapIcon kind={kind} />{kind === "other" ? copy.other : extra.placesExplorer.filters[kind]}</li>)}

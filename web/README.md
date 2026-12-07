@@ -50,6 +50,37 @@ Validation for this redesign: frontend tests 9/9; ESLint and TypeScript pass; pr
 
 ## Satellite map redesign
 
+### Recovery from Mapbox rate limits
+
+Satellite imagery is the preferred basemap. A Mapbox HTTP 429 switches both
+destination maps to Streets v12, preserving the camera, selected database
+place, popups, clustering, filters and controls. The failed map is disposed
+to cancel pending tile requests. The fallback is shared per public token for
+the current client session, including navigation and reopening the explorer.
+It stays active until the user explicitly retries satellite after a 60-second
+cooldown. If Streets also returns 429, maps stop and a manual retry targets
+Streets after the cooldown. Authentication failures and startup timeouts also
+dispose the map; the existing places list remains available. BS/EN notices
+describe the active basemap, and both Mapbox and OSM attribution remain visible.
+
+This addresses the request cascade, not an upstream account/service restriction.
+On 2026-11-12 a direct request with the configured public token returned 429
+(`x-rate-limit-limit: -1`) for satellite WebP, JPEG and PNG tiles, while the
+Streets style and a vector tile returned 200. The public documentation does
+not define the meaning of `-1`. Persistent satellite rejection requires
+Mapbox account/support investigation; changing Overpass or backend CORS cannot
+fix it. Initial in-flight failed requests can still appear in Network before
+the fallback takes over. No new provider, package or backend API is involved.
+
+Regression checks: `npm test`, `npm run lint`, `npx tsc --noEmit`, and
+`npm run build` in `web/`. The Firefox integration check is
+`.playwright/map-recovery-check.cjs` at the repository root. Run it with an
+existing Playwright module available via `PLAYWRIGHT_MODULE` (module name or
+absolute module path), with the web/API servers running. `MAP_TEST_URL`
+defaults to `http://localhost:3000`. It covers a successful satellite load,
+a later injected 429, selection/popup preservation, mobile/reopening, and
+both basemaps failing. Screenshots are saved under `/tmp/`.
+
 Both destination maps now use Mapbox Standard Satellite with roads and labels, direct wheel/pinch zoom, and a north-up view. Local SVG category sprites, clustered counts, a separate selected-place layer, hover labels, and cream/green popups replace the circle-only presentation. Controls zoom, fit the currently filtered places, or return to the destination. The legend shows only categories present in the supplied places; data still comes from the existing API.
 
 The initial destination zoom is 14; explicit place selection focuses at zoom 15 or closer. Refreshing/filtering data preserves the camera, removes stale popups, and keeps selected points visible inside clusters. A ResizeObserver handles hidden-to-visible mobile map transitions. Popup content uses safe text nodes and only available address/distance data. Motion respects reduced-motion settings; map/provider attribution remains visible.

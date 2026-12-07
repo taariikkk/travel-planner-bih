@@ -260,6 +260,13 @@ Grubi pregled po sedmicama:
 
 ## Napomene za stranicu destinacije
 
+Mapbox mapa se oporavlja od HTTP 429 za satelitske pločice prelaskom na
+mapu ulica, uz očuvanje kamere, markera i odabranog mjesta. Ponovni pokušaj
+satelita je ručan, nakon 60 sekundi; ako i rezervna podloga vrati 429,
+zahtjevi se zaustavljaju, a lista mjesta ostaje dostupna. Ovo ne mijenja
+Overpass uvoz niti API ugovore. Detalji i Firefox regresijski test navedeni
+su u [frontend dokumentaciji](web/README.md#recovery-from-mapbox-rate-limits).
+
 Pretpostavka: „O destinaciji: {ime}” / „About: {name}” koristi nominativ i ne
 zahtijeva ručnu deklinaciju. Obližnja mjesta su zapisi vezani za destinaciju,
 sortirani PostGIS udaljenošću od postojećeg centra mape, najviše šest.

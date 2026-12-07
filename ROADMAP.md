@@ -160,6 +160,9 @@ prikaz da iskoristi više Mapbox mogućnosti, bez izmjene backend logike:
 - [x] Marker clustering — kad destinacija ima puno `Place` zapisa (npr.
       Sarajevo nakon Overpass integracije), grupiše markere u brojeve
       umjesto preklapanja; testirati na destinaciji sa najviše mjesta
+- [x] Oporavak od Mapbox HTTP 429: rezervna mapa ulica, očuvanje kamere i
+      odabira, zajedničko stanje obje mape i ručni retry nakon cooldowna;
+      unit testovi i Firefox provjera uspješnog i neuspješnog oporavka
 - [x] Popup/tooltip na klik markera — naziv mjesta, kategorija (Atrakcija/
       Restoran), bez napuštanja stranice
 - [x] Fit bounds — mapa se automatski centrira/zumira da prikaže destinaciju
