@@ -33,7 +33,7 @@ public sealed class DestinationSearchRepository(ApplicationDbContext context) : 
             .ToArrayAsync(cancellationToken);
 
         var items = await context.Destinations.AsNoTracking()
-            .Where(destination => ids.Contains(destination.Id))
+            .Where(destination => Enumerable.Contains(ids, destination.Id))
             .Include(destination => destination.Translations)
             .ToDictionaryAsync(destination => destination.Id, cancellationToken);
         return ids.Select(id => Map(items[id], language)).ToArray();

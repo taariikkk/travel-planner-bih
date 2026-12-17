@@ -199,7 +199,9 @@ public sealed class PlacesIntegrationTests
         var destinationState = await context.PlacesImportStates.AsNoTracking().SingleAsync();
         Assert.Null(destinationState.LeaseToken);
         Assert.Null(destinationState.LeaseUntil);
-        Assert.Equal(result.RetryAt, destinationState.NextAttemptAt);
+        // PostgreSQL timestamps store whole microseconds, while .NET ticks are 100 ns.
+        var retryAt = result.RetryAt.Value;
+        Assert.Equal(retryAt.AddTicks(-(retryAt.Ticks % TimeSpan.TicksPerMicrosecond)), destinationState.NextAttemptAt);
         var overpassState = await context.OverpassRequestStates.AsNoTracking().SingleAsync();
         Assert.Null(overpassState.LeaseToken);
         Assert.Null(overpassState.LeaseUntil);

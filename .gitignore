@@ -13,3 +13,6 @@ api/appsettings.Development.json
 
 # Docker
 pgdata/
+
+# Local API environment
+/api/TravelPlanner.WebAPI/.env

@@ -35,7 +35,7 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PlacesImportRepository.WriteLock})", cancellationToken);
         var slugs = records.SelectMany(r => r.Destinations).Distinct().ToArray();
-        var destinations = await context.Destinations.Where(d => slugs.Contains(d.Slug)).ToDictionaryAsync(d => d.Slug, cancellationToken);
+        var destinations = await context.Destinations.Where(d => Enumerable.Contains(slugs, d.Slug)).ToDictionaryAsync(d => d.Slug, cancellationToken);
         if (destinations.Count != slugs.Length) throw Invalid("Nepoznat slug destinacije.");
         foreach (var record in records)
         {
