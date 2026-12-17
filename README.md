@@ -208,10 +208,16 @@ Backend solution `api/TravelPlanner.sln` sadrži četiri projekta:
 - `TravelPlanner.Infrastructure`: `Persistence/Migrations`, `Repositories`, `Security`; implementira Application interfejse.
 - `TravelPlanner.WebAPI`: `Program.cs`, `Endpoints`, `Properties`, konfiguracija, Swagger i CORS.
 
-Lokalna konfiguracija je u ignorisanom
-`api/TravelPlanner.WebAPI/appsettings.Development.json`. U produkciji postaviti
-`ConnectionStrings__DefaultConnection` i `Jwt__Key` kroz environment varijable.
-.NET ne učitava `.env` automatski.
+Prije prve migracije kreiraj lokalni, Git-ignorisan fajl
+`api/TravelPlanner.WebAPI/.env`. Postavi `ConnectionStrings__DefaultConnection`
+za lokalni Compose servis (`127.0.0.1:55432`, baza i korisnik `travelplanner`,
+lozinka iz `POSTGRES_PASSWORD`) i `Jwt__Key` sa najmanje 32 nasumična bajta
+kodirana kao hex. Svaka varijabla ide u poseban red u formatu `IME=vrijednost`.
+Samo razvojni profil učitava ovaj fajl. Postojeće varijable okruženja imaju
+prednost. U produkciji obje vrijednosti postavi kroz okruženje.
+
+Iz foldera `api` pokreni `dotnet run --project TravelPlanner.WebAPI`.
+Iz foldera `api/TravelPlanner.WebAPI` dovoljno je `dotnet run`.
 
 Wikidata Q-id veze za ručno seedovane destinacije unose se u
 `api/TravelPlanner.WebAPI/SeedData/seed-wikidata-ids.json`. Vrijednost `null`

@@ -3,9 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TravelPlanner.Api.Domain.Entities;
@@ -104,18 +102,10 @@ public sealed class AuthEndpointsTests
         return JsonDocument.Parse(body);
     }
 
-    private sealed class ApiFactory : WebApplicationFactory<Program>
+    private sealed class ApiFactory : TestApiFactory
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            builder.UseEnvironment("Development");
-            builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=travelplanner_test;Username=test;Password=test",
-                ["Jwt:Key"] = "test-signing-key-that-is-at-least-thirty-two-characters-long",
-                ["Jwt:Issuer"] = "TravelPlanner.Api.Tests",
-                ["Jwt:Audience"] = "TravelPlanner.Web.Tests"
-            }));
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IUserRepository>();

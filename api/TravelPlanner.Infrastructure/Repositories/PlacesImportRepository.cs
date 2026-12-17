@@ -58,7 +58,7 @@ public sealed class PlacesImportRepository(ApplicationDbContext context, ILogger
         await context.Entry(state).ReloadAsync(cancellationToken);
         if (state.LeaseToken != lease.Token || state.LeaseUntil <= now) return false;
         var ids = data.Places.Select(p => p.ExternalId).Distinct().ToArray();
-        var existing = await context.Places.Where(p => p.ExternalId != null && ids.Contains(p.ExternalId))
+        var existing = await context.Places.Where(p => p.ExternalId != null && Enumerable.Contains(ids, p.ExternalId))
             .ToDictionaryAsync(p => p.ExternalId!, cancellationToken);
         var links = await context.DestinationPlaces.Where(l => l.DestinationId == destinationId).ToListAsync(cancellationToken);
         var linkedPlaceIds = links.Select(link => link.PlaceId).ToHashSet();

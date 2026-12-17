@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -404,7 +403,7 @@ public sealed class DestinationEndpointsTests
     }
 
     private sealed class ApiFactory(int importPermitLimit = 5, int searchPermitLimit = 20,
-        bool useRealImporter = false, int? refreshTimeoutSeconds = null, int weatherPermitLimit = 10) : WebApplicationFactory<Program>
+        bool useRealImporter = false, int? refreshTimeoutSeconds = null, int weatherPermitLimit = 10) : TestApiFactory
     {
         public PlacesImporter Places { get; } = new();
         public ImportRepository ImportRepository { get; } = new();
@@ -412,13 +411,8 @@ public sealed class DestinationEndpointsTests
         public Weather Weather { get; } = new();
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            builder.UseEnvironment("Development");
             builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=travelplanner_test;Username=test;Password=test",
-                ["Jwt:Key"] = "test-signing-key-that-is-at-least-thirty-two-characters-long",
-                ["Jwt:Issuer"] = "TravelPlanner.Api.Tests",
-                ["Jwt:Audience"] = "TravelPlanner.Web.Tests",
                 ["RateLimiting:DestinationImportPermitLimit"] = importPermitLimit.ToString(),
                 ["RateLimiting:DestinationImportWindowSeconds"] = "60",
                 ["RateLimiting:DestinationSearchPermitLimit"] = searchPermitLimit.ToString(),
