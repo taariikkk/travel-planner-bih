@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getNavigationItems, isProtectedPath, type NavigationKey } from "../lib/navigation";
+import { BIH_LOGO, BIH_PINS } from "../lib/bih-geo";
 import { text } from "../lib/i18n";
 import { useAuth } from "./auth-provider";
 import { LanguageSwitcher } from "./language-switcher";
@@ -11,11 +12,33 @@ import { useLanguage } from "./language-provider";
 import { shouldRenderNeutralShell } from "./app-shell-state";
 import styles from "./app-shell.module.css";
 
+// Brand mark: the outline of Bosnia and Herzegovina with a route from Banja Luka
+// through Sarajevo to Mostar, drawn from the same Natural Earth data as the home map.
+const markPoint = (name: string) => {
+  const [x, y] = BIH_PINS[name];
+  const round = (value: number) => Math.round(value * 100) / 100;
+  return [round(BIH_LOGO.x0 + x * BIH_LOGO.scale), round(BIH_LOGO.y0 + y * BIH_LOGO.scale)] as const;
+};
+const [routeStartX, routeStartY] = markPoint("Banja Luka");
+const [routeViaX, routeViaY] = markPoint("Sarajevo");
+const [routeEndX, routeEndY] = markPoint("Mostar");
+const MARK_ROUTE = `M${routeStartX} ${routeStartY}Q${routeViaX - 1.5} ${routeStartY + 0.5} ${routeViaX} ${routeViaY}Q${routeViaX - 0.5} ${routeEndY} ${routeEndX} ${routeEndY}`;
+
 function Logo() {
   return <>
-    <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M5 29 16 11l7 11 4-6 8 13M12 29c5-7 11 7 17 0" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    <svg className={styles.mark} width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <path className={styles.markLand} d={BIH_LOGO.path} />
+      <path className={styles.markRoute} d={MARK_ROUTE} pathLength={1} />
+      <circle className={styles.markStart} cx={routeStartX} cy={routeStartY} r="1.5" />
+      <circle className={styles.markPin} cx={routeEndX} cy={routeEndY} r="2.3" />
+    </svg>
     <span>Travel Planner <strong>BiH</strong></span>
   </>;
+}
+
+/** Label that rolls up to a second copy on hover; the copy is hidden from assistive tech. */
+function RollLabel({ children }: { children: string }) {
+  return <span className={styles.roll}><span>{children}</span><span aria-hidden="true">{children}</span></span>;
 }
 
 function NavigationIcon({ name }: { name: NavigationKey }) {
@@ -48,6 +71,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
   const protectedPage = isProtectedPath(pathname);
+  const onHome = pathname === "/";
+  const [headerState, setHeaderState] = useState<"top" | "scrolled" | "hidden">("top");
+
+  useEffect(() => {
+    if (!onHome) return;
+    let lastY = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const goingDown = y > lastY + 2;
+      const goingUp = y < lastY - 2;
+      if (y < 40) setHeaderState("top");
+      else if (goingDown && y > window.innerHeight * 0.6) setHeaderState("hidden");
+      else setHeaderState((current) => (current === "hidden" && !goingUp ? "hidden" : "scrolled"));
+      lastY = y;
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [onHome]);
 
   useEffect(() => {
     if (status === "guest" && protectedPage) router.replace("/login");
@@ -78,10 +126,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const items = getNavigationItems(false);
     return <div className={styles.publicShell}>
       <a className={styles.skip} href="#main-content">{text[language].home.skip}</a>
-      <header className={styles.publicHeader}>
+      <header className={`${styles.publicHeader} ${onHome ? styles.publicHeaderOverlay : ""}`} data-state={onHome ? headerState : undefined}>
         <Link href="/" className={styles.brand} aria-label={`Travel Planner BiH — ${labels.home}`}><Logo /></Link>
         <nav className={styles.publicNav} aria-label={labels.main}>
-          {items.map((item) => <Link key={item.key} href={item.href} className={`${isActive(pathname, item.href) ? styles.publicActive : ""} ${item.key === "register" ? styles.publicCta : ""}`}>{labels[item.key]}</Link>)}
+          {items.map((item) => <Link key={item.key} href={item.href} className={`${isActive(pathname, item.href) ? styles.publicActive : ""} ${item.key === "register" ? styles.publicCta : ""}`}>
+            <RollLabel>{labels[item.key]}</RollLabel>
+            {item.key === "register" && <span className={styles.ctaIcon} aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>}
+          </Link>)}
           <LanguageSwitcher className={styles.languageSwitcher} />
         </nav>
       </header>

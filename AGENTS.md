@@ -135,23 +135,38 @@ sidebar (Dashboard, Destinacije/Istraži, Preporuke, Moja putovanja, Budžet, Po
 sa blokom korisnika (ime, email, odjava) u dnu i BS/EN prekidačem. Na mobilnom se
 sidebar pretvara u hamburger/drawer. Moduli koji još ne postoje imaju smisleno prazno stanje.
 
-**Dizajn sistem — obavezno očuvati postojeći izgled:**
+**Dizajn sistem — redizajn u toku (početna stranica je referenca):**
 
-- topla krem pozadina i **jedna** duboka zelena akcentna boja,
-- serifni naslovi krupne veličine, sa jednom istaknutom zelenom kurzivnom riječi,
-  sitni sans-serif za tijelo teksta,
-- editorijalni raspored: tanki razdjelnici umjesto kartica sa sjenkama,
-  numerisane sekcije (01, 02…), puno praznog prostora,
-- outline čipovi, jedno primarno zeleno dugme sa strelicom,
-- sitne mikro-labele ("Zašto ti odgovara", "Oko tebe").
+Vizuelni identitet se mijenja ekran po ekran. Nova početna stranica
+(`app/page.tsx`, `app/components/home/`, `app/home.module.css`) je referenca za
+sve naredne ekrane. Pravac: "Tok" — stranica prati vodu od planinske magle do
+kamenih mostova, kinematski i fotografski vođeno.
 
-Nove stranice koriste postojeće Tailwind tokene (boje, fontovi, razmaci). **Ne
-uvoditi nove boje, fontove ni stilove kartica.** Eventualne referentne slike
-tuđih aplikacija služe samo za strukturu i funkcionalnost, ne za izgled.
-Raspored dashboarda (pretraga s datumima, kartice sa sažetkom, blokovi Nadolazeće
-putovanje / Itinerer / Sačuvana mjesta) i stranice destinacije (hero sa slikom i
-statistikom, zatim O destinaciji / Vrijeme / Brze činjenice / Top mjesta) prati
-referentne slike, ali isključivo u postojećem vizuelnom stilu.
+- Paleta: duboka šumska noć `#10211d` (pozadina) sa tonskim nijansama za dubinu
+  sekcija (`#0b1815` dublja, `#152924` i `#1c332d` izdignute površine), krečnjak
+  `#ece6da` (tekst), kamen `#a89f8c` (sekundarni tekst), i **jedna** akcentna
+  boja: Neretva žad `#5dc1ac`. Nema bijelih/krem sekcija na novim ekranima;
+  razlika između sekcija se gradi tonom noći i blagim žad sjajem.
+- Tipografija: Fraunces za naslove (krupno, usko, kurziv za cijele redove, ne za
+  pojedinačne riječi), Inter za tekst. Bez novih fontova. Nazivi voda na kartama
+  (rijeke, more) su u Fraunces kurzivu, kao na štampanim kartama.
+- Motiv oblika BiH: početak i kraj stranice se zrcale (hero fotografija se na
+  skrol zatvara u obris BiH, završna se otvara iz njega), a znak u navigaciji je
+  isti obris sa rutom. Geometrija dolazi iz `app/lib/bih-geo.ts` (generisano iz
+  Natural Earth skriptom `web/scripts/build-bih-geo.mjs`), ne crta se ručno.
+- Motiv luka (Stari most): slike poglavlja se otkrivaju i maskiraju u obliku luka.
+- Animacije su dozvoljene i poželjne kad imaju smisla: učitavanje hero teksta,
+  scroll-povezane tranzicije, magnetna dugmad, otkrivanje slika. Fotografije se
+  ne pomjeru same pri učitavanju, samo uz skrol. Koristi `motion`
+  (`motion/react`). Obavezno poštovati `prefers-reduced-motion`.
+- Zaobljena "pill" dugmad sa ikonom strelice u krugu; primarno dugme je žad.
+- Fotografije: po mogućnosti iz BiH, najmanje 2560 px po dužoj strani za
+  full-bleed, obrađene istom skriptom (`web/scripts/grade-photo.mjs`) da imaju
+  isti ton. Svi fotografski krediti (Unsplash, uz lokaciju) moraju ostati
+  vidljivi uz fotografiju.
+
+Ostali ekrani će se prebacivati na novi stil postepeno; dok se to ne desi, ne
+miješati stari krem/zeleni stil sa novim unutar istog ekrana.
 
 **Lokalizacija:** aplikacija je dvojezična (BS/EN). Svi korisnički tekstovi idu
 kroz i18n rječnik, ne hardkodirani u komponentama. Uvezeni opisi se prikazuju na
@@ -201,7 +216,7 @@ Izmjene itinerera AI samo **predlaže**; upis tek nakon odobrenja korisnika.
   uvoz ili kroz seed sa `Source = manual`.
 - **Ne mijenjati postojeće EF Core migracije** — samo dodavati nove.
 - **Ne uvoditi Redis/SignalR/Hangfire** dok se eksplicitno ne zatraži (V2 stvar).
-- **Ne mijenjati vizuelni identitet** (vidi "Frontend i dizajn").
+- **Vizuelni identitet** prati novi dizajn sistem iz sekcije "Frontend i dizajn".
 - Kad nešto nije jasno definisano u specifikaciji, predloži rješenje i
   eksplicitno označi pretpostavku u komentaru/commit poruci — ne nagađaj
   tiho.
@@ -218,4 +233,4 @@ stranica "Istraži" omogućava pretragu i pregled destinacija, stranica
 destinacije ima mapu, mjesta i vremensku prognozu, itinerer dan-po-dan se može
 kreirati i uređivati, mapa prikazuje rute, budžet se prati u KM, AI asistent
 može predložiti/izmijeniti itinerer, aplikacija je dvojezična (BS/EN),
-deployovana i dostupna online, a README i demo materijal jasno pokazuju BiH fokus.
+deployovana i dostupna online, a README i demo materijal jasno pokazuju BiH fokus.

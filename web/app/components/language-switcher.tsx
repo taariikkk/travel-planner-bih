@@ -14,7 +14,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
     router.refresh();
   }
 
-  return <div className={className} role="group" aria-label="Language / Jezik">
+  return <div className={className} role="group" aria-label="Language / Jezik" data-active={language}>
     {(["bs", "en"] as const).map((code) => <button key={code} type="button" aria-pressed={language === code} onClick={() => changeLanguage(code)}>{code.toUpperCase()}</button>)}
   </div>;
 }
