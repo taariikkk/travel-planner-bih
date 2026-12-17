@@ -53,7 +53,7 @@ export function HomeHero({ t }: { t: HomeText }) {
             transition={{ duration: 1.2, ease: "easeOut" }}
           >
             <motion.div className={styles.heroImageScale} style={reduce ? undefined : { scale: imageScale }}>
-              <Image src="/sutjeska-lili-popper.jpg" alt={t.photoAlt} fill sizes="100vw" preload className={styles.heroImage} />
+              <Image src="/sutjeska-dawn-lili-popper.jpg" alt={t.photoAlt} fill sizes="100vw" preload className={styles.heroImage} />
             </motion.div>
           </motion.div>
           <motion.div className={styles.heroShade} style={reduce ? undefined : { opacity: shadeOpacity }} aria-hidden="true" />

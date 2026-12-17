@@ -148,7 +148,17 @@
 .journeyIntro h2 span:last-child { color: var(--jade); }
 .journeyIntro p { max-width: 34ch; margin: 28px 0 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
 .chapter { display: grid; gap: 28px; }
-.archFrame { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 999px 999px 0 0; background: var(--night-raised); }
+/* A shallow, wide arch like the span of a stone bridge, with softened feet and an inner keyline. */
+.archFrame {
+  position: relative; aspect-ratio: 3 / 4; overflow: hidden; isolation: isolate;
+  border-radius: 50% 50% 22px 22px / 14% 14% 22px 22px; background: var(--night-raised);
+  box-shadow: 0 50px 90px -60px rgb(0 0 0 / 80%);
+}
+.archFrame::after {
+  content: ""; position: absolute; z-index: 1; inset: 10px; pointer-events: none;
+  border: 1px solid rgb(236 230 218 / 20%); border-radius: inherit;
+}
+.archReveal { position: absolute; inset: 0; will-change: clip-path; }
 .archImage { position: absolute; inset: 0 -14%; }
 .archImage img { object-fit: cover; transition: transform 1.2s var(--ease-out); }
 .chapter:hover .archImage img { transform: scale(1.05); }
@@ -179,14 +189,31 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .85fr); align-items: center; gap: clamp(32px, 4vw, 72px); padding-right: 8vw;
 }
 .journeyPinned .archFrame { aspect-ratio: auto; height: min(68svh, 720px); }
-.river { position: absolute; left: var(--page-gutter); right: var(--page-gutter); bottom: 4svh; }
-.river svg { display: block; width: 100%; height: 26px; overflow: visible; }
-.riverBase, .riverFlow { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.riverBase { stroke: var(--hairline); stroke-width: 1; }
-.riverFlow { stroke: var(--jade); stroke-width: 2; }
-.river ol { display: flex; justify-content: space-between; margin: 10px 0 0; padding: 0; list-style: none; }
-.river li { color: rgb(236 230 218 / 36%); font-size: 12px; transition: color .5s var(--ease-out); }
-.river li[data-active] { color: var(--limestone); }
+/* The river under the journey: chapter counter, a meander with a flowing current and a travelling light. */
+.river {
+  position: absolute; left: var(--page-gutter); right: var(--page-gutter); bottom: 3svh;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: clamp(20px, 2.4vw, 40px);
+}
+.riverCount { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 0; color: var(--stone); font-family: var(--font-editorial); font-size: 13px; }
+.riverCount strong { min-width: 1.3em; color: var(--limestone); font-size: 28px; font-weight: 400; letter-spacing: -.02em; }
+.riverTrack { position: relative; height: 72px; }
+.riverTrack svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.riverCurrent { fill: none; stroke: rgb(236 230 218 / 26%); stroke-width: 1.2; stroke-linecap: round; stroke-dasharray: 1 10; animation: riverCurrent 2.6s linear infinite; }
+@keyframes riverCurrent { to { stroke-dashoffset: -22; } }
+.riverGlow { fill: none; stroke: var(--jade); stroke-width: 8; stroke-opacity: .2; stroke-linecap: round; filter: blur(4px); }
+.riverFlow { fill: none; stroke: var(--jade); stroke-width: 2; stroke-linecap: round; }
+.riverNode { fill: var(--night); stroke: rgb(236 230 218 / 42%); stroke-width: 1.5; transition: fill .5s var(--ease-out), stroke .5s var(--ease-out), r .5s var(--ease-out); }
+.riverNode[data-reached] { fill: var(--jade); stroke: var(--jade); }
+.riverHalo { fill: var(--jade); fill-opacity: .4; transform-box: fill-box; transform-origin: center; animation: pulse 2.4s var(--ease-out) infinite; }
+.riverHead { fill: var(--limestone); stroke: var(--jade); stroke-width: 2; }
+.riverLabels { position: absolute; left: 0; right: 0; top: 48px; margin: 0; padding: 0; list-style: none; }
+.riverLabels li {
+  position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap;
+  color: rgb(236 230 218 / 40%); font-size: 12px; letter-spacing: .02em; transition: color .5s var(--ease-out);
+}
+.riverLabels li[data-edge="start"] { transform: none; }
+.riverLabels li[data-edge="end"] { transform: translateX(-100%); }
+.riverLabels li[data-active] { color: var(--limestone); }
 
 /* ---------- Route: a week across the map ---------- */
 .route {
@@ -306,6 +333,18 @@
 .closingFrame { position: absolute; inset: 0; overflow: hidden; background: var(--night-raised); will-change: clip-path; }
 .closingImage { position: absolute; inset: 0; will-change: transform; }
 .closingImage img { object-fit: cover; object-position: 55% 60%; }
+/* The loop starts on the exact frame of the photo, so it can fade in over it without a jump. */
+.closingVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 60%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.closingVideo[data-playing] { opacity: 1; }
 .closingShade { position: absolute; inset: 0; background: linear-gradient(0deg, rgb(11 24 21 / 94%) 0%, rgb(16 33 29 / 52%) 42%, rgb(16 33 29 / 18%) 100%); }
 .closingCopy { position: relative; z-index: 2; align-self: end; display: grid; justify-items: center; gap: 26px; padding: 0 var(--page-gutter) 9vh; text-align: center; }
 .closingTitle { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(44px, 7.4vw, 136px); line-height: .94; letter-spacing: -.04em; }
@@ -375,7 +414,7 @@
   .hero { height: 100svh; }
   .closing { height: auto; }
   .closingStage { position: relative; min-height: 100svh; height: auto; }
-  .grain, .scrollHint i::after, .routePulse { animation: none; }
+  .grain, .scrollHint i::after, .routePulse, .riverCurrent, .riverHalo { animation: none; }
   .step { opacity: 1; }
   .primary::before, .ghost::before, .places a::before, .routeTicks li::after { transition: none; }
   .routeLabel { opacity: .8; }

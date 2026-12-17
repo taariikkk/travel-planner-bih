@@ -154,16 +154,25 @@ kamenih mostova, kinematski i fotografski vođeno.
   skrol zatvara u obris BiH, završna se otvara iz njega), a znak u navigaciji je
   isti obris sa rutom. Geometrija dolazi iz `app/lib/bih-geo.ts` (generisano iz
   Natural Earth skriptom `web/scripts/build-bih-geo.mjs`), ne crta se ručno.
-- Motiv luka (Stari most): slike poglavlja se otkrivaju i maskiraju u obliku luka.
+- Motiv luka (raspon kamenog mosta): slike poglavlja stoje u plitkom, širokom
+  luku (ne polukrug) sa blago zaobljenim donjim uglovima i tankom unutrašnjom
+  linijom, a otkrivaju se lukom koji izranja odozdo.
 - Animacije su dozvoljene i poželjne kad imaju smisla: učitavanje hero teksta,
   scroll-povezane tranzicije, magnetna dugmad, otkrivanje slika. Fotografije se
-  ne pomjeru same pri učitavanju, samo uz skrol. Koristi `motion`
-  (`motion/react`). Obavezno poštovati `prefers-reduced-motion`.
+  ne pomjeru same pri učitavanju, samo uz skrol. Jedini izuzetak je završna
+  scena: tihi cinemagraph (kamera mirna, pomjeraju se samo voda i svjetla) koji
+  krene tek kad se oblik BiH otvori, a uz reduced motion ostaje fotografija.
+  Koristi `motion` (`motion/react`). Obavezno poštovati `prefers-reduced-motion`.
 - Zaobljena "pill" dugmad sa ikonom strelice u krugu; primarno dugme je žad.
 - Fotografije: po mogućnosti iz BiH, najmanje 2560 px po dužoj strani za
   full-bleed, obrađene istom skriptom (`web/scripts/grade-photo.mjs`) da imaju
   isti ton. Svi fotografski krediti (Unsplash, uz lokaciju) moraju ostati
   vidljivi uz fotografiju.
+- Početna stranica prati jedan dan: zora (hero) → jutro → podne → zalazak →
+  sumrak (Počitelj) → noć (Mostar). AI (Higgsfield) se koristi samo da se
+  stvarna fotografija ponovo osvijetli u to doba dana; mjesto, arhitektura i
+  kompozicija ostaju stvarni, a kredit dobija "AI obrada svjetla" / "AI-relit".
+  Ne generisati izmišljena mjesta niti ih predstavljati kao BiH.
 
 Ostali ekrani će se prebacivati na novi stil postepeno; dok se to ne desi, ne
 miješati stari krem/zeleni stil sa novim unutar istog ekrana.
