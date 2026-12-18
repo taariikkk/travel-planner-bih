@@ -13,7 +13,7 @@ public sealed class DestinationSearchServiceTests
         var repository = new Repository(Items(6));
         var provider = new Provider(DestinationDataSearchResult.Success([]));
         var importer = new Importer();
-        var service = new DestinationSearchService(repository, provider, importer);
+        var service = new DestinationSearchService(repository, provider, importer, Options);
 
         var result = await service.SearchAsync("Mostar", null, null, "bs", default);
 
@@ -32,7 +32,7 @@ public sealed class DestinationSearchServiceTests
             Data("Q2", "planina", "Hercegovina"), Data("Q3", "grad", "Krajina")
         ]));
         var importer = new Importer();
-        var service = new DestinationSearchService(repository, provider, importer);
+        var service = new DestinationSearchService(repository, provider, importer, Options);
 
         var result = await service.SearchAsync("Trebinje", "grad", "Hercegovina", "bs", default);
 
@@ -43,11 +43,41 @@ public sealed class DestinationSearchServiceTests
     }
 
     [Fact]
+    public async Task Region_filter_matches_Wikidata_candidates_in_English_too()
+    {
+        // The filter value is the stored canonical name, whatever the interface language.
+        var repository = new Repository(Items(1), Items(2));
+        var provider = new Provider(DestinationDataSearchResult.Success([
+            Data("Q1", "grad", "Republika Srpska"), Data("Q2", "grad", "Federacija BiH")
+        ]));
+        var importer = new Importer();
+        var service = new DestinationSearchService(repository, provider, importer, Options);
+
+        await service.SearchAsync("Trebinje", null, "Republika Srpska", "en", default);
+
+        Assert.Equal(["Q1"], importer.Qids);
+    }
+
+    [Fact]
+    public async Task Fallback_imports_at_most_the_configured_number_of_candidates()
+    {
+        var repository = new Repository(Items(1), Items(4));
+        var provider = new Provider(DestinationDataSearchResult.Success(
+            Enumerable.Range(1, 10).Select(index => Data($"Q{index}", "grad", "Federacija BiH")).ToArray()));
+        var importer = new Importer();
+        var service = new DestinationSearchService(repository, provider, importer, new DestinationSearchOptions { MaxFallbackImports = 3 });
+
+        await service.SearchAsync("Grad", null, null, "bs", default);
+
+        Assert.Equal(["Q1", "Q2", "Q3"], importer.Qids);
+    }
+
+    [Fact]
     public async Task Wikidata_failure_preserves_local_results()
     {
         var local = Items(2);
         var service = new DestinationSearchService(
-            new Repository(local), new Provider(DestinationDataSearchResult.Failure("unavailable")), new Importer());
+            new Repository(local), new Provider(DestinationDataSearchResult.Failure("unavailable")), new Importer(), Options);
 
         var result = await service.SearchAsync("Jajce", null, null, "en", default);
 
@@ -55,12 +85,14 @@ public sealed class DestinationSearchServiceTests
         Assert.Equal(local, result.Items);
     }
 
+    private static readonly DestinationSearchOptions Options = new();
+
     private static IReadOnlyList<DestinationSearchItemResponse> Items(int count) => Enumerable.Range(1, count)
         .Select(index => new DestinationSearchItemResponse(Guid.NewGuid(), $"place-{index}", $"Place {index}", "grad", "BiH", "Opis", "manual", null, null, null))
         .ToArray();
 
     private static DestinationData Data(string qid, string type, string region) =>
-        new(qid, qid, qid, 43, 18, type, null, null, null, null, null, new(region, region));
+        new(qid, qid, qid, 43, 18, type, null, null, null, null, null, region);
 
     private sealed class Repository(params IReadOnlyList<DestinationSearchItemResponse>[] responses) : IDestinationSearchRepository
     {

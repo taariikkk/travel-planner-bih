@@ -23,15 +23,19 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddAuthorization();
+// Unhandled exceptions become an RFC 7807 response without the exception message or stack trace.
+builder.Services.AddProblemDetails();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("destination-import", context => RateLimitPartition.GetFixedWindowLimiter(
+    // Login and registration hash with Argon2id (64 MiB per call): the limit guards against
+    // password guessing and against memory exhaustion from parallel requests.
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = builder.Configuration.GetValue("RateLimiting:DestinationImportPermitLimit", 5),
-            Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:DestinationImportWindowSeconds", 60)),
+            PermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitLimit", 10),
+            Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:AuthWindowSeconds", 60)),
             QueueLimit = 0,
             AutoReplenishment = true
         }));
@@ -112,7 +116,10 @@ if (!app.Environment.IsEnvironment("Testing"))
     await scope.ServiceProvider.GetRequiredService<ManualPlacesSeeder>().SeedAsync(CancellationToken.None);
 }
 
-// Configure the HTTP request pipeline.
+// Configure the HTTP request pipeline. Development keeps the developer exception page.
+if (!app.Environment.IsDevelopment())
+    app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

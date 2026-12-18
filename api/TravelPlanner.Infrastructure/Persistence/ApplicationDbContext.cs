@@ -159,7 +159,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<WeatherSnapshot>(entity =>
         {
-            entity.ToTable("WeatherSnapshot");
+            // The constraints already exist: migration ExpandWeatherSnapshotsForCoordinateCache adds them.
+            entity.ToTable("WeatherSnapshot", table =>
+            {
+                table.HasCheckConstraint("CK_WeatherSnapshot_Latitude", "\"Latitude\" BETWEEN -90 AND 90");
+                table.HasCheckConstraint("CK_WeatherSnapshot_Longitude", "\"Longitude\" BETWEEN -180 AND 180");
+            });
             entity.Property(snapshot => snapshot.Latitude).HasPrecision(6, 4);
             entity.Property(snapshot => snapshot.Longitude).HasPrecision(7, 4);
             entity.Property(snapshot => snapshot.SnapshotType).IsRequired().HasMaxLength(16);

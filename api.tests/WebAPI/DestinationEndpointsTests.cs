@@ -97,30 +97,31 @@ public sealed class DestinationEndpointsTests
     }
 
     [Fact]
-    public async Task Import_is_public_and_validates_qid()
+    public async Task Unhandled_errors_return_problem_details_without_exception_details()
     {
         using var factory = new ApiFactory();
         using var client = factory.CreateClient();
 
-        var valid = await client.PostAsJsonAsync("/api/destinations/import", new { qid = "Q123" });
-        var invalid = await client.PostAsJsonAsync("/api/destinations/import", new { qid = "Sarajevo" });
+        using var response = await client.GetAsync("/api/destinations/broken");
+        var body = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
-        Assert.Equal("test-grad", (await valid.Content.ReadFromJsonAsync<DestinationImportResponse>())!.Slug);
-        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.DoesNotContain("secret", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("InvalidOperationException", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(" at ", body, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Import_is_rate_limited_per_client_ip()
+    public async Task Import_endpoint_is_not_exposed()
     {
-        using var factory = new ApiFactory(importPermitLimit: 1);
+        using var factory = new ApiFactory();
         using var client = factory.CreateClient();
 
-        var first = await client.PostAsJsonAsync("/api/destinations/import", new { qid = "Q123" });
-        var second = await client.PostAsJsonAsync("/api/destinations/import", new { qid = "Q124" });
+        // Imports happen only through the search fallback; "/{slug}" matches the path for GET only.
+        var response = await client.PostAsJsonAsync("/api/destinations/import", new { qid = "Q123" });
 
-        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
+        Assert.Contains(response.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed });
     }
 
     [Fact]
@@ -129,7 +130,7 @@ public sealed class DestinationEndpointsTests
         using var factory = new ApiFactory();
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/api/search?q=Bjelasnica&type=planina&region=Sarajevski%20kanton&language=bs");
+        var response = await client.GetAsync("/api/search?q=Bjelasnica&type=planina&region=Federacija%20BiH&language=bs");
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -200,6 +201,9 @@ public sealed class DestinationEndpointsTests
     [InlineData("/api/weather?lat=91&lng=18&date=2026-10-09")]
     [InlineData("/api/weather?lat=43&lng=181&date=2026-10-09")]
     [InlineData("/api/weather?lat=43&lng=18&date=09-10-2026")]
+    [InlineData("/api/weather?lat=48.8566&lng=2.3522&date=2026-10-09")]
+    [InlineData("/api/weather?lat=46&lng=18&date=2026-10-09")]
+    [InlineData("/api/weather?lat=44&lng=20.5&date=2026-10-09")]
     public async Task Weather_validates_coordinates_and_iso_date(string url)
     {
         using var factory = new ApiFactory();
@@ -405,7 +409,7 @@ public sealed class DestinationEndpointsTests
         Assert.Equal(0, factory.ImportRepository.Acquisitions);
     }
 
-    private sealed class ApiFactory(int importPermitLimit = 5, int searchPermitLimit = 20,
+    private sealed class ApiFactory(int searchPermitLimit = 20,
         bool useRealImporter = false, int? refreshTimeoutSeconds = null, int weatherPermitLimit = 10) : TestApiFactory
     {
         public PlacesImporter Places { get; } = new();
@@ -416,8 +420,6 @@ public sealed class DestinationEndpointsTests
         {
             builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["RateLimiting:DestinationImportPermitLimit"] = importPermitLimit.ToString(),
-                ["RateLimiting:DestinationImportWindowSeconds"] = "60",
                 ["RateLimiting:DestinationSearchPermitLimit"] = searchPermitLimit.ToString(),
                 ["RateLimiting:DestinationSearchWindowSeconds"] = "60",
                 ["RateLimiting:WeatherPermitLimit"] = weatherPermitLimit.ToString(),
@@ -449,8 +451,6 @@ public sealed class DestinationEndpointsTests
                 services.AddSingleton<IDestinationDetailsRepository>(new Details());
                 services.RemoveAll<IDestinationMapRepository>();
                 services.AddSingleton<IDestinationMapRepository>(new MapPlaces());
-                services.RemoveAll<IDestinationImportService>();
-                services.AddSingleton<IDestinationImportService>(new Importer());
                 services.RemoveAll<IDestinationSearchService>();
                 services.AddSingleton<IDestinationSearchService>(new Search());
                 services.RemoveAll<IWeatherService>();
@@ -546,12 +546,6 @@ public sealed class DestinationEndpointsTests
         }
     }
 
-    private sealed class Importer : IDestinationImportService
-    {
-        public Task<DestinationImportResult> ImportAsync(string qid, CancellationToken cancellationToken) =>
-            Task.FromResult(DestinationImportResult.Success("test-grad"));
-    }
-
     private sealed class Weather : IWeatherService
     {
         public int Calls { get; private set; }
@@ -570,8 +564,10 @@ public sealed class DestinationEndpointsTests
     {
         public Task<DestinationDetailsResponse?> GetBySlugAsync(string slug, string language, CancellationToken cancellationToken)
         {
+            if (slug == "broken")
+                throw new InvalidOperationException("Internal detail: Host=db.internal;Password=secret");
             DestinationDetailsResponse? result = slug is "mostar" or "trebinje"
-                ? new(Guid.NewGuid(), slug, slug == "mostar" ? "Mostar" : "Trebinje", "Hercegovina",
+                ? new(Guid.NewGuid(), slug, slug == "mostar" ? "Mostar" : "Trebinje", slug == "mostar" ? "Federacija BiH" : "Republika Srpska",
                     language == "en" ? "English description" : "Opis", "maj-septembar", 2, 3,
                     ["historija"], 43.3373, 17.815,
                     slug == "mostar" ? [new(Guid.NewGuid(), "Test restoran", "restaurant", 43.338, 17.816)] : [],
@@ -587,9 +583,9 @@ public sealed class DestinationEndpointsTests
     {
         public Task<DestinationSearchResponse> SearchAsync(string? query, string? type, string? region, string language, CancellationToken cancellationToken) =>
             Task.FromResult(new DestinationSearchResponse(
-                [new(Guid.NewGuid(), "bjelasnica", "Bjelašnica", "planina", "Sarajevski kanton", "Opis", "manual", null, null, null,
+                [new(Guid.NewGuid(), "bjelasnica", "Bjelašnica", "planina", "Federacija BiH", "Opis", "manual", null, null, null,
                     Latitude: 43.7151, Longitude: 18.2599)],
-                new(["planina"], ["Sarajevski kanton"]), true));
+                new(["planina"], ["Federacija BiH"]), true));
     }
 
     private sealed class MapPlaces : IDestinationMapRepository

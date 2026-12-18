@@ -9,6 +9,14 @@ export function formatTagLabel(tag: string, language: Language) { const label = 
 export function formatTag(tag: string, language: Language) { const label = formatTagLabel(tag, language); return `#${label.charAt(0).toLocaleUpperCase(language)}${label.slice(1)}`; }
 export function formatDestinationType(type: string, language: Language) { const label = tagTranslations[type.toLocaleLowerCase("bs")]?.[language] ?? type; return `${label.charAt(0).toLocaleUpperCase(language)}${label.slice(1)}`; }
 
+/** A destination's region is its BiH entity; the API stores the Bosnian name (Wikidata:Regions in appsettings.json). */
+const regionTranslations: Record<string, Record<Language, string>> = {
+  "federacija bih": { bs: "Federacija BiH", en: "Federation of BiH" },
+  "republika srpska": { bs: "Republika Srpska", en: "Republika Srpska" },
+  "brčko distrikt": { bs: "Brčko distrikt", en: "Brčko District" },
+};
+export function formatRegion(region: string, language: Language) { return regionTranslations[region.toLocaleLowerCase("bs")]?.[language] ?? region; }
+
 /** Bosnian plural: 1, 21, 31… take `one`; 2–4, 22–24… take `few`; everything else, 11–14 included, takes `many`. */
 export function pluralBs(count: number, one: string, few: string, many: string): string {
   const whole = Math.abs(Math.trunc(count));
@@ -134,7 +142,7 @@ export const text = {
         selected: [0, 1, 2],
         meta: ["3 dana", "Srednji budžet", "Proljeće"],
         recommendationName: "Mostar",
-        recommendationRegion: "Hercegovina",
+        recommendationRegion: "Federacija BiH",
         why: "Zašto ti odgovara",
         reason: "Odgovara tvojim interesovanjima (historija, hrana) i odabranoj sezoni.",
         match: "Podudaranje",
@@ -266,7 +274,7 @@ export const text = {
         selected: [0, 1, 2],
         meta: ["3 days", "Medium budget", "Spring"],
         recommendationName: "Mostar",
-        recommendationRegion: "Herzegovina",
+        recommendationRegion: "Federation of BiH",
         why: "Why it fits",
         reason: "It suits your interests (history, food) and the selected season.",
         match: "Match",

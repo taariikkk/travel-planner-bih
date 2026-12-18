@@ -8,25 +8,39 @@ using TravelPlanner.Application.Interfaces;
 
 namespace TravelPlanner.Infrastructure.Providers;
 
-public sealed partial class WikidataProvider(IHttpClientFactory httpClientFactory, IOptions<WikidataOptions> options) : IDestinationDataProvider
+public sealed partial class WikidataProvider(
+    IHttpClientFactory httpClientFactory, IOptions<WikidataOptions> options, WikidataSearchCache searchCache) : IDestinationDataProvider
 {
     public const string ClientName = "Wikidata";
     private const string BosniaAndHerzegovinaQid = "Q225";
+    // A village sits about three levels below its entity (municipality, canton); the rest is slack for extra parents.
+    private const int MaxAdministrativeFetches = 6;
     private readonly WikidataOptions options = options.Value;
 
     public async Task<DestinationDataSearchResult> SearchAsync(string searchText, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(searchText))
             return DestinationDataSearchResult.Failure("Search text is required.");
+        if (options.SearchCacheMinutes > 0 && searchCache.TryGet(searchText, out var cached) && cached is not null)
+            return cached;
 
+        var result = await SearchWikidataAsync(searchText.Trim(), cancellationToken);
+        // Failures are not cached, so the next search tries Wikidata again.
+        if (result.IsSuccess && options.SearchCacheMinutes > 0)
+            searchCache.Set(searchText, result, TimeSpan.FromMinutes(options.SearchCacheMinutes));
+        return result;
+    }
+
+    private async Task<DestinationDataSearchResult> SearchWikidataAsync(string searchText, CancellationToken cancellationToken)
+    {
         try
         {
             var entityCache = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
-            var bosnianResults = await SearchByLanguageAsync(searchText.Trim(), "bs", entityCache, cancellationToken);
+            var bosnianResults = await SearchByLanguageAsync(searchText, "bs", entityCache, cancellationToken);
             if (bosnianResults.Count > 0)
                 return DestinationDataSearchResult.Success(bosnianResults);
 
-            return DestinationDataSearchResult.Success(await SearchByLanguageAsync(searchText.Trim(), "en", entityCache, cancellationToken));
+            return DestinationDataSearchResult.Success(await SearchByLanguageAsync(searchText, "en", entityCache, cancellationToken));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -138,8 +152,9 @@ public sealed partial class WikidataProvider(IHttpClientFactory httpClientFactor
 
     private async Task<DestinationData?> MapEntityAsync(string qid, JsonElement entity, Dictionary<string, JsonElement> entityCache, CancellationToken cancellationToken)
     {
-        var administrativeChain = await GetAdministrativeChainAsync(entity, entityCache, cancellationToken);
-        if (!IsInBosniaAndHerzegovina(entity, administrativeChain))
+        var (administrativeChain, region) = await GetAdministrativePathAsync(entity, entityCache, cancellationToken);
+        // Every configured region is a BiH entity, so finding one also places the entity in BiH.
+        if (region is null && !IsInBosniaAndHerzegovina(entity, administrativeChain))
             return null;
 
         var coordinate = GetFirstDataValue(entity, "P625");
@@ -147,7 +162,6 @@ public sealed partial class WikidataProvider(IHttpClientFactory httpClientFactor
         var longitude = coordinate is { ValueKind: JsonValueKind.Object } && coordinate.Value.TryGetProperty("longitude", out var lon) ? (double?)lon.GetDouble() : null;
         var classes = GetEntityIds(entity, "P31");
         var type = classes.Select(classId => options.ClassTypeMappings.GetValueOrDefault(classId)).FirstOrDefault(mapped => !string.IsNullOrWhiteSpace(mapped)) ?? "ostalo";
-        var regionEntity = administrativeChain.FirstOrDefault(item => options.RegionEntityIds.Contains(item.Qid));
 
         return new DestinationData(
             qid,
@@ -161,27 +175,48 @@ public sealed partial class WikidataProvider(IHttpClientFactory httpClientFactor
             GetString(entity, "P18"),
             GetSitelinkTitle(entity, "bswiki"),
             GetSitelinkTitle(entity, "enwiki"),
-            regionEntity is null ? null : new DestinationDataRegion(GetLocalizedValue(regionEntity.Entity, "labels", "bs"), GetLocalizedValue(regionEntity.Entity, "labels", "en")));
+            region);
     }
 
-    private async Task<List<AdministrativeEntity>> GetAdministrativeChainAsync(JsonElement entity, Dictionary<string, JsonElement> entityCache, CancellationToken cancellationToken)
+    /// <summary>
+    /// Walks "located in" (P131) breadth-first until a configured BiH entity appears among a node's
+    /// parents. Every parent counts, not only the first: "Grad Bijeljina" lists "Regija Bijeljina",
+    /// a dead end, before Republika Srpska. The region itself is never fetched, since its name comes
+    /// from configuration, and the fetch budget bounds the Wikimedia calls of one import.
+    /// </summary>
+    private async Task<(List<AdministrativeEntity> Chain, string? Region)> GetAdministrativePathAsync(
+        JsonElement entity, Dictionary<string, JsonElement> entityCache, CancellationToken cancellationToken)
     {
         var chain = new List<AdministrativeEntity>();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var nextQid = GetEntityIds(entity, "P131").FirstOrDefault();
-        while (nextQid is not null && visited.Add(nextQid))
+        var queue = new Queue<string>();
+        var region = FindRegion(entity);
+        if (region is not null)
+            return (chain, region);
+        foreach (var parent in GetEntityIds(entity, "P131"))
+            queue.Enqueue(parent);
+
+        while (queue.Count > 0 && chain.Count < MaxAdministrativeFetches)
         {
-            var nextEntity = await GetEntityAsync(nextQid, entityCache, cancellationToken);
-            if (nextEntity is null)
-                break;
-            chain.Add(new AdministrativeEntity(nextQid, nextEntity.Value));
-            if (options.RegionEntityIds.Contains(nextQid))
-                break;
-            nextQid = GetEntityIds(nextEntity.Value, "P131").FirstOrDefault();
+            var qid = queue.Dequeue();
+            if (!visited.Add(qid))
+                continue;
+            var node = await GetEntityAsync(qid, entityCache, cancellationToken);
+            if (node is null)
+                continue;
+            chain.Add(new AdministrativeEntity(qid, node.Value));
+            region = FindRegion(node.Value);
+            if (region is not null)
+                return (chain, region);
+            foreach (var parent in GetEntityIds(node.Value, "P131"))
+                queue.Enqueue(parent);
         }
 
-        return chain;
+        return (chain, null);
     }
+
+    private string? FindRegion(JsonElement entity) =>
+        GetEntityIds(entity, "P131").Select(qid => options.Regions.GetValueOrDefault(qid)).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
 
     private static bool IsInBosniaAndHerzegovina(JsonElement entity, IEnumerable<AdministrativeEntity> administrativeChain) =>
         GetEntityIds(entity, "P17").Contains(BosniaAndHerzegovinaQid, StringComparer.OrdinalIgnoreCase)

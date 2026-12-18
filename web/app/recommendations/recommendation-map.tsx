@@ -8,7 +8,7 @@ import atlas from "../explore/atlas-map.module.css";
 import type { Recommendation } from "../lib/api";
 import { BIH_OUTLINE_PATH, BIH_PROJECTION, BIH_RIVERS, BIH_SIZE } from "../lib/bih-geo";
 import { type MapPoint, projectToBih } from "../lib/bih-projection";
-import { text } from "../lib/i18n";
+import { formatRegion, text } from "../lib/i18n";
 import { mapPins } from "../lib/recommendation-flow";
 import styles from "./recommendations.module.css";
 
@@ -140,7 +140,7 @@ export function RecommendationMap({ searching, results, activeId, onActive, onPi
                 </span>
                 <span className={styles.pinLabel}>
                   <strong>{result.name}</strong>
-                  <small>{result.region}</small>
+                  <small>{formatRegion(result.region, language)}</small>
                 </span>
               </motion.span>
             );

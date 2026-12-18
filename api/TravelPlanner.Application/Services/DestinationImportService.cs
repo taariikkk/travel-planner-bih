@@ -54,7 +54,7 @@ public sealed partial class DestinationImportService(
                 Id = Guid.NewGuid(),
                 ExternalId = normalizedQid,
                 Source = "wikidata",
-                Slug = await CreateUniqueSlugAsync(name, data.Region?.NameBs ?? data.Region?.NameEn, normalizedQid, cancellationToken)
+                Slug = await CreateUniqueSlugAsync(name, data.Region, normalizedQid, cancellationToken)
             };
 
             if (existing is null)
@@ -90,7 +90,7 @@ public sealed partial class DestinationImportService(
         if (!IsManual(destination, nameof(Destination.Type)))
             destination.Type = data.Type;
         if (!IsManual(destination, nameof(Destination.Region)))
-            destination.Region = data.Region?.NameBs ?? data.Region?.NameEn ?? string.Empty;
+            destination.Region = data.Region ?? string.Empty;
         if (!IsManual(destination, nameof(Destination.Latitude)))
             destination.Latitude = data.Latitude;
         if (!IsManual(destination, nameof(Destination.Longitude)))
@@ -152,6 +152,8 @@ public sealed partial class DestinationImportService(
 
     private static void ApplyMissingImportedData(Destination destination, DestinationData data, WikipediaSummaries summaries, DestinationImage? image, DateTimeOffset importedAt)
     {
+        if (string.IsNullOrWhiteSpace(destination.Region) && !IsManual(destination, nameof(Destination.Region)))
+            destination.Region = data.Region ?? string.Empty;
         if (destination.ElevationM is null && !IsManual(destination, nameof(Destination.ElevationM)))
             destination.ElevationM = data.ElevationM;
         if (destination.Population is null && !IsManual(destination, nameof(Destination.Population)))

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { apiFetch, getErrorMessage } from "../../lib/api";
-import { formatTag, getLanguage, LANGUAGE_COOKIE, text } from "../../lib/i18n";
+import { formatRegion, formatTag, getLanguage, LANGUAGE_COOKIE, text } from "../../lib/i18n";
 import DestinationPlacesRefresh from "./destination-places-refresh";
 import { DestinationPlacesProvider } from "./destination-places-context";
 import DestinationPlacesExplorer from "./destination-places-explorer";
@@ -29,7 +29,8 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
   // Mapbox GL runs in the browser and requires a public pk.* token. Never serialize a secret sk.* token.
   const token = process.env.MAPBOX_ACCESS_TOKEN?.trim();
   const publicToken = token?.startsWith("pk.") ? token : null;
-  const statistics = formatDestinationStatistics(destination, language, extra);
+  const region = destination.region ? formatRegion(destination.region, language) : "";
+  const statistics = formatDestinationStatistics({ ...destination, region }, language, extra);
   const quickFacts = [
     { label: labels.stay, value: `${destination.suggestedStayMinDays}–${destination.suggestedStayMaxDays} ${labels.days}` },
     { label: labels.bestTime, value: destination.bestTimeToVisit },
@@ -45,7 +46,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
           {destination.imageAttribution ? <figcaption><span>{extra.attribution}: {destination.imageAttribution.author} · {destination.imageAttribution.license}</span><a href={destination.imageAttribution.url} target="_blank" rel="noreferrer">↗</a></figcaption> : null}
         </figure>
         <div className={styles.heroCopy}>
-          <p className={styles.region}>{destination.region ? `${destination.region} · ` : ""}{labels.country}</p>
+          <p className={styles.region}>{region ? `${region} · ` : ""}{labels.country}</p>
           <div className={styles.titleRow}><h1 id="destination-title">{destination.name}</h1><DestinationFavoriteButton destinationId={destination.id} slug={destination.slug} /></div>
           <ul className={styles.tags} aria-label={labels.interests}>{destination.tags.map((tag) => <li key={tag}>{formatTag(tag, language)}</li>)}</ul>
           <dl className={`${styles.statistics} ${statistics.length < 2 ? styles.statisticsCompact : ""}`}>{statistics.map((statistic) => <div key={statistic.label}><dt>{statistic.label}</dt><dd>{statistic.value}</dd></div>)}</dl>

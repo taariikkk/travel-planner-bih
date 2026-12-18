@@ -12,9 +12,8 @@ public sealed record DestinationData(
     string? ImageName,
     string? BosnianWikipediaArticle,
     string? EnglishWikipediaArticle,
-    DestinationDataRegion? Region);
-
-public sealed record DestinationDataRegion(string? NameBs, string? NameEn);
+    // Canonical entity name from configuration (Wikidata:Regions), not a Wikidata label.
+    string? Region);
 
 public sealed record DestinationDataResult(bool IsSuccess, DestinationData? Data, string? Error)
 {

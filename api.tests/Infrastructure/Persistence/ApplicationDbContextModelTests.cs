@@ -96,6 +96,15 @@ public sealed class ApplicationDbContextModelTests
         Assert.Contains(designTimeSavedPlace.GetCheckConstraints(), constraint => constraint.Name == "CK_SavedPlace_ExactlyOneTarget");
     }
 
+    [Fact]
+    public void Model_has_no_changes_missing_from_migrations()
+    {
+        // Some migrations are written by hand, so the snapshot must be kept in step with the model.
+        using var context = CreateContext();
+
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+
     private static ApplicationDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()

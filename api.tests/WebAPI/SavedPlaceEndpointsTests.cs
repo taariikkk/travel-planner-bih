@@ -32,7 +32,7 @@ public sealed class SavedPlaceEndpointsTests
         using var factory = new ApiFactory();
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(client));
-        var destinationId = Guid.NewGuid();
+        var destinationId = factory.KnownTarget();
 
         var neither = await client.PostAsJsonAsync("/api/saved-places", new { });
         var both = await client.PostAsJsonAsync("/api/saved-places", new { destinationId, placeId = Guid.NewGuid() });
@@ -58,8 +58,8 @@ public sealed class SavedPlaceEndpointsTests
         using var secondClient = factory.CreateClient();
         firstClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(firstClient, "first@example.com"));
         secondClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(secondClient, "second@example.com"));
-        var firstDestination = Guid.NewGuid();
-        var secondDestination = Guid.NewGuid();
+        var firstDestination = factory.KnownTarget();
+        var secondDestination = factory.KnownTarget();
 
         await firstClient.PostAsJsonAsync("/api/saved-places", new { destinationId = firstDestination });
         await secondClient.PostAsJsonAsync("/api/saved-places", new { destinationId = secondDestination });
@@ -70,16 +70,31 @@ public sealed class SavedPlaceEndpointsTests
     }
 
     [Fact]
-    public async Task Delete_returns_no_content_not_found_and_forbidden_as_appropriate()
+    public async Task Add_returns_not_found_for_an_unknown_destination_or_place()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(client));
+
+        var destination = await client.PostAsJsonAsync("/api/saved-places", new { destinationId = Guid.NewGuid() });
+        var place = await client.PostAsJsonAsync("/api/saved-places", new { placeId = Guid.NewGuid() });
+
+        Assert.Equal(HttpStatusCode.NotFound, destination.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, place.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_of_another_users_saved_place_looks_like_an_unknown_id()
     {
         using var factory = new ApiFactory();
         using var ownerClient = factory.CreateClient();
         using var otherClient = factory.CreateClient();
         ownerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(ownerClient, "owner@example.com"));
         otherClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(otherClient, "other@example.com"));
-        var saved = await (await ownerClient.PostAsJsonAsync("/api/saved-places", new { destinationId = Guid.NewGuid() })).Content.ReadFromJsonAsync<SavedPlaceResponse>();
+        var saved = await (await ownerClient.PostAsJsonAsync("/api/saved-places", new { destinationId = factory.KnownTarget() })).Content.ReadFromJsonAsync<SavedPlaceResponse>();
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await otherClient.DeleteAsync($"/api/saved-places/{saved!.Id}")).StatusCode);
+        // 404, not 403: the response must not reveal that the id exists.
+        Assert.Equal(HttpStatusCode.NotFound, (await otherClient.DeleteAsync($"/api/saved-places/{saved!.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ownerClient.DeleteAsync($"/api/saved-places/{Guid.NewGuid()}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await ownerClient.DeleteAsync($"/api/saved-places/{saved.Id}")).StatusCode);
     }
@@ -94,6 +109,14 @@ public sealed class SavedPlaceEndpointsTests
     {
         private readonly InMemoryUsers users = new();
         private readonly InMemorySavedPlaces savedPlaces = new();
+
+        /// <summary>Returns the id of a destination or place that exists.</summary>
+        public Guid KnownTarget()
+        {
+            var id = Guid.NewGuid();
+            savedPlaces.Targets.Add(id);
+            return id;
+        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -119,20 +142,21 @@ public sealed class SavedPlaceEndpointsTests
     private sealed class InMemorySavedPlaces : ISavedPlaceRepository
     {
         private readonly List<SavedPlace> savedPlaces = [];
+        public HashSet<Guid> Targets { get; } = [];
 
-        public Task<SavedPlace> AddAsync(SavedPlace savedPlace, CancellationToken cancellationToken)
+        public Task<SavedPlace?> AddAsync(SavedPlace savedPlace, CancellationToken cancellationToken)
         {
             var existing = savedPlaces.SingleOrDefault(place => place.UserId == savedPlace.UserId && place.DestinationId == savedPlace.DestinationId && place.PlaceId == savedPlace.PlaceId);
-            if (existing is not null) return Task.FromResult(existing);
+            if (existing is not null) return Task.FromResult<SavedPlace?>(existing);
+            if (!Targets.Contains(savedPlace.DestinationId ?? savedPlace.PlaceId!.Value)) return Task.FromResult<SavedPlace?>(null);
             savedPlaces.Add(savedPlace);
-            return Task.FromResult(savedPlace);
+            return Task.FromResult<SavedPlace?>(savedPlace);
         }
 
         public Task<bool> RemoveAsync(Guid id, Guid userId, CancellationToken cancellationToken)
         {
-            var savedPlace = savedPlaces.SingleOrDefault(place => place.Id == id);
+            var savedPlace = savedPlaces.SingleOrDefault(place => place.Id == id && place.UserId == userId);
             if (savedPlace is null) return Task.FromResult(false);
-            if (savedPlace.UserId != userId) throw new UnauthorizedAccessException();
             savedPlaces.Remove(savedPlace);
             return Task.FromResult(true);
         }

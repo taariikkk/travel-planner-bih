@@ -22,6 +22,7 @@ stvarnim podacima o BiH.
 - [Pokretanje projekta](#pokretanje-projekta)
 - [Roadmap](#roadmap)
 - [Definicija završenosti](#definicija-završenosti-mvp)
+- [Sigurnost javnih endpointa](#sigurnost-javnih-endpointa)
 - [Monetizacija (buduća faza)](#monetizacija-buduća-faza)
 
 ## Zašto BiH kao prvo tržište
@@ -44,7 +45,7 @@ Banja Luka, Travnik/Počitelj/Višegrad/Jajce.
 | Oblast | Opis | Faza |
 |---|---|---|
 | Identity | Registracija, prijava, profil, preferencije | MVP |
-| Navigacija | Gornji navbar na javnim stranicama, lijevi sidebar nakon prijave | MVP |
+| Navigacija | Jedan gornji navbar ("ostrvo") za goste i prijavljene, hamburger meni na mobilnom | MVP |
 | Lokalizacija | Bosanski i engleski jezik (BS/EN) | MVP |
 | Discover | Wizard preferencija i preporuke sa objašnjenjem | MVP |
 | Istraži | Pretraga grada/planine/sela, pregled destinacija sa opisima, filteri po tipu i regiji | MVP |
@@ -189,17 +190,23 @@ Ako `dotnet watch` čeka promjenu nakon prethodnog pada, pritisni `Ctrl+R` ili g
 ponovo pokreni. Nova funkcionalnost koja ima EF migraciju može vratiti HTTP 500
 dok ta migracija nije primijenjena.
 
-Ako pokretanje prijavi `address already in use` za port `5138`, provjeri
-`ss -ltnp '( sport = :5138 )'`. Zaustavi prethodnu instancu API-ja sa `Ctrl+C`
-u njenom terminalu prije ponovnog pokretanja. Ako terminal više nije dostupan,
-provjeri proces sa `ps -p <PID> -o pid,ppid,args` i tek kada potvrdiš da je to
-ovaj API zaustavi ga sa `kill -TERM <PID>`. Pokreći samo jednu instancu:
+Ako pokretanje prijavi `address already in use` za port `5138`, zaustavi
+prethodnu instancu API-ja sa `Ctrl+C` u njenom terminalu. Ako terminal više nije
+dostupan, pronađi proces i tek kada potvrdiš da je to ovaj API, zaustavi ga:
+
+| | Pronađi proces | Provjeri | Zaustavi |
+|---|---|---|---|
+| Windows (PowerShell) | `Get-NetTCPConnection -LocalPort 5138 -State Listen` | `Get-Process -Id <PID>` | `Stop-Process -Id <PID>` |
+| Linux | `ss -ltnp '( sport = :5138 )'` | `ps -p <PID> -o pid,ppid,args` | `kill -TERM <PID>` |
+
+Pokreći samo jednu instancu:
 `dotnet run`, `dotnet watch` i debugger koriste isti port; HTTP i HTTPS profili
 također dijele HTTP port `5138`.
 
 Environment varijable (API ključevi za Mapbox, AI provajder, connection
-string) idu u `.env` fajlove koji **nisu** u Git-u — vidi `.env.example` u
-svakom folderu za potrebne varijable.
+string) idu u `.env` fajlove koji **nisu** u Git-u. Šabloni:
+`api/TravelPlanner.WebAPI/.env.example` (kopirati u `.env` u istom folderu) i
+`web/.env.example` (kopirati u `web/.env.local`).
 
 Backend solution `api/TravelPlanner.sln` sadrži četiri projekta:
 
@@ -225,7 +232,9 @@ znači da se taj slug preskače. Pri pokretanju API-ja se upisuju samo prazni
 `ExternalId` zapisi, `Source` ostaje `manual`, a duplirani Q-id-ovi zaustavljaju
 pokretanje s jasnom greškom.
 
-Testovi: `dotnet test api/TravelPlanner.sln`.
+Testovi: `dotnet test api/TravelPlanner.sln` (ili samo
+`dotnet test api.tests/TravelPlanner.Api.Tests.csproj`). CI (`.github/workflows/ci.yml`) pokreće iste backend i frontend
+provjere na svaki push na `main` i na pull request.
 EF migracije ostaju sadržajno nepromijenjene; nove izmjene modela idu kroz nove migracije.
 Namespace-ovi postojećih entiteta i konteksta zadržani su radi kompatibilnosti EF snapshot-a.
 `NetTopologySuite.Point` ostaje geometrijski tip u Domain sloju;
@@ -234,7 +243,7 @@ PostGIS/EF konfiguracija je u Infrastructure sloju.
 ## Roadmap
 
 Solo developer, realno 4-8 sedmica intenzivnog rada. Detaljan, granularan
-checklist po zadacima (dovoljno mali da svaki bude jedan Codex prompt) vodi
+checklist po zadacima (dovoljno mali da svaki bude jedan zadatak za AI agenta) vodi
 se u [`ROADMAP.md`](./ROADMAP.md) — taj fajl se ažurira skoro svakodnevno
 dok README ostaje stabilan pregled projekta.
 
@@ -260,7 +269,7 @@ Grubi pregled po sedmicama:
 - Vremenska prognoza je dostupna za odabrane datume/lokacije
 - Korisnik može pratiti budžet u KM
 - AI asistent može predložiti i izmijeniti itinerer koristeći stvarne BiH podatke
-- Aplikacija je dvojezična (BS/EN) i ima navigaciju (navbar na javnim stranicama, sidebar nakon prijave)
+- Aplikacija je dvojezična (BS/EN) i ima navigaciju (jedan gornji navbar, sadržaj zavisi od prijave)
 - Aplikacija radi produkcijski (deployed), uz minimalne troškove
 - README i demo materijal jasno pokazuju BiH fokus kao svjesnu odluku
 
@@ -293,9 +302,21 @@ Prazan upit vraća do 12 lokalnih destinacija, sa ručno kuriranim zapisima prij
 uvezenih. Pretraga naziva koristi indeksirani `unaccent` + `pg_trgm`, pa upit
 `Bjelasnica` pronalazi `Bjelašnica`. Kada neprazan upit ima manje od šest lokalnih
 rezultata, Wikidata fallback dopunjava bazu kroz postojeći TTL import tok; greška
-vanjskog provajdera ne uklanja već pronađene lokalne rezultate. `/explore` koristi
-server-renderovane URL parametre, filtere po tipu i regiji i ne uvodi client-side
-biblioteku za dohvat podataka.
+vanjskog provajdera ne uklanja već pronađene lokalne rezultate. Jedna pretraga
+uvozi najviše `DestinationSearch:MaxFallbackImports` kandidata (podrazumijevano 3),
+a rezultat Wikidata pretrage se kešira u memoriji `Wikidata:SearchCacheMinutes`
+minuta (podrazumijevano 360, 0 isključuje keš) po upitu bez razlike u velikim
+slovima; greške se ne keširaju. `/explore` koristi server-renderovane URL
+parametre, filtere po tipu i regiji i ne uvodi client-side biblioteku za dohvat
+podataka.
+
+Regija je entitet: "Federacija BiH", "Republika Srpska" ili "Brčko distrikt".
+Uvoz je nalazi u lancu "nalazi se u" (P131) preko mape `Wikidata:Regions`
+(Q-id → naziv), uz provjeru svih P131 vrijednosti i najviše šest dohvata po
+zapisu. Kurirane destinacije koriste iste nazive (migracija `UseEntityRegions`
+zamjenjuje ranije kantone i krajeve, uključujući vrijednost iz
+`CorrectBjelasnicaRegion`). API i URL čuvaju bosanski naziv; frontend ga
+prikazuje na jeziku korisnika kroz `formatRegion()`.
 
 ## OpenStreetMap / Overpass mjesta
 
@@ -412,6 +433,29 @@ destinacije preko HTTP klijenta i provjeriti `Place`, `DestinationPlace` i
 `PlacesImportState`. Ponoviti detalje i `map-places`: `SucceededAt`, ID-jevi i
 broj `OverpassRequestState.Attempts` moraju ostati isti. Ne pokretati masovni
 uvoz tokom ove provjere.
+
+## Sigurnost javnih endpointa
+
+API je javan nakon deploya, a eksterni provajderi imaju zajedničke besplatne
+kvote, pa svaki anonimni endpoint ima rate limit po IP adresi (konfiguracija
+`RateLimiting` u `appsettings.json`): `auth` 10/min (prijava i registracija),
+`destination-search` 20/min, `places-refresh` 20/min, `weather` 10/min.
+Prekoračenje vraća HTTP 429. Ranije javni `POST /api/destinations/import` je
+uklonjen; destinacije se uvoze samo kroz Wikidata fallback pretrage.
+
+- Lozinka ima 8-128 znakova, ime do 100, email do 254, a profil najviše 20
+  preferencija do 50 znakova. Prijava s nepoznatim emailom i dalje računa
+  Argon2 hash, da vrijeme odgovora ne otkriva koji su emailovi registrovani.
+- `Jwt:Key` mora imati najmanje 32 bajta, inače API ne starta.
+- `GET /api/weather` prima samo koordinate unutar BiH (uz marginu od oko 30 km)
+  i zaokružuje ih na dvije decimale (oko 1 km), pa keš ne raste od nasumičnih
+  koordinata i Open-Meteo kvota se ne troši na lokacije van BiH.
+- Tuđi ili nepostojeći resurs vraća 404: `DELETE /api/saved-places/{id}` za
+  tuđi zapis i `POST /api/saved-places` sa nepostojećom destinacijom ili mjestom.
+- Van Development okruženja neočekivana greška vraća 500 kao ProblemDetails
+  (`application/problem+json`), bez poruke izuzetka i stack tracea.
+- Prije deploya iza proxyja (Render/Railway) treba podesiti `ForwardedHeaders`
+  (vidi `ROADMAP.md`, Deployment), inače svi korisnici dijele jedan limit.
 
 ## Monetizacija (buduća faza)
 

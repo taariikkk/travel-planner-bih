@@ -140,6 +140,26 @@ public sealed class DestinationImportServiceTests
     }
 
     [Fact]
+    public async Task Refresh_fills_a_missing_region_but_keeps_a_manual_one()
+    {
+        var missing = ExistingDestination("Q910", "bez-regije");
+        missing.ImportedAt = Now.AddDays(-30);
+        missing.Region = string.Empty;
+        var manual = ExistingDestination("Q911", "rucna-regija");
+        manual.ImportedAt = Now.AddDays(-30);
+        manual.Region = string.Empty;
+        manual.ManualOverrideFields = [nameof(Destination.Region)];
+        var repository = new ImportRepository([missing, manual]);
+        var service = CreateService(repository, Data());
+
+        await service.ImportAsync("Q910", default);
+        await service.ImportAsync("Q911", default);
+
+        Assert.Equal("Kanton test", missing.Region);
+        Assert.Equal(string.Empty, manual.Region);
+    }
+
+    [Fact]
     public async Task Reimport_of_a_linked_manual_destination_keeps_one_record_and_its_slug()
     {
         var existing = ExistingDestination("Q902", "rucni-mostar");
@@ -304,7 +324,7 @@ public sealed class DestinationImportServiceTests
 
     private static DestinationData Data(string name = "Test Grad") => new(
         "Q123", name, "Test City", 43.859, 18.429, "grad", 518, 275524, "Test.jpg",
-        "Test_bs", "Test_en", new DestinationDataRegion("Kanton test", "Test Canton"));
+        "Test_bs", "Test_en", "Kanton test");
 
     private static Destination ExistingDestination(string qid, string slug) => new()
     {

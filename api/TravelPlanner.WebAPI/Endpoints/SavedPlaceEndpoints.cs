@@ -30,20 +30,16 @@ public static class SavedPlaceEndpoints
             return Results.BadRequest(new { message = "Exactly one of destinationId or placeId must be provided." });
 
         var savedPlace = await repository.AddAsync(new SavedPlace(userId, request.DestinationId, request.PlaceId), cancellationToken);
-        return Results.Ok(ToResponse(savedPlace));
+        return savedPlace is null
+            ? Results.NotFound(new { message = "Destination or place was not found." })
+            : Results.Ok(ToResponse(savedPlace));
     }
 
+    // Another user's saved place answers 404 like an unknown id, so ids cannot be probed.
     private static async Task<IResult> RemoveAsync(Guid id, ClaimsPrincipal principal, ISavedPlaceRepository repository, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
-        try
-        {
-            return await repository.RemoveAsync(id, userId, cancellationToken) ? Results.NoContent() : Results.NotFound();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
-        }
+        return await repository.RemoveAsync(id, userId, cancellationToken) ? Results.NoContent() : Results.NotFound();
     }
 
     private static SavedPlaceResponse ToResponse(SavedPlace savedPlace) =>

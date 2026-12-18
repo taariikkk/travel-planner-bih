@@ -6,7 +6,7 @@ import { useLanguage } from "../components/language-provider";
 import { easeOutExpo, springSnappy } from "../components/tok/motion-presets";
 import tok from "../components/tok/tok.module.css";
 import type { DestinationSearchItem } from "../lib/api";
-import { formatDestinationType, text } from "../lib/i18n";
+import { formatDestinationType, formatRegion, text } from "../lib/i18n";
 import { AnimatedCount } from "./animated-count";
 import { AtlasMap } from "./atlas-map";
 import { DestinationCard } from "./destination-card";
@@ -61,7 +61,7 @@ export function ExploreResults({ items, usedFallback }: Props) {
   }, []);
 
   const filterLabel = (key: ExploreFilterKey) =>
-    key === "q" ? labels.query(params.q) : key === "type" ? formatDestinationType(params.type, language) : params.region;
+    key === "q" ? labels.query(params.q) : key === "type" ? formatDestinationType(params.type, language) : formatRegion(params.region, language);
   const filters = activeFilterKeys(params);
 
   function toggleView() {
