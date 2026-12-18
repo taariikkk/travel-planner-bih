@@ -291,7 +291,7 @@ Iz korijena repoa (Windows, PowerShell; Git Bash radi isto):
 | Migracije | `cd api; dotnet ef database update --project TravelPlanner.Infrastructure --startup-project TravelPlanner.WebAPI -- --environment Development` |
 | Backend testovi | `dotnet test api.tests/TravelPlanner.Api.Tests.csproj` |
 | PostGIS testovi | isto, uz `TEST_POSTGIS_CONNECTION` na zasebnu bazu s migracijama |
-| Frontend | iz `web/`: `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` |
+| Frontend | iz `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` |
 
 Nova migracija: `dotnet ef migrations add <Ime> --project TravelPlanner.Infrastructure --startup-project TravelPlanner.WebAPI`
 (iz `api/`). Postojeće migracije se ne diraju.

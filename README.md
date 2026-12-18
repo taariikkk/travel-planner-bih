@@ -425,7 +425,7 @@ nema vezu, jer stari model takvo stanje ne može predstaviti bez gubitka podatak
 odgovore, bez poziva javnom Overpass serveru. Za sve PostGIS testove postaviti
 `TEST_POSTGIS_CONNECTION` na zasebnu bazu s primijenjenim migracijama. Novi
 integracijski testovi rade u vlastitim privremenim shemama koje uklanjaju nakon
-provjere. Frontend provjere: `npm run lint`, `npx tsc --noEmit`, `npm test`,
+provjere. Frontend provjere: `npm run lint`, `npm run typecheck`, `npm test`,
 `npm run build` iz `web/` direktorija. Browser provjere nisu korištene.
 
 Za ručni živi smoke test pokrenuti API nad testnom bazom, otvoriti detalje jedne
