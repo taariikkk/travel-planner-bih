@@ -13,8 +13,8 @@ import {
 } from "motion/react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { BIH_OUTLINE_PATH, BIH_PINS, BIH_RIVERS, BIH_SIZE } from "../../lib/bih-geo";
-import { MagneticLink } from "./magnetic-link";
-import { easeOutExpo } from "./motion-presets";
+import { MagneticLink } from "../tok/magnetic-link";
+import { easeOutExpo } from "../tok/motion-presets";
 import type { HomeText } from "./types";
 import styles from "../../home.module.css";
 

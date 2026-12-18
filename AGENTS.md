@@ -173,6 +173,11 @@ kamenih mostova, kinematski i fotografski vođeno.
   stvarna fotografija ponovo osvijetli u to doba dana; mjesto, arhitektura i
   kompozicija ostaju stvarni, a kredit dobija "AI obrada svjetla" / "AI-relit".
   Ne generisati izmišljena mjesta niti ih predstavljati kao BiH.
+- Zajednički sloj je `web/app/components/tok/` (pill dugmad, presets, maske), a tokeni boja su na `:root` u `globals.css`.
+- Tema po ruti ide kroz `isNightRoute()` u `app/lib/navigation.ts`: rutu dodati tamo kad pređe na novi stil (navbar, sidebar i pozadina `html`-a je prate).
+- Navbar "ostrvo" je fiksan; ljepljivi elementi koriste `top: var(--chrome-top)`, koji prati stanje navbara.
+- Pregledna mapa na "Istraži" je SVG iz `BIH_PROJECTION` (`app/lib/bih-projection.ts`), bez Mapboxa; Mapbox ostaje za mape destinacija i rute.
+- Hero "Istraži": Lukomir (Mujo Hasanovic, Unsplash), obrađen `grade-photo.mjs` (opcije su u skripti); kredit ostaje vidljiv.
 
 Ostali ekrani će se prebacivati na novi stil postepeno; dok se to ne desi, ne
 miješati stari krem/zeleni stil sa novim unutar istog ekrana.

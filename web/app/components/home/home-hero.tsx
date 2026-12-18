@@ -4,8 +4,8 @@ import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
 import { BIH_SIZE } from "../../lib/bih-geo";
-import { MagneticLink } from "./magnetic-link";
-import { easeOutExpo } from "./motion-presets";
+import { MagneticLink } from "../tok/magnetic-link";
+import { easeOutExpo } from "../tok/motion-presets";
 import type { HomeText } from "./types";
 import { easeInOutCubic, useBihWindow } from "./use-bih-window";
 import styles from "../../home.module.css";
@@ -107,8 +107,8 @@ export function HomeHero({ t }: { t: HomeText }) {
           >
             <p>{t.heroDescription}</p>
             <div className={styles.actions}>
-              <MagneticLink href="/register">{t.findTrip}</MagneticLink>
-              <MagneticLink href="/explore" variant="ghost">{t.exploreAll}</MagneticLink>
+              <MagneticLink href="/register" className={styles.heroButton}>{t.findTrip}</MagneticLink>
+              <MagneticLink href="/explore" variant="ghost" className={styles.heroButton}>{t.exploreAll}</MagneticLink>
             </div>
           </motion.div>
         </motion.div>

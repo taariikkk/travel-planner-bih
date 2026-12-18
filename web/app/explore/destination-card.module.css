@@ -1,0 +1,91 @@
+/* Result card: an arch like the span of a stone bridge, with its caption below. */
+.card { position: relative; display: grid; gap: 22px; }
+
+.archWrap { position: relative; border-radius: 50% 50% 20px 20px / 13% 13% 20px 20px; box-shadow: 0 40px 70px -48px rgb(0 0 0 / 85%); }
+.arch {
+  position: relative; isolation: isolate; aspect-ratio: 4 / 5; overflow: hidden;
+  border-radius: inherit; background: var(--night-raised);
+}
+.arch::after {
+  content: ""; position: absolute; z-index: 3; inset: 9px; pointer-events: none;
+  border: 1px solid var(--hairline-strong); border-radius: 50% 50% 13px 13px / 12% 12% 13px 13px;
+  transition: border-color .6s var(--ease-out);
+}
+.card[data-active] .arch::after { border-color: rgb(93 193 172 / 55%); }
+.media, .zoom { position: absolute; inset: 0; }
+.media { will-change: transform; }
+.zoom { transition: transform 1.2s var(--ease-out); }
+.card[data-active] .zoom { transform: scale(1.06); }
+.image { object-fit: cover; filter: saturate(.82) contrast(1.04) brightness(.94); }
+.shade {
+  position: absolute; z-index: 1; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg, rgb(11 24 21 / 70%) 0%, rgb(11 24 21 / 0%) 44%);
+}
+.go {
+  position: absolute; z-index: 2; right: 24px; bottom: 24px;
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--jade); color: var(--night); box-shadow: 0 14px 30px -14px rgb(93 193 172 / 80%);
+  opacity: 0; transform: translateY(18px) scale(.6);
+  transition: transform .7s var(--ease-out), opacity .45s var(--ease-out);
+}
+.card[data-active] .go { opacity: 1; transform: none; }
+
+.body { display: grid; gap: 10px; padding: 0 6px; }
+.meta { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0; color: var(--stone); font-size: 12.5px; }
+.number { flex: none; color: var(--jade); font-family: var(--font-editorial); font-size: 16px; line-height: 1; }
+.metaText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge {
+  display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 24px; margin-left: auto; padding: 0 10px;
+  border: 1px solid var(--hairline-strong); border-radius: 999px; color: var(--stone); font-size: 11px;
+}
+.badge[data-source="curated"] { border-color: rgb(93 193 172 / 45%); color: var(--jade); }
+.badge[data-source="curated"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 0 3px var(--jade-wash); }
+.title {
+  margin: 2px 0 0; font-family: var(--font-editorial); font-weight: 400;
+  font-size: clamp(26px, 2.3vw, 34px); line-height: 1.06; letter-spacing: -.025em; overflow-wrap: anywhere;
+}
+.link span {
+  padding-bottom: 3px; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+  background-position: 0 100%; background-size: 0% 1px; transition: background-size .8s var(--ease-out);
+}
+.card[data-active] .link span { background-size: 100% 1px; }
+/* The title link covers the whole card; the credits sit above it and stay clickable. */
+.link::after { content: ""; position: absolute; z-index: 4; inset: 0; border-radius: 28px; }
+.link:focus-visible { outline: none; }
+.card:has(.link:focus-visible) { outline: 2px solid var(--jade); outline-offset: 10px; border-radius: 28px; }
+.description {
+  display: -webkit-box; max-width: 56ch; margin: 0; overflow: hidden;
+  color: var(--mist); font-size: 14.5px; line-height: 1.65; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+}
+.description[data-empty] { color: var(--stone); font-family: var(--font-editorial); font-style: italic; font-size: 16px; }
+.credits { position: relative; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 0; color: rgb(236 230 218 / 46%); font-size: 11px; }
+.credits a { transition: color .3s var(--ease-out); }
+.credits a:hover, .credits a:focus-visible { color: var(--limestone); }
+
+/* No photo: the outline of BiH, the place pinned on it, the type in italic. */
+.placeholder {
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 28%, var(--night-high), var(--night-raised) 58%, var(--night-deep));
+}
+.placeholder::before {
+  content: ""; position: absolute; inset: -20%;
+  background: repeating-radial-gradient(circle at 34% 68%, transparent 0 24px, rgb(236 230 218 / 4%) 24px 25px);
+}
+.placeholderMap { position: relative; width: 82%; height: auto; overflow: visible; }
+.placeholderOutline { fill: rgb(236 230 218 / 3%); stroke: rgb(236 230 218 / 28%); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.placeholderPin { fill: var(--jade); stroke: var(--night); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.placeholderRing {
+  fill: none; stroke: var(--jade); stroke-width: 1.2; vector-effect: non-scaling-stroke;
+  transform-box: fill-box; transform-origin: center; animation: ring 2.8s var(--ease-out) infinite;
+}
+@keyframes ring { from { opacity: .9; transform: scale(.3); } to { opacity: 0; transform: scale(1.3); } }
+.placeholderType {
+  position: absolute; z-index: 2; left: 28px; bottom: 26px;
+  color: var(--limestone); font-family: var(--font-editorial); font-style: italic; font-size: 22px; opacity: .82;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoom, .go, .link span, .arch::after { transition: none; }
+  .go { transform: none; }
+  .placeholderRing { animation: none; opacity: .5; }
+}

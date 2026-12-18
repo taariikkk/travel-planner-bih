@@ -39,3 +39,16 @@ export function isProtectedPath(pathname: string): boolean {
   return ["/dashboard", "/recommendations", "/trips", "/budget", "/settings"]
     .some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
+
+/** Routes already moved to the night "Tok" design; add a route here when it is redesigned. */
+const nightRoutes = ["/", "/explore"];
+
+export function isNightRoute(pathname: string): boolean {
+  return nightRoutes.includes(pathname);
+}
+
+/** Whether a navigation link points at the current page; destination pages belong to explore. */
+export function isActivePath(pathname: string, href: string): boolean {
+  if (href === "/explore") return pathname === href || pathname.startsWith("/destinations/");
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+}

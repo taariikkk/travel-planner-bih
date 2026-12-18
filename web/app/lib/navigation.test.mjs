@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getNavigationItems } from "./navigation.ts";
+import { getNavigationItems, isActivePath, isNightRoute } from "./navigation.ts";
 
 test("returns public navigation for a signed-out visitor", () => {
   assert.deepEqual(getNavigationItems(false), [
@@ -20,4 +20,17 @@ test("returns application navigation for a signed-in user", () => {
     { key: "budget", href: "/budget" },
     { key: "settings", href: "/settings" },
   ]);
+});
+
+test("marks redesigned routes as night routes", () => {
+  assert.equal(isNightRoute("/"), true);
+  assert.equal(isNightRoute("/explore"), true);
+  for (const path of ["/explorer", "/destinations/mostar", "/login"]) assert.equal(isNightRoute(path), false, path);
+});
+
+test("treats destination pages as part of explore and matches nested routes", () => {
+  assert.equal(isActivePath("/destinations/mostar", "/explore"), true);
+  assert.equal(isActivePath("/explorer", "/explore"), false);
+  assert.equal(isActivePath("/trips/42", "/trips"), true);
+  assert.equal(isActivePath("/login", "/"), false);
 });

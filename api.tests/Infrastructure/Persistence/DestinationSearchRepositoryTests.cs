@@ -56,6 +56,24 @@ public sealed class DestinationSearchRepositoryTests
         Assert.Contains(results.Skip(3), item => item.Name == "Qwertnia");
     }
 
+    [PostgisFact]
+    public async Task Search_returns_destination_coordinates()
+    {
+        await using var context = CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var destination = Destination("Zxcvbnmaq", "manual");
+        destination.Latitude = 43.3433;
+        destination.Longitude = 17.8081;
+        context.Destinations.Add(destination);
+        await context.SaveChangesAsync();
+
+        var results = await new DestinationSearchRepository(context)
+            .SearchAsync("Zxcvbnmaq", null, null, "bs", 12, default);
+
+        Assert.Equal(43.3433, results[0].Latitude);
+        Assert.Equal(17.8081, results[0].Longitude);
+    }
+
     private static Destination Destination(string name, string source) => new()
     {
         Id = Guid.NewGuid(), Name = name, Slug = $"{name.ToLowerInvariant().Replace(' ', '-')}-{Guid.NewGuid():N}",

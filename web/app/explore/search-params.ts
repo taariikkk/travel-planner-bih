@@ -4,6 +4,13 @@ export type ExploreSearchParams = {
   region: string;
 };
 
+export type ExploreFilterKey = keyof ExploreSearchParams;
+
+const FILTER_KEYS: readonly ExploreFilterKey[] = ["q", "type", "region"];
+
+/** The most results /api/search returns; mirrors DestinationSearchService.ResultLimit. */
+export const SEARCH_RESULT_LIMIT = 12;
+
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
 function first(value: string | string[] | undefined): string {
@@ -16,10 +23,18 @@ export function parseExploreSearchParams(params: RawSearchParams): ExploreSearch
 
 export function buildExploreHref(values: Partial<ExploreSearchParams>): string {
   const params = new URLSearchParams();
-  for (const key of ["q", "type", "region"] as const) {
+  for (const key of FILTER_KEYS) {
     const value = values[key]?.trim();
     if (value) params.set(key, value);
   }
   const query = params.toString();
   return query ? `/explore?${query}` : "/explore";
+}
+
+export function activeFilterKeys(params: ExploreSearchParams): ExploreFilterKey[] {
+  return FILTER_KEYS.filter((key) => params[key].trim() !== "");
+}
+
+export function withoutFilter(params: ExploreSearchParams, key: ExploreFilterKey): ExploreSearchParams {
+  return { ...params, [key]: "" };
 }

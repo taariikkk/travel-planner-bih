@@ -37,6 +37,28 @@ export type RecommendationReasons = {
   matchesDuration: boolean;
 };
 
+/** One result of GET /api/search. Coordinates are null for records without a known location. */
+export type DestinationSearchItem = {
+  id: string;
+  slug: string;
+  name: string;
+  type: string;
+  region: string;
+  description: string;
+  source: string;
+  imageUrl: string | null;
+  imageAttribution: { author: string; license: string; url: string } | null;
+  descriptionAttribution: { license: string; url: string } | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export type DestinationSearchResponse = {
+  items: DestinationSearchItem[];
+  filters: { types: string[]; regions: string[] };
+  usedFallback: boolean;
+};
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5138";
 
 export async function apiFetch(path: string, init: RequestInit = {}, token?: string): Promise<Response> {

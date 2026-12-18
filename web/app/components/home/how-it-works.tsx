@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { easeOutExpo } from "./motion-presets";
+import { easeOutExpo } from "../tok/motion-presets";
 import type { HomeText } from "./types";
 import styles from "../../home.module.css";
 
