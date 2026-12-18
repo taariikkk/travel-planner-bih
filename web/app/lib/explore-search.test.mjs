@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildExploreHref, parseExploreSearchParams } from "../explore/search-params.ts";
+import { activeFilterKeys, buildExploreHref, parseExploreSearchParams, withoutFilter } from "../explore/search-params.ts";
 import { formatDestinationType } from "./i18n.ts";
 
 test("parses the first URL value and trims filters", () => {
@@ -17,4 +17,12 @@ test("builds shareable explore URLs and drops empty filters", () => {
 test("localizes destination type labels", () => {
   assert.equal(formatDestinationType("planina", "bs"), "Planina");
   assert.equal(formatDestinationType("selo", "en"), "Village");
+});
+
+test("lists the active filters in URL order", () => {
+  assert.deepEqual(activeFilterKeys({ q: "Mostar", type: "", region: "Hercegovina" }), ["q", "region"]);
+});
+
+test("removes one filter and keeps the others in the URL", () => {
+  assert.equal(buildExploreHref(withoutFilter({ q: "Mostar", type: "", region: "Hercegovina" }, "q")), "/explore?region=Hercegovina");
 });

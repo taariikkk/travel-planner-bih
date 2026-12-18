@@ -1,0 +1,71 @@
+/* Tok: pieces shared by every screen in the night design (home, explore and the ones that follow).
+   Colour tokens live on :root in globals.css. A light theme recolours the pills through the
+   --pill-* variables instead of redefining these rules. */
+
+/* ---------- Pill buttons: lean toward the pointer, fill from the left on hover ---------- */
+.magnet { display: inline-block; will-change: transform; }
+.primary, .ghost {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 18px; min-height: 56px; padding: 0 10px 0 26px;
+  border-radius: 999px; font-size: 14px; font-weight: 500; letter-spacing: .005em;
+  transition: color .5s var(--ease-out), border-color .5s var(--ease-out), box-shadow .5s var(--ease-out);
+}
+.primary {
+  background: var(--pill-primary-bg, var(--jade)); color: var(--pill-primary-fg, var(--night));
+  box-shadow: 0 18px 40px -22px var(--pill-glow, rgb(93 193 172 / 70%));
+}
+.ghost { border: 1px solid rgb(236 230 218 / 34%); color: var(--limestone); backdrop-filter: blur(10px); background: rgb(16 33 29 / 22%); }
+.primary::before, .ghost::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit;
+  transform: scaleX(0); transform-origin: right; transition: transform .6s var(--ease-out);
+  background: var(--pill-fill, var(--limestone));
+}
+.primary:hover::before, .ghost:hover::before, .primary:focus-visible::before, .ghost:focus-visible::before { transform: scaleX(1); transform-origin: left; }
+.primary:hover, .primary:focus-visible { color: var(--pill-primary-hover-fg, var(--pill-primary-fg, var(--night))); }
+.ghost:hover, .ghost:focus-visible { color: var(--night); border-color: var(--limestone); }
+.buttonLabel { position: relative; }
+.buttonIcon {
+  position: relative; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; overflow: hidden;
+  background: var(--pill-icon-bg, var(--night)); color: var(--pill-icon-fg, var(--limestone));
+}
+.ghost .buttonIcon { background: rgb(236 230 218 / 14%); }
+.ghost:hover .buttonIcon { background: var(--night); }
+.buttonIcon svg { transition: transform .5s var(--ease-out); }
+.primary:hover .buttonIcon svg, .ghost:hover .buttonIcon svg { animation: arrowLoop .6s var(--ease-out); }
+@keyframes arrowLoop { 0% { transform: translateX(0); } 45% { transform: translateX(140%); } 46% { transform: translateX(-140%); } 100% { transform: translateX(0); } }
+
+/* Compact pill for navigation bars. */
+.small { gap: 12px; min-height: 44px; padding: 0 6px 0 18px; font-size: 13px; white-space: nowrap; }
+.small .buttonIcon { width: 30px; height: 30px; }
+.small.primary { box-shadow: 0 14px 30px -20px var(--pill-glow, rgb(93 193 172 / 70%)); }
+
+/* Waiting: the arrow turns into a ring, the button keeps its size and its focus. */
+.primary[aria-busy="true"], .ghost[aria-busy="true"] { cursor: progress; }
+.spinner {
+  display: block; width: 14px; height: 14px; border-radius: 50%;
+  border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Type and texture ---------- */
+.lineMask { display: block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
+.line { display: block; will-change: transform; }
+.grain {
+  position: absolute; inset: -50%; pointer-events: none; opacity: .08; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+.eyebrow { margin: 0; color: var(--jade); font-size: 12px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .primary::before, .ghost::before { transition: none; }
+  .primary:hover .buttonIcon svg, .ghost:hover .buttonIcon svg { animation: none; }
+  .grain { animation: none; }
+  .spinner { border-right-color: currentColor; animation: breathe 1.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .35; } }
+}

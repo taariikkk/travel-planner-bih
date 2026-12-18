@@ -6,7 +6,7 @@ import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, us
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildExploreHref } from "../../explore/search-params";
 import { riverLine } from "../../lib/river-line";
-import { easeOutExpo } from "./motion-presets";
+import { easeOutExpo } from "../tok/motion-presets";
 import type { HomeText } from "./types";
 import styles from "../../home.module.css";
 

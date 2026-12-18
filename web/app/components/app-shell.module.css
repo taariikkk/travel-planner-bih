@@ -1,175 +1,105 @@
+/* Shells around every page. data-theme follows the route (lib/navigation isNightRoute): night for
+   screens already in the Tok design, paper for the rest, so one screen never mixes the two. */
 .publicShell, .appShell, .neutral {
   --paper: var(--background);
   --ink: var(--foreground);
   --accent: var(--green);
   --muted: var(--muted-foreground);
   --rule: var(--border);
+  --mark-accent: var(--accent);
+  --mark-ink: var(--ink);
   min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
 }
+:is(.publicShell, .appShell, .neutral)[data-theme="night"] {
+  --paper: var(--night);
+  --ink: var(--limestone);
+  --accent: var(--jade);
+  --muted: var(--mist);
+  --rule: var(--hairline);
+}
 .publicShell a, .appShell a, .neutral a { text-decoration: none; }
 .publicShell :is(a, button):focus-visible, .appShell :is(a, button):focus-visible, .neutral a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.skip { position: fixed; z-index: 100; top: -100px; left: 20px; padding: 14px 18px; background: var(--paper); color: var(--ink); }
+.skip { position: fixed; z-index: 100; top: -100px; left: 20px; padding: 14px 18px; border-radius: 999px; background: var(--paper); color: var(--ink); }
 .skip:focus { top: 12px; }
-.publicHeader { min-height: 100px; max-width: 1600px; margin: auto; padding: 22px 5%; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid transparent; }
-.brand, .neutralBrand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-size: 17px; letter-spacing: -.5px; white-space: nowrap; }
-.brand svg, .neutralBrand svg { color: var(--accent); flex-shrink: 0; }
-.publicNav { display: flex; align-items: center; gap: 28px; font-size: 13px; }
-.publicNav > a { display: inline-flex; align-items: center; min-height: 44px; position: relative; }
-.publicNav > a:hover, .publicActive { color: var(--accent); }
-.publicActive::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 1px; background: var(--accent); }
-.publicNav .publicCta { border: 1px solid var(--rule); border-radius: 4px; padding: 10px 18px; }
-.publicNav .publicCta::after { display: none; }
+
+/* Public pages: the fixed header (components/site-header) floats above the content.
+   --chrome-top is where sticky page elements should sit below it. */
+.publicShell { --header-space: 88px; --chrome-top: 88px; --content-offset: 0px; }
+.publicShell[data-header="scrolled"] { --chrome-top: 84px; }
+.publicShell[data-header="hidden"] { --chrome-top: 0px; }
 .publicContent { min-width: 0; }
-.languageSwitcher { display: inline-flex; padding: 3px; border: 1px solid var(--rule); border-radius: 4px; background: transparent; }
-.languageSwitcher button { min-width: 38px; min-height: 36px; border: 0; border-radius: 2px; background: transparent; color: var(--muted); font: 600 11px/1 var(--font-body); cursor: pointer; }
-.languageSwitcher button[aria-pressed="true"] { background: var(--accent); color: white; }
+.publicShell[data-theme="paper"] .publicContent { padding-top: var(--header-space); }
+@media (max-width: 959px) {
+  .publicShell { --header-space: 72px; --chrome-top: 72px; }
+  .publicShell[data-header="scrolled"] { --chrome-top: 76px; }
+  .publicShell[data-header="hidden"] { --chrome-top: 0px; }
+}
+
+.brand, .neutralBrand {
+  display: inline-flex; align-items: center; gap: 10px; color: var(--accent); white-space: nowrap;
+  font-family: var(--font-editorial); font-size: 20px; font-weight: 400; letter-spacing: -.5px;
+}
+.brand strong, .neutralBrand strong { font-weight: 400; color: var(--accent); }
+:is(.appShell, .neutral)[data-theme="night"] :is(.brand, .neutralBrand) > span { color: var(--ink); }
 .neutral { display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; }
 .neutral p { margin: 0; color: var(--muted); font-size: 12px; }
-.appShell { min-height: 100svh; }
-.sidebar { position: fixed; z-index: 40; inset: 0 auto 0 0; width: 224px; display: flex; flex-direction: column; padding: 30px 22px 24px; border-right: 1px solid var(--rule); background: var(--paper); }
-.sidebarBrand { padding: 0 10px 30px; }
-.appNav { display: flex; flex-direction: column; margin: 18px -22px 0; }
-.appNav a { position: relative; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 10px 30px; color: var(--muted); font-size: 13px; }
+
+/* ---------- Signed in: sidebar on the left, drawer on small screens ---------- */
+.appShell { --chrome-top: 0px; --content-offset: 224px; }
+.sidebar {
+  position: fixed; z-index: 40; inset: 0 auto 0 0; width: 224px; display: flex; flex-direction: column;
+  padding: 36px 24px 24px; overflow-y: auto; border-right: 1px solid var(--rule); background: var(--paper);
+}
+.sidebarBrand { padding: 0 0 48px; gap: 8px; font-size: 17px; }
+.sidebarBrand svg { width: 30px; }
+.appNav { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.appNav a {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 12px;
+  color: var(--muted); font-size: 11px; transition: color .3s ease, background-color .3s ease;
+}
 .appNav a:hover { color: var(--ink); }
 .appNav a[aria-current="page"] { color: var(--accent); }
-.appNav a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; background: var(--accent); }
-.navIcon { flex: 0 0 auto; }
-.account { margin-top: auto; padding: 24px 8px 0; border-top: 1px solid var(--rule); }
+.navIndicator { position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--secondary); }
+.navIcon { flex: 0 0 auto; width: 17px; height: 17px; }
+.account { margin-top: auto; padding: 20px 0 0; border-top: 1px solid var(--rule); }
 .user { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .user > span { display: grid; flex: 0 0 38px; height: 38px; place-items: center; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font: italic 18px var(--font-editorial); }
 .user div { min-width: 0; }
 .user strong, .user small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user strong { font-size: 13px; font-weight: 500; }
-.user small { margin-top: 5px; color: var(--muted); font-size: 10px; }
-.account > button { min-height: 42px; padding: 8px 0; border: 0; background: transparent; color: var(--accent); font: 600 12px var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.account .languageSwitcher { display: flex; width: max-content; margin-top: 10px; }
+.user strong { font-size: 11px; font-weight: 500; }
+.user small { margin-top: 5px; color: var(--muted); font-size: 9px; }
+.account > button { min-height: 42px; padding: 8px 0; border: 0; background: transparent; color: var(--accent); font: 400 10px var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.languageSwitcher { display: flex; width: max-content; gap: 8px; margin-top: 10px; padding: 0; border: 0; background: transparent; }
+.languageSwitcher button { min-width: 32px; min-height: 36px; border: 0; background: transparent; color: var(--muted); font: 400 10px/1 var(--font-body); cursor: pointer; }
+.languageSwitcher button[aria-pressed="true"] { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 .appContent { min-width: 0; margin-left: 224px; }
 .mobileHeader, .scrim { display: none; }
-@media (max-width: 980px) {
-  .publicHeader { align-items: flex-start; flex-direction: column; gap: 8px; padding-top: 16px; padding-bottom: 16px; }
-  .publicNav { width: 100%; gap: 18px; overflow-x: auto; padding-bottom: 2px; }
-  .publicNav > a { flex: 0 0 auto; }
-}
+
+/* Night sidebar: deep night with a hairline edge, the active item lit in jade. */
+.appShell[data-theme="night"] .sidebar { background: var(--night-deep); }
+.appShell[data-theme="night"] .appNav a { border-radius: 10px; }
+.appShell[data-theme="night"] .appNav a:hover { background: rgb(236 230 218 / 5%); }
+.appShell[data-theme="night"] .navIndicator { background: var(--jade-wash); box-shadow: inset 0 0 0 1px rgb(93 193 172 / 16%); }
+.appShell[data-theme="night"] .user > span { background: var(--jade-wash); }
+.appShell[data-theme="night"] .mobileHeader { background: rgb(11 24 21 / 94%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.appShell[data-theme="night"] .scrim { background: rgb(5 12 10 / 62%); }
+
 @media (max-width: 1023px) {
-  .publicHeader { min-height: 0; padding-left: 6%; padding-right: 6%; }
+  .appShell { --chrome-top: 78px; --content-offset: 0px; }
   .brand { font-size: 14px; }
   .brand svg { width: 30px; height: 30px; }
-  .publicNav { gap: 14px; font-size: 12px; }
-  .publicNav .publicCta { padding: 7px 12px; }
-  .mobileHeader { position: sticky; z-index: 30; top: 0; display: flex; min-height: 72px; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 6%; border-bottom: 1px solid var(--rule); background: var(--paper); }
+  .mobileHeader {
+    position: sticky; z-index: 30; top: 0; display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 24px; border-bottom: 1px solid var(--rule); background: var(--paper);
+  }
   .menuButton { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: var(--accent); cursor: pointer; }
-  .sidebar { width: min(86vw, 300px); transform: translateX(-102%); visibility: hidden; transition: transform 180ms ease, visibility 180ms ease; }
+  .appShell[data-theme="night"] .menuButton { border-radius: 999px; }
+  .sidebar { width: min(280px, 85vw); transform: translateX(-102%); visibility: hidden; transition: transform 180ms ease, visibility 180ms ease; }
   .sidebarOpen { transform: translateX(0); visibility: visible; }
   .scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: rgb(37 41 37 / 42%); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
   .scrimVisible { opacity: 1; pointer-events: auto; }
   .appContent { margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .sidebar, .scrim { transition: none; } }
-
-/* Shell proportions from the exported Make reference. */
-.publicHeader { min-height: 78px; padding: 16px var(--page-gutter); border-bottom-color: var(--rule); }
-.brand, .neutralBrand { color: var(--accent); font-family: var(--font-editorial); font-size: 20px; font-weight: 400; }
-.brand strong { font-weight: 400; }
-.publicNav { font-size: 11px; gap: 24px; }
-.publicNav .publicCta { border-radius: 0; }
-.sidebar { padding: 36px 24px 24px; overflow-y: auto; }
-.sidebarBrand { padding: 0 0 48px; gap: 8px; font-size: 17px; }
-.sidebarBrand svg { width: 30px; }
-.appNav { margin: 0; gap: 6px; }
-.appNav a { min-height: 44px; padding: 12px; gap: 12px; font-size: 11px; }
-.appNav a[aria-current="page"] { background: var(--secondary); }
-.appNav a[aria-current="page"]::before { display: none; }
-.navIcon { width: 17px; height: 17px; }
-.account { padding: 20px 0 0; }
-.user strong { font-size: 11px; }
-.user small { font-size: 9px; }
-.account > button { font-size: 10px; font-weight: 400; }
-.languageSwitcher { border: 0; padding: 0; gap: 8px; }
-.languageSwitcher button { min-width: 32px; background: transparent; font-size: 10px; font-weight: 400; }
-.languageSwitcher button[aria-pressed="true"] { background: transparent; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 1023px) { .publicHeader { padding-inline: 24px; } .sidebar { width: min(280px, 85vw); } .mobileHeader { min-height: 78px; padding-inline: 24px; } }
-
-/* Home: header floats over the cinematic hero, frosts on scroll, hides while reading down. */
-.publicHeaderOverlay {
-  --ink: #ece6da; --accent: #5dc1ac; --rule: rgb(236 230 218 / 26%); --muted: rgb(236 230 218 / 66%);
-  position: fixed; z-index: 50; top: 0; left: 0; right: 0; max-width: none;
-  border-bottom-color: transparent; background: transparent; color: var(--ink);
-  transition: transform .6s cubic-bezier(.16, 1, .3, 1), background-color .5s ease, border-color .5s ease, backdrop-filter .5s ease;
-}
-.publicHeaderOverlay .brand { color: var(--ink); }
-.publicHeaderOverlay .brand svg { color: var(--accent); }
-.publicHeaderOverlay .publicNav > a { transition: color .3s ease; }
-
-.publicHeaderOverlay[data-state="scrolled"] { background: rgb(16 33 29 / 72%); border-bottom-color: rgb(236 230 218 / 10%); backdrop-filter: blur(16px) saturate(1.2); }
-.publicHeaderOverlay[data-state="hidden"] { transform: translateY(-105%); }
-@media (prefers-reduced-motion: reduce) { .publicHeaderOverlay { transition: none; } }
-
-/* ---------- Brand mark: Bosnia and Herzegovina with a route through it ---------- */
-.mark { overflow: visible; }
-.markLand { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; transition: fill .5s ease; }
-.markRoute { stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: .07 .06; }
-.markStart { fill: var(--ink); }
-.markPin { fill: var(--accent); transform-box: fill-box; transform-origin: 50% 50%; }
-.brand strong, .neutralBrand strong { color: var(--accent); }
-.brand:is(:hover, :focus-visible) .markLand { fill: color-mix(in srgb, var(--accent) 26%, transparent); }
-.brand:is(:hover, :focus-visible) .markRoute { animation: markFlow 1.6s linear infinite; }
-.brand:is(:hover, :focus-visible) .markPin { animation: markPin .7s cubic-bezier(.16, 1, .3, 1); }
-@keyframes markFlow { to { stroke-dashoffset: -.26; } }
-@keyframes markPin { 0% { transform: scale(1); } 40% { transform: scale(1.7); } 100% { transform: scale(1); } }
-
-/* ---------- Navbar motion: labels roll to a second copy, underlines draw from the left ---------- */
-.roll { position: relative; display: inline-flex; flex-direction: column; overflow: hidden; height: 1.35em; line-height: 1.35em; }
-.roll > span { display: block; transition: transform .55s cubic-bezier(.16, 1, .3, 1); }
-.roll > span:last-child { position: absolute; left: 0; top: 100%; color: var(--accent); }
-.publicNav > a:is(:hover, :focus-visible) .roll > span { transform: translateY(-100%); }
-.publicNav > a:not(.publicCta)::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 1px; background: var(--accent);
-  transform: scaleX(0); transform-origin: right; transition: transform .5s cubic-bezier(.16, 1, .3, 1);
-}
-.publicNav > a:not(.publicCta):is(:hover, :focus-visible)::before { transform: scaleX(1); transform-origin: left; }
-.ctaIcon { display: none; }
-
-/* Home header: pill call to action that fills with jade, sliding language indicator, staggered entrance. */
-.publicHeaderOverlay .publicNav .publicCta {
-  position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 10px;
-  min-height: 42px; padding: 0 6px 0 18px; border: 1px solid var(--rule); border-radius: 999px;
-  transition: color .5s cubic-bezier(.16, 1, .3, 1), border-color .5s cubic-bezier(.16, 1, .3, 1);
-}
-.publicHeaderOverlay .publicNav .publicCta::before {
-  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--accent);
-  transform: scaleX(0); transform-origin: right; transition: transform .6s cubic-bezier(.16, 1, .3, 1);
-}
-.publicHeaderOverlay .publicNav .publicCta:is(:hover, :focus-visible) { color: #10211d; border-color: var(--accent); }
-.publicHeaderOverlay .publicNav .publicCta:is(:hover, :focus-visible)::before { transform: scaleX(1); transform-origin: left; }
-.publicHeaderOverlay .publicCta .roll > span:last-child { color: inherit; }
-.publicHeaderOverlay .ctaIcon {
-  display: grid; place-items: center; width: 30px; height: 30px; overflow: hidden; border-radius: 50%;
-  background: rgb(236 230 218 / 14%); transition: background-color .5s ease;
-}
-.publicHeaderOverlay .publicCta:is(:hover, :focus-visible) .ctaIcon { background: #10211d; color: var(--ink); }
-.publicHeaderOverlay .publicCta:is(:hover, :focus-visible) .ctaIcon svg { animation: ctaArrow .6s cubic-bezier(.16, 1, .3, 1); }
-@keyframes ctaArrow { 0% { transform: translateX(0); } 45% { transform: translateX(140%); } 46% { transform: translateX(-140%); } 100% { transform: translateX(0); } }
-
-.publicHeaderOverlay .languageSwitcher { position: relative; isolation: isolate; padding: 3px; gap: 0; border: 1px solid var(--rule); border-radius: 999px; }
-.publicHeaderOverlay .languageSwitcher::before {
-  content: ""; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px;
-  background: rgb(236 230 218 / 16%); transition: transform .55s cubic-bezier(.16, 1, .3, 1);
-}
-.publicHeaderOverlay .languageSwitcher[data-active="en"]::before { transform: translateX(100%); }
-.publicHeaderOverlay .languageSwitcher button { min-width: 40px; min-height: 32px; border-radius: 999px; background: transparent; color: var(--muted); transition: color .3s ease; }
-.publicHeaderOverlay .languageSwitcher button:hover, .publicHeaderOverlay .languageSwitcher button[aria-pressed="true"] { background: transparent; color: var(--ink); text-decoration: none; }
-
-.publicHeaderOverlay .brand, .publicHeaderOverlay .publicNav > * { animation: navItemIn 1s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: calc(.8s + var(--i, 0) * 70ms); }
-.publicHeaderOverlay .publicNav > :nth-child(1) { --i: 1; }
-.publicHeaderOverlay .publicNav > :nth-child(2) { --i: 2; }
-.publicHeaderOverlay .publicNav > :nth-child(3) { --i: 3; }
-.publicHeaderOverlay .publicNav > :nth-child(4) { --i: 4; }
-.publicHeaderOverlay .publicNav > :nth-child(5) { --i: 5; }
-@keyframes navItemIn { from { opacity: 0; transform: translateY(-12px); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .roll > span, .publicNav > a::before, .publicHeaderOverlay .publicNav .publicCta::before, .publicHeaderOverlay .languageSwitcher::before { transition: none; }
-  .publicHeaderOverlay .brand, .publicHeaderOverlay .publicNav > *, .brand .markRoute, .brand .markPin, .ctaIcon svg { animation: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { .sidebar, .scrim, .appNav a { transition: none; } }

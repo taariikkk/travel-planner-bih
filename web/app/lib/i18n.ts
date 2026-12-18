@@ -9,13 +9,77 @@ export function formatTagLabel(tag: string, language: Language) { const label = 
 export function formatTag(tag: string, language: Language) { const label = formatTagLabel(tag, language); return `#${label.charAt(0).toLocaleUpperCase(language)}${label.slice(1)}`; }
 export function formatDestinationType(type: string, language: Language) { const label = tagTranslations[type.toLocaleLowerCase("bs")]?.[language] ?? type; return `${label.charAt(0).toLocaleUpperCase(language)}${label.slice(1)}`; }
 
+/** Bosnian plural: 1, 21, 31… take `one`; 2–4, 22–24… take `few`; everything else, 11–14 included, takes `many`. */
+export function pluralBs(count: number, one: string, few: string, many: string): string {
+  const whole = Math.abs(Math.trunc(count));
+  const lastDigit = whole % 10;
+  const lastTwo = whole % 100;
+  if (lastDigit === 1 && lastTwo !== 11) return one;
+  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) return few;
+  return many;
+}
+const destinationWordBs = (count: number) => pluralBs(count, "destinacija", "destinacije", "destinacija");
+const destinationWordEn = (count: number) => (count === 1 ? "destination" : "destinations");
+const destinationsBs = (count: number) => `${count} ${destinationWordBs(count)}`;
+const destinationsEn = (count: number) => `${count} ${destinationWordEn(count)}`;
+
 export const text = {
   bs: {
     map: { zoomIn: "Približi", zoomOut: "Udalji", showAll: "Prikaži sva mjesta", reset: "Vrati na destinaciju", close: "Zatvori detalje", controls: "Kontrole mape", legend: "Legenda mape", attribution: "Prikaži izvore mape", other: "Ostala mjesta", region: (name: string) => `Mapa destinacije ${name}`, satellite: "Satelitski prikaz", streets: "Mapa ulica", satelliteFallback: "Satelitske slike trenutno nisu dostupne. Prikazujemo mapu ulica.", retrySatellite: "Pokušaj satelitski prikaz ponovo", rateLimited: "Mapa je privremeno nedostupna. Sačekaj minutu prije ponovnog pokušaja." },
-    navigation: { how: "Kako funkcioniše", publicExplore: "Istraži", explore: "Destinacije", login: "Prijava", register: "Kreiraj račun", dashboard: "Dashboard", recommendations: "Preporuke", trips: "Moja putovanja", budget: "Budžet", settings: "Postavke", main: "Glavna navigacija", menu: "Otvori navigaciju", closeMenu: "Zatvori navigaciju", logout: "Odjavi se", loading: "Provjeravamo prijavu…", home: "Početna" },
+    navigation: { how: "Kako funkcioniše", publicExplore: "Istraži", explore: "Destinacije", login: "Prijava", register: "Kreiraj račun", dashboard: "Dashboard", recommendations: "Preporuke", trips: "Moja putovanja", budget: "Budžet", settings: "Postavke", main: "Glavna navigacija", menu: "Otvori navigaciju", closeMenu: "Zatvori navigaciju", logout: "Odjavi se", loading: "Provjeravamo prijavu…", home: "Početna", menuLabel: "Meni" },
+    site: { data: "Podaci: Wikidata, Wikipedia i OpenStreetMap", photos: "Fotografije: Unsplash i Wikimedia Commons" },
     pages: { dashboard: { number: "01 — PREGLED", title: ["Tvoja putovanja,", "na jednom mjestu."], description: "Ovdje ćeš uskoro vidjeti nadolazeća putovanja, itinerer i sačuvana mjesta.", action: "Pronađi preporuke" }, trips: { number: "02 — MOJA PUTOVANJA", title: ["Planovi koji čekaju", "sljedeći korak."], description: "Kreiranje i uređivanje itinerera dan-po-dan dolazi u narednoj fazi.", action: "Istraži destinacije" }, budget: { number: "03 — BUDŽET", title: ["Jasan pregled,", "bez iznenađenja."], description: "Praćenje troškova u KM i opcioni prikaz u EUR bit će dostupni uz itinerer.", action: "Pogledaj putovanja" }, explore: { number: "01 — ISTRAŽI", title: ["Cijela BiH,", "bliže nego što misliš."], description: "Pretraga svih destinacija uskoro stiže. Do tada pronađi mjesta kroz preporuke po svojoj mjeri.", action: "Pronađi preporuke" } },
     settings: { number: "04 — POSTAVKE", title: ["Tvoj profil,", "tvoj način putovanja."], description: "Uredi ime i interesovanja koja koristimo za preporuke.", name: "Ime za prikaz", email: "Email", interests: "Interesovanja", interestsHint: "Odaberi sve što te privlači.", save: "Sačuvaj promjene", saving: "Spremamo…", saved: "Promjene su sačuvane.", loadError: "Postavke trenutno nisu dostupne.", saveError: "Promjene nisu sačuvane." },
-    explore: { number: "01 — ISTRAŽI", title: ["Cijela BiH,", "bliže nego što misliš."], description: "Pretraži gradove, planine, sela i druga mjesta širom Bosne i Hercegovine.", searchLabel: "Pretraži destinacije", searchPlaceholder: "Npr. Bjelasnica, Mostar, Jajce…", search: "Pretraži", type: "Tip destinacije", allTypes: "Svi tipovi", region: "Regija", allRegions: "Sve regije", applyFilters: "Primijeni filtere", reset: "Poništi filtere", results: (count: number) => `${count} destinacija`, curated: "Kurirano", imported: "Uvezeno", details: "Otvori destinaciju", fallback: "Pretraga je dopunjena provjerenim podacima sa Wikidate.", emptyTitle: "Nismo pronašli destinaciju.", emptyText: "Pokušaj s drugim nazivom ili ukloni jedan od filtera.", imageAlt: (name: string) => `Fotografija destinacije ${name}`, photo: "Fotografija", loading: "Tražimo destinacije…", errorTitle: "Pretraga trenutno nije dostupna.", errorText: "Pokušaj ponovo za nekoliko trenutaka.", retry: "Pokušaj ponovo" },
+    explore: {
+      eyebrow: "Atlas destinacija",
+      title: ["Cijela BiH,", "bliže nego što misliš."],
+      description: "Pretraži gradove, planine, sela i druga mjesta širom Bosne i Hercegovine.",
+      photoAlt: "Duboki zeleni kanjon i planinski grebeni kod Lukomira na Bjelašnici, pod vedrim nebom",
+      photoPlace: "Lukomir, Bjelašnica",
+      photoCaption: "Fotografija: Mujo Hasanovic, Unsplash",
+      searchLabel: "Pretraži destinacije",
+      searchPlaceholder: "Npr. Bjelasnica, Mostar, Jajce…",
+      search: "Pretraži",
+      searchHint: "Npr.",
+      clear: "Obriši pretragu",
+      shortcutHint: "Pritisni / za pretragu",
+      startWith: "Za početak",
+      toResults: "Pogledaj rezultate",
+      type: "Tip destinacije",
+      allTypes: "Svi tipovi",
+      region: "Regija",
+      allRegions: "Sve regije",
+      reset: "Poništi sve",
+      removeFilter: (label: string) => `Ukloni filter ${label}`,
+      query: (value: string) => `„${value}“`,
+      results: destinationsBs,
+      resultsWord: destinationWordBs,
+      limitNote: "Prikazujemo najbolja poklapanja. Suzi pretragu za preciznije rezultate.",
+      curated: "Kurirano",
+      imported: "Uvezeno",
+      details: "Otvori destinaciju",
+      fallback: "Pretraga je dopunjena provjerenim podacima sa Wikidate.",
+      emptyTitle: "Nismo pronašli destinaciju.",
+      emptyText: "Pokušaj s drugim nazivom ili ukloni jedan od filtera.",
+      imageAlt: (name: string) => `Fotografija destinacije ${name}`,
+      photo: "Foto",
+      loading: "Tražimo destinacije…",
+      announce: (count: number) => `Pronađeno: ${destinationsBs(count)}`,
+      errorTitle: "Pretraga trenutno nije dostupna.",
+      errorText: "Pokušaj ponovo za nekoliko trenutaka.",
+      retry: "Pokušaj ponovo",
+      backHome: "Nazad na početnu",
+      view: { showMap: "Prikaži mapu", showList: "Prikaži listu" },
+      map: { legendCurated: "Kurirano", legendImported: "Uvezeno", onMap: (shown: number, total: number) => `${shown} od ${total} na mapi`, scale: "50 km", north: "S" },
+      closing: {
+        title: ["Ne znaš odakle krenuti?", "Reci nam šta voliš."],
+        text: "Odaberi interesovanja, budžet i broj dana, a mi ćemo predložiti destinacije iz našeg izbora, uz objašnjenje zašto ti odgovaraju.",
+        ctaGuest: "Pronađi svoje putovanje",
+        ctaUser: "Otvori preporuke",
+        photoAlt: "Četinarska šuma i doline u jutarnjoj magli na planini Javor",
+        credit: "Javor · Fotografija: Nikola Knezevic, Unsplash",
+      },
+    },
     destinationExtras: {
       mapPlacesLoading: "Učitavamo mjesta na mapi…", mapPlacesUnavailable: "Mjesta na mapi trenutno nije moguće osvježiti.",
       overview: "O destinaciji", facts: "Brze činjenice", distance: "Udaljenost od Sarajeva (zračna linija)",
@@ -94,10 +158,60 @@ export const text = {
   },
   en: {
     map: { zoomIn: "Zoom in", zoomOut: "Zoom out", showAll: "Show all places", reset: "Back to destination", close: "Close details", controls: "Map controls", legend: "Map legend", attribution: "Show map attribution", other: "Other places", region: (name: string) => `Map of ${name}`, satellite: "Satellite view", streets: "Street map", satelliteFallback: "Satellite imagery is currently unavailable. Showing the street map.", retrySatellite: "Try satellite view again", rateLimited: "The map is temporarily unavailable. Wait a minute before trying again." },
-    navigation: { how: "How it works", publicExplore: "Explore", explore: "Destinations", login: "Log in", register: "Create account", dashboard: "Dashboard", recommendations: "Recommendations", trips: "My trips", budget: "Budget", settings: "Settings", main: "Main navigation", menu: "Open navigation", closeMenu: "Close navigation", logout: "Log out", loading: "Checking your session…", home: "Home" },
+    navigation: { how: "How it works", publicExplore: "Explore", explore: "Destinations", login: "Log in", register: "Create account", dashboard: "Dashboard", recommendations: "Recommendations", trips: "My trips", budget: "Budget", settings: "Settings", main: "Main navigation", menu: "Open navigation", closeMenu: "Close navigation", logout: "Log out", loading: "Checking your session…", home: "Home", menuLabel: "Menu" },
+    site: { data: "Data: Wikidata, Wikipedia and OpenStreetMap", photos: "Photos: Unsplash and Wikimedia Commons" },
     pages: { dashboard: { number: "01 — OVERVIEW", title: ["Your travels,", "all in one place."], description: "Your upcoming trips, itinerary, and saved places will appear here soon.", action: "Find recommendations" }, trips: { number: "02 — MY TRIPS", title: ["Plans waiting for", "the next step."], description: "Day-by-day itinerary creation and editing are coming in the next phase.", action: "Explore destinations" }, budget: { number: "03 — BUDGET", title: ["A clear overview,", "without surprises."], description: "Expense tracking in BAM with an optional EUR view will arrive with the itinerary.", action: "View trips" }, explore: { number: "01 — EXPLORE", title: ["All of BiH,", "closer than you think."], description: "Search across every destination is coming soon. Until then, discover places through recommendations tailored to you.", action: "Find recommendations" } },
     settings: { number: "04 — SETTINGS", title: ["Your profile,", "your way to travel."], description: "Edit your name and the interests we use for recommendations.", name: "Display name", email: "Email", interests: "Interests", interestsHint: "Choose everything that appeals to you.", save: "Save changes", saving: "Saving…", saved: "Your changes have been saved.", loadError: "Settings are currently unavailable.", saveError: "Your changes could not be saved." },
-    explore: { number: "01 — EXPLORE", title: ["All of BiH,", "closer than you think."], description: "Search cities, mountains, villages, and other places across Bosnia and Herzegovina.", searchLabel: "Search destinations", searchPlaceholder: "E.g. Bjelasnica, Mostar, Jajce…", search: "Search", type: "Destination type", allTypes: "All types", region: "Region", allRegions: "All regions", applyFilters: "Apply filters", reset: "Reset filters", results: (count: number) => `${count} ${count === 1 ? "destination" : "destinations"}`, curated: "Curated", imported: "Imported", details: "Open destination", fallback: "Search was supplemented with verified Wikidata records.", emptyTitle: "No destination found.", emptyText: "Try another name or remove one of the filters.", imageAlt: (name: string) => `Photo of ${name}`, photo: "Photo", loading: "Searching destinations…", errorTitle: "Search is currently unavailable.", errorText: "Try again in a moment.", retry: "Try again" },
+    explore: {
+      eyebrow: "Destination atlas",
+      title: ["All of BiH,", "closer than you think."],
+      description: "Search cities, mountains, villages, and other places across Bosnia and Herzegovina.",
+      photoAlt: "A deep green canyon and mountain ridges near Lukomir on Bjelašnica, under a clear sky",
+      photoPlace: "Lukomir, Bjelašnica",
+      photoCaption: "Photo: Mujo Hasanovic, Unsplash",
+      searchLabel: "Search destinations",
+      searchPlaceholder: "E.g. Bjelasnica, Mostar, Jajce…",
+      search: "Search",
+      searchHint: "E.g.",
+      clear: "Clear search",
+      shortcutHint: "Press / to search",
+      startWith: "Start with",
+      toResults: "See results",
+      type: "Destination type",
+      allTypes: "All types",
+      region: "Region",
+      allRegions: "All regions",
+      reset: "Reset all",
+      removeFilter: (label: string) => `Remove filter ${label}`,
+      query: (value: string) => `“${value}”`,
+      results: destinationsEn,
+      resultsWord: destinationWordEn,
+      limitNote: "Showing the best matches. Narrow your search for more precise results.",
+      curated: "Curated",
+      imported: "Imported",
+      details: "Open destination",
+      fallback: "Search was supplemented with verified Wikidata records.",
+      emptyTitle: "No destination found.",
+      emptyText: "Try another name or remove one of the filters.",
+      imageAlt: (name: string) => `Photo of ${name}`,
+      photo: "Photo",
+      loading: "Searching destinations…",
+      announce: (count: number) => `Found: ${destinationsEn(count)}`,
+      errorTitle: "Search is currently unavailable.",
+      errorText: "Try again in a moment.",
+      retry: "Try again",
+      backHome: "Back to home",
+      view: { showMap: "Show map", showList: "Show list" },
+      map: { legendCurated: "Curated", legendImported: "Imported", onMap: (shown: number, total: number) => `${shown} of ${total} on the map`, scale: "50 km", north: "N" },
+      closing: {
+        title: ["Not sure where to start?", "Tell us what you love."],
+        text: "Choose your interests, budget and number of days, and we'll suggest destinations from our selection, with an explanation of why they suit you.",
+        ctaGuest: "Find your trip",
+        ctaUser: "Open recommendations",
+        photoAlt: "A conifer forest and valleys in morning mist on Mount Javor",
+        credit: "Javor · Photo: Nikola Knezevic, Unsplash",
+      },
+    },
     destinationExtras: {
       mapPlacesLoading: "Loading places on the map…", mapPlacesUnavailable: "Map places could not be updated right now.",
       overview: "About", facts: "Quick facts", distance: "Distance from Sarajevo (straight line)",

@@ -1,0 +1,30 @@
+/* Footer of the night design: quiet, on the deepest tone, with the country's outline as a watermark. */
+.footer {
+  position: relative; overflow: hidden; display: grid; gap: clamp(36px, 5vw, 64px);
+  padding: clamp(48px, 6vw, 80px) var(--page-gutter) 32px;
+  border-top: 1px solid var(--hairline); background: var(--night-deep); color: var(--limestone); font-family: var(--font-body);
+}
+.footer a { color: inherit; text-decoration: none; }
+.footer a:focus-visible { outline: 2px solid var(--jade); outline-offset: 4px; border-radius: 4px; }
+.outline {
+  position: absolute; right: -6%; bottom: -38%; width: min(560px, 70vw); height: auto; pointer-events: none;
+  fill: none; stroke: rgb(236 230 218 / 7%); stroke-width: 1.4; stroke-linejoin: round;
+}
+.top { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 32px 64px; }
+.brandBlock { display: grid; gap: 14px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-editorial); font-size: 22px; letter-spacing: -.01em; }
+.brand strong { font-weight: 400; color: var(--jade); }
+.tagline { max-width: 32ch; margin: 0; color: var(--mist); font-family: var(--font-editorial); font-style: italic; font-size: 17px; line-height: 1.4; }
+.links { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; padding: 6px 0 0; list-style: none; font-size: 14px; }
+.links a {
+  padding-bottom: 4px; background-image: linear-gradient(var(--jade), var(--jade)); background-repeat: no-repeat;
+  background-position: 0 100%; background-size: 0% 1px; transition: background-size .6s var(--ease-out), color .4s var(--ease-out);
+}
+.links a:hover, .links a:focus-visible { background-size: 100% 1px; color: var(--limestone); }
+.sources {
+  position: relative; display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; padding-top: 22px;
+  border-top: 1px solid var(--hairline); color: rgb(236 230 218 / 46%); font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .links a { transition: none; }
+}

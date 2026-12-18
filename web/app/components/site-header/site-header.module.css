@@ -1,0 +1,154 @@
+/* Site header: transparent over the first screen, then it gathers into a centred, frosted island
+   with a jade line that follows the page. It slips away while reading down and returns on the way up.
+   Night is the default; paper pages (not yet redesigned) get the same island in their own colours. */
+.header {
+  --bar-ink: var(--limestone); --bar-muted: var(--mist); --bar-accent: var(--jade);
+  --bar-bg: rgb(11 24 21 / 72%); --bar-rule: var(--hairline); --bar-hover: rgb(236 230 218 / 8%); --bar-knob: rgb(236 230 218 / 16%);
+  --mark-accent: var(--bar-accent); --mark-ink: var(--bar-ink);
+  position: fixed; z-index: 50; inset: 0 0 auto; padding: 0;
+  color: var(--bar-ink); pointer-events: none; translate: none;
+  transition: padding .6s var(--ease-out), translate .6s var(--ease-out);
+}
+.header[data-theme="paper"] {
+  --bar-ink: var(--foreground); --bar-muted: var(--muted-foreground); --bar-accent: var(--green);
+  --bar-bg: rgb(245 240 230 / 84%); --bar-rule: rgb(43 48 41 / 14%); --bar-hover: rgb(31 77 58 / 7%); --bar-knob: rgb(31 77 58 / 12%);
+  --pill-primary-bg: var(--green); --pill-primary-fg: var(--background); --pill-fill: var(--foreground);
+  --pill-icon-bg: rgb(245 240 230 / 16%); --pill-icon-fg: var(--background); --pill-glow: rgb(31 77 58 / 45%);
+}
+.header :is(a, button):focus-visible { outline: 2px solid var(--bar-accent); outline-offset: 3px; }
+.header:is([data-state="scrolled"], [data-state="hidden"]) { padding: 12px 16px 0; }
+.header[data-state="hidden"] { translate: 0 calc(-100% - 16px); }
+
+.bar {
+  position: relative; z-index: 2; pointer-events: auto;
+  display: flex; align-items: center; gap: 20px;
+  max-width: 100%; height: 88px; margin-inline: auto; padding: 0 var(--page-gutter);
+  border: 1px solid transparent; border-radius: 0;
+  transition:
+    max-width .6s var(--ease-out), height .6s var(--ease-out), padding .6s var(--ease-out), border-radius .6s var(--ease-out),
+    background-color .5s ease, border-color .5s ease, box-shadow .5s ease, backdrop-filter .5s ease;
+}
+.header[data-theme="paper"][data-state="top"]:not([data-menu]) .bar { border-bottom-color: var(--bar-rule); }
+.header:is([data-state="scrolled"], [data-state="hidden"]) .bar {
+  max-width: 1120px; height: 60px; padding: 0 9px 0 18px; border-radius: 30px;
+  border-color: var(--bar-rule); background-color: var(--bar-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 20px 50px -28px rgb(0 0 0 / 65%), inset 0 1px 0 rgb(236 230 218 / 7%);
+}
+
+/* ---------- Brand: the name folds away in the island, the mark and "BiH" stay ---------- */
+.brand {
+  display: inline-flex; flex: none; align-items: center; gap: 10px; min-height: 44px;
+  color: var(--bar-ink); font-family: var(--font-editorial); font-size: 20px; letter-spacing: -.02em; white-space: nowrap;
+}
+.brandText { display: inline-flex; align-items: baseline; }
+.brandName { display: inline-block; max-width: 9em; overflow: hidden; transition: max-width .6s var(--ease-out), opacity .4s ease; }
+.brand strong { font-weight: 400; color: var(--bar-accent); }
+.header:is([data-state="scrolled"], [data-state="hidden"]) .brandName { max-width: 0; opacity: 0; }
+
+/* ---------- Links: a soft capsule follows the pointer, a jade dot marks where you are ---------- */
+.nav { display: flex; flex: 1; align-items: center; justify-content: center; gap: 2px; }
+.navLink {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center;
+  min-height: 40px; padding: 0 16px; border-radius: 999px; color: var(--bar-ink); font-size: 13px; letter-spacing: .01em;
+}
+.navHover { position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--bar-hover); }
+.navDot, .navPending {
+  position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%;
+  background: var(--bar-accent); pointer-events: none;
+}
+.navPending { opacity: 0; }
+.navPending[data-pending] { animation: pendingPulse 1s ease-in-out infinite; }
+@keyframes pendingPulse { 0%, 100% { opacity: .25; transform: scale(1); } 50% { opacity: 1; transform: scale(1.7); } }
+
+.roll { position: relative; display: inline-flex; flex-direction: column; height: 1.35em; overflow: hidden; line-height: 1.35em; }
+.roll > span { display: block; transition: transform .55s var(--ease-out); }
+.roll > span:last-child { position: absolute; top: 100%; left: 0; color: var(--bar-accent); }
+:is(.navLink, .login):is(:hover, :focus-visible) .roll > span { transform: translateY(-100%); }
+
+.actions { display: flex; flex: none; align-items: center; gap: 14px; }
+.login { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; color: var(--bar-ink); font-size: 13px; }
+.login[aria-current="page"] { color: var(--bar-accent); }
+
+/* Language: a knob slides under the chosen code. */
+.language { position: relative; isolation: isolate; display: inline-flex; padding: 3px; border: 1px solid var(--bar-rule); border-radius: 999px; }
+.language::before {
+  content: ""; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px;
+  background: var(--bar-knob); transition: translate .55s var(--ease-out);
+}
+.language[data-active="en"]::before { translate: 100% 0; }
+.language button {
+  min-width: 38px; min-height: 30px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--bar-muted); font: 500 11px/1 var(--font-body); letter-spacing: .06em; transition: color .3s ease;
+}
+.language button:hover, .language button[aria-pressed="true"] { color: var(--bar-ink); }
+
+/* The jade line under the island: how far down the page you are. */
+.progress {
+  position: absolute; right: 28px; bottom: -1px; left: 28px; height: 1.5px; border-radius: 1px;
+  background: var(--bar-accent); transform-origin: 0 50%; opacity: 0; transition: opacity .4s ease; pointer-events: none;
+}
+.header[data-state="scrolled"] .progress { opacity: .9; }
+
+/* First load: the bar's pieces arrive one after another. */
+.brand, .nav > *, .actions > *, .menuButton { animation: itemIn 1s var(--ease-out) backwards; animation-delay: calc(.45s + var(--i, 0) * 70ms); }
+.nav > :nth-child(1) { --i: 1; }
+.nav > :nth-child(2) { --i: 2; }
+.actions > :nth-child(1) { --i: 3; }
+.actions > :nth-child(2) { --i: 4; }
+.actions > :nth-child(3), .menuButton { --i: 5; }
+@keyframes itemIn { from { opacity: 0; translate: 0 -12px; } }
+
+/* ---------- Below 960 px: brand and a Menu capsule ---------- */
+.menuButton {
+  display: none; align-items: center; gap: 12px; min-height: 44px; margin-left: auto; padding: 0 16px 0 18px;
+  border: 1px solid var(--bar-rule); border-radius: 999px; background: transparent; color: var(--bar-ink); font-size: 13px;
+  transition: border-color .4s ease, background-color .4s ease;
+}
+.menuButton:hover { border-color: var(--bar-ink); }
+.menuIcon { position: relative; display: block; width: 18px; height: 12px; }
+.menuIcon i { position: absolute; left: 0; width: 18px; height: 1.5px; border-radius: 1px; background: currentColor; }
+.menuIcon i:first-child { top: 2.25px; }
+.menuIcon i:last-child { top: 8.25px; }
+
+.menu {
+  position: fixed; z-index: 1; inset: 0; pointer-events: auto;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 40px;
+  padding: calc(var(--header-space, 72px) + 32px) var(--page-gutter) max(28px, env(safe-area-inset-bottom));
+  overflow: hidden auto; overscroll-behavior: contain;
+  background: radial-gradient(120% 70% at 85% 0%, rgb(93 193 172 / 16%), transparent 62%), var(--night-deep);
+  color: var(--limestone);
+}
+.menu[data-theme="paper"] { background: radial-gradient(120% 70% at 85% 0%, rgb(31 77 58 / 10%), transparent 62%), var(--background); color: var(--foreground); }
+.menuOutline { position: absolute; top: 9%; right: -22%; width: min(118%, 680px); height: auto; overflow: visible; pointer-events: none; opacity: .16; }
+.menuOutline path { fill: none; stroke: var(--bar-accent); stroke-width: 2.2; stroke-linejoin: round; }
+.menuList { position: relative; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.menuItem { display: flex; align-items: baseline; gap: 16px; }
+.menuIndex { flex: none; width: 2.2em; color: var(--bar-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.menuMask { display: block; overflow: hidden; padding-bottom: .08em; }
+.menuLine { display: block; }
+.menuLink {
+  position: relative; display: inline-flex; align-items: center; gap: 14px;
+  color: inherit; font-family: var(--font-editorial); font-size: clamp(40px, 11vw, 60px); line-height: 1.08; letter-spacing: -.035em;
+}
+.menuLink[aria-current="page"] { font-style: italic; }
+.menuLink[aria-current="page"]::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--bar-accent); }
+.menuFooter { position: relative; display: grid; gap: 18px; padding-top: 24px; border-top: 1px solid var(--bar-rule); }
+.menuFooter .language { justify-self: start; }
+.menuCta, .menuCta > a { display: flex; width: 100%; justify-content: space-between; }
+
+@media (max-width: 959px) {
+  .nav, .actions { display: none; }
+  .menuButton { display: inline-flex; }
+  .bar { height: 72px; }
+  .header:is([data-state="scrolled"], [data-state="hidden"]) { padding: 10px 12px 0; }
+  .header:is([data-state="scrolled"], [data-state="hidden"]) .bar { height: 56px; padding: 0 6px 0 14px; border-radius: 28px; }
+  .brand { font-size: 18px; }
+}
+@media (min-width: 960px) { .menu { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .header, .bar, .brandName, .roll > span, .language::before, .progress { transition: none; }
+  .brand, .nav > *, .actions > *, .menuButton, .navPending[data-pending] { animation: none; }
+  .navPending[data-pending] { opacity: 1; }
+}

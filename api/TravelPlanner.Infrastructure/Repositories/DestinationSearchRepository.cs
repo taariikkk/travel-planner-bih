@@ -68,7 +68,8 @@ public sealed class DestinationSearchRepository(ApplicationDbContext context) : 
 
         return new DestinationSearchItemResponse(
             destination.Id, destination.Slug, destination.Name, destination.Type, destination.Region,
-            CreateSummary(description), destination.Source, destination.ImageUrl, imageAttribution, descriptionAttribution);
+            CreateSummary(description), destination.Source, destination.ImageUrl, imageAttribution, descriptionAttribution,
+            destination.Latitude, destination.Longitude);
     }
 
     private static string CreateSummary(string description)

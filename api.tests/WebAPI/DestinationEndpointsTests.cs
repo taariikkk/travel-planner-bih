@@ -136,6 +136,9 @@ public sealed class DestinationEndpointsTests
         Assert.Equal("bjelasnica", body.RootElement.GetProperty("items")[0].GetProperty("slug").GetString());
         Assert.Equal("planina", body.RootElement.GetProperty("filters").GetProperty("types")[0].GetString());
         Assert.True(body.RootElement.GetProperty("usedFallback").GetBoolean());
+        var item = body.RootElement.GetProperty("items")[0];
+        Assert.Equal(43.7151, item.GetProperty("latitude").GetDouble());
+        Assert.Equal(18.2599, item.GetProperty("longitude").GetDouble());
     }
 
     [Theory]
@@ -584,7 +587,8 @@ public sealed class DestinationEndpointsTests
     {
         public Task<DestinationSearchResponse> SearchAsync(string? query, string? type, string? region, string language, CancellationToken cancellationToken) =>
             Task.FromResult(new DestinationSearchResponse(
-                [new(Guid.NewGuid(), "bjelasnica", "Bjelašnica", "planina", "Sarajevski kanton", "Opis", "manual", null, null, null)],
+                [new(Guid.NewGuid(), "bjelasnica", "Bjelašnica", "planina", "Sarajevski kanton", "Opis", "manual", null, null, null,
+                    Latitude: 43.7151, Longitude: 18.2599)],
                 new(["planina"], ["Sarajevski kanton"]), true));
     }
 

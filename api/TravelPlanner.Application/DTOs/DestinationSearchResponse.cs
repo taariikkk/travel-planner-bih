@@ -15,7 +15,9 @@ public sealed record DestinationSearchItemResponse(
     string Source,
     string? ImageUrl,
     ImageAttributionResponse? ImageAttribution,
-    TextAttributionResponse? DescriptionAttribution);
+    TextAttributionResponse? DescriptionAttribution,
+    double? Latitude = null,
+    double? Longitude = null);
 
 public sealed record DestinationSearchFiltersResponse(
     IReadOnlyList<string> Types,

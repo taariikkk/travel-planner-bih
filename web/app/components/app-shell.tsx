@@ -2,43 +2,25 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { getNavigationItems, isProtectedPath, type NavigationKey } from "../lib/navigation";
-import { BIH_LOGO, BIH_PINS } from "../lib/bih-geo";
+import { getNavigationItems, isActivePath, isNightRoute, isProtectedPath, type NavigationKey } from "../lib/navigation";
 import { text } from "../lib/i18n";
 import { useAuth } from "./auth-provider";
+import { BrandMark } from "./brand-mark";
 import { LanguageSwitcher } from "./language-switcher";
 import { useLanguage } from "./language-provider";
 import { shouldRenderNeutralShell } from "./app-shell-state";
+import { SiteHeader } from "./site-header/site-header";
+import { useHeaderState } from "./site-header/use-header-state";
+import { springSnappy } from "./tok/motion-presets";
 import styles from "./app-shell.module.css";
-
-// Brand mark: the outline of Bosnia and Herzegovina with a route from Banja Luka
-// through Sarajevo to Mostar, drawn from the same Natural Earth data as the home map.
-const markPoint = (name: string) => {
-  const [x, y] = BIH_PINS[name];
-  const round = (value: number) => Math.round(value * 100) / 100;
-  return [round(BIH_LOGO.x0 + x * BIH_LOGO.scale), round(BIH_LOGO.y0 + y * BIH_LOGO.scale)] as const;
-};
-const [routeStartX, routeStartY] = markPoint("Banja Luka");
-const [routeViaX, routeViaY] = markPoint("Sarajevo");
-const [routeEndX, routeEndY] = markPoint("Mostar");
-const MARK_ROUTE = `M${routeStartX} ${routeStartY}Q${routeViaX - 1.5} ${routeStartY + 0.5} ${routeViaX} ${routeViaY}Q${routeViaX - 0.5} ${routeEndY} ${routeEndX} ${routeEndY}`;
 
 function Logo() {
   return <>
-    <svg className={styles.mark} width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <path className={styles.markLand} d={BIH_LOGO.path} />
-      <path className={styles.markRoute} d={MARK_ROUTE} pathLength={1} />
-      <circle className={styles.markStart} cx={routeStartX} cy={routeStartY} r="1.5" />
-      <circle className={styles.markPin} cx={routeEndX} cy={routeEndY} r="2.3" />
-    </svg>
+    <BrandMark />
     <span>Travel Planner <strong>BiH</strong></span>
   </>;
-}
-
-/** Label that rolls up to a second copy on hover; the copy is hidden from assistive tech. */
-function RollLabel({ children }: { children: string }) {
-  return <span className={styles.roll}><span>{children}</span><span aria-hidden="true">{children}</span></span>;
 }
 
 function NavigationIcon({ name }: { name: NavigationKey }) {
@@ -51,11 +33,6 @@ function NavigationIcon({ name }: { name: NavigationKey }) {
     settings: <><circle cx="12" cy="12" r="3" /><path d="M19 13.5v-3l-2-.7-.7-1.7.9-1.9-2.1-2.1-1.9.9-1.7-.7L10.5 2h-3l-.7 2-1.7.7-1.9-.9-2.1 2.1.9 1.9-.7 1.7L-.7 10v3l2 .7.7 1.7-.9 1.9 2.1 2.1 1.9-.9 1.7.7.7 2h3l.7-2 1.7-.7 1.9.9 2.1-2.1-.9-1.9.7-1.7 2-.7Z" transform="translate(2.25 .5) scale(.8)" /></>,
   };
   return <svg className={styles.navIcon} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
-}
-
-function isActive(pathname: string, href: string) {
-  if (href === "/explore") return pathname === href || pathname.startsWith("/destinations/");
-  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
 const subscribeToHydration = () => () => {};
@@ -71,31 +48,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
   const protectedPage = isProtectedPath(pathname);
-  const onHome = pathname === "/";
-  const [headerState, setHeaderState] = useState<"top" | "scrolled" | "hidden">("top");
+  const theme = isNightRoute(pathname) ? "night" : "paper";
+  const headerState = useHeaderState();
+  // The public menu belongs to the page it was opened on, so any navigation closes it.
+  const [menu, setMenu] = useState({ open: false, path: pathname });
+  const menuOpen = menu.open && menu.path === pathname;
 
   useEffect(() => {
-    if (!onHome) return;
-    let lastY = window.scrollY;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const y = window.scrollY;
-      const goingDown = y > lastY + 2;
-      const goingUp = y < lastY - 2;
-      if (y < 40) setHeaderState("top");
-      else if (goingDown && y > window.innerHeight * 0.6) setHeaderState("hidden");
-      else setHeaderState((current) => (current === "hidden" && !goingUp ? "hidden" : "scrolled"));
-      lastY = y;
-    };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [onHome]);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     if (status === "guest" && protectedPage) router.replace("/login");
@@ -119,29 +80,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (shouldRenderNeutralShell(hydrated, status, protectedPage)) {
-    return <div className={styles.neutral}><Link href="/" className={styles.neutralBrand}><Logo /></Link><p role="status">{labels.loading}</p></div>;
+    return <div className={styles.neutral} data-theme={theme}><Link href="/" className={styles.neutralBrand}><Logo /></Link><p role="status">{labels.loading}</p></div>;
   }
 
   if (status === "guest") {
-    const items = getNavigationItems(false);
-    return <div className={styles.publicShell}>
-      <a className={styles.skip} href="#main-content">{text[language].home.skip}</a>
-      <header className={`${styles.publicHeader} ${onHome ? styles.publicHeaderOverlay : ""}`} data-state={onHome ? headerState : undefined}>
-        <Link href="/" className={styles.brand} aria-label={`Travel Planner BiH — ${labels.home}`}><Logo /></Link>
-        <nav className={styles.publicNav} aria-label={labels.main}>
-          {items.map((item) => <Link key={item.key} href={item.href} className={`${isActive(pathname, item.href) ? styles.publicActive : ""} ${item.key === "register" ? styles.publicCta : ""}`}>
-            <RollLabel>{labels[item.key]}</RollLabel>
-            {item.key === "register" && <span className={styles.ctaIcon} aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>}
-          </Link>)}
-          <LanguageSwitcher className={styles.languageSwitcher} />
-        </nav>
-      </header>
-      <div id="main-content" className={styles.publicContent}>{children}</div>
+    return <div className={styles.publicShell} data-theme={theme} data-header={headerState}>
+      <a className={styles.skip} href="#main-content" inert={menuOpen}>{text[language].home.skip}</a>
+      <SiteHeader theme={theme} state={headerState} menuOpen={menuOpen} onMenuOpenChange={(open) => setMenu({ open, path: pathname })} />
+      <div id="main-content" className={styles.publicContent} inert={menuOpen}>{children}</div>
     </div>;
   }
 
   const items = getNavigationItems(true);
-  return <div className={styles.appShell}>
+  return <div className={styles.appShell} data-theme={theme}>
     <header className={styles.mobileHeader}>
       <Link href="/dashboard" className={styles.brand}><Logo /></Link>
       <button ref={menuButtonRef} type="button" className={styles.menuButton} aria-expanded={drawerOpen} aria-controls="app-sidebar" aria-label={drawerOpen ? labels.closeMenu : labels.menu} onClick={() => setDrawerOpen((open) => !open)}>
@@ -152,7 +103,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <aside id="app-sidebar" className={`${styles.sidebar} ${drawerOpen ? styles.sidebarOpen : ""}`}>
       <Link href="/dashboard" className={`${styles.brand} ${styles.sidebarBrand}`}><Logo /></Link>
       <nav className={styles.appNav} aria-label={labels.main}>
-        {items.map((item, index) => <Link ref={index === 0 ? firstLinkRef : undefined} key={item.key} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} onClick={() => closeDrawer()}><NavigationIcon name={item.key} /><span>{labels[item.key]}</span></Link>)}
+        {items.map((item, index) => {
+          const active = isActivePath(pathname, item.href);
+          return <Link ref={index === 0 ? firstLinkRef : undefined} key={item.key} href={item.href} aria-current={active ? "page" : undefined} onClick={() => closeDrawer()}>
+            {active && <motion.span layoutId="sidebar-active" className={styles.navIndicator} transition={springSnappy} aria-hidden="true" />}
+            <NavigationIcon name={item.key} /><span>{labels[item.key]}</span>
+          </Link>;
+        })}
       </nav>
       <div className={styles.account}>
         <div className={styles.user}><span aria-hidden="true">{user?.displayName.slice(0, 1).toLocaleUpperCase(language)}</span><div><strong>{user?.displayName}</strong><small>{user?.email}</small></div></div>
