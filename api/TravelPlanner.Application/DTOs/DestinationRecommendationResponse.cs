@@ -9,7 +9,13 @@ public sealed record DestinationRecommendationResponse(
     string BestTimeToVisit,
     List<string> Tags,
     int Score,
-    RecommendationReasonsResponse Reasons);
+    RecommendationReasonsResponse Reasons,
+    string Type = "",
+    double? Latitude = null,
+    double? Longitude = null,
+    string? ImageUrl = null,
+    ImageAttributionResponse? ImageAttribution = null,
+    TextAttributionResponse? DescriptionAttribution = null);
 
 public sealed record RecommendationReasonsResponse(
     List<string> MatchingTags,

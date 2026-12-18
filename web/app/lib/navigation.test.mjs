@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getNavigationItems, isActivePath, isNightRoute } from "./navigation.ts";
+import { getAccountItems, getNavigationItems, isActivePath, isNightRoute } from "./navigation.ts";
 
 test("returns public navigation for a signed-out visitor", () => {
   assert.deepEqual(getNavigationItems(false), [
@@ -18,13 +18,18 @@ test("returns application navigation for a signed-in user", () => {
     { key: "recommendations", href: "/recommendations" },
     { key: "trips", href: "/trips" },
     { key: "budget", href: "/budget" },
-    { key: "settings", href: "/settings" },
   ]);
+});
+
+test("keeps settings out of the bar and in the account menu", () => {
+  assert.equal(getNavigationItems(true).some((item) => item.key === "settings"), false);
+  assert.deepEqual(getAccountItems(), [{ key: "settings", href: "/settings" }]);
 });
 
 test("marks redesigned routes as night routes", () => {
   assert.equal(isNightRoute("/"), true);
   assert.equal(isNightRoute("/explore"), true);
+  assert.equal(isNightRoute("/recommendations"), true);
   for (const path of ["/explorer", "/destinations/mostar", "/login"]) assert.equal(isNightRoute(path), false, path);
 });
 

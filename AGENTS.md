@@ -129,11 +129,14 @@ Hercegovina, Neum, Jahorina i Bjelašnica, Banja Luka, Travnik/Počitelj/Višegr
 (stranica "Istraži"), `/destinations/[slug]`, `/settings`, `/dashboard`, `/trips` i
 `/trips/[id]` (dashboard i trips u sedmici 5-6).
 
-**Navigacija:** dva layouta. Javne stranice imaju gornji navbar (Kako funkcioniše,
-Istraži, Prijava, Kreiraj račun, BS/EN). Nakon prijave aplikacija koristi lijevi
-sidebar (Dashboard, Destinacije/Istraži, Preporuke, Moja putovanja, Budžet, Postavke)
-sa blokom korisnika (ime, email, odjava) u dnu i BS/EN prekidačem. Na mobilnom se
-sidebar pretvara u hamburger/drawer. Moduli koji još ne postoje imaju smisleno prazno stanje.
+**Navigacija:** jedan gornji navbar ("ostrvo", `app/components/site-header/`) za
+sve, bez lijevog sidebara. Gost vidi Kako funkcioniše, Istraži, Prijava, BS/EN i
+Kreiraj račun. Prijavljeni korisnik vidi Pregled, Istraži, Preporuke, Putovanja,
+Budžet, BS/EN i avatar sa menijem računa (ime, email, Postavke, Odjava); Postavke
+idu kroz `getAccountItems()`, ne u glavnu traku. Na mobilnom isti sadržaj ide u
+hamburger meni. Moduli koji još ne postoje imaju smisleno prazno stanje.
+Prelazi ostrva idu samo kroz `transform`/`opacity` (motion `layout`, FLIP); ne
+animirati širinu, visinu, padding ni `backdrop-filter`.
 
 **Dizajn sistem — redizajn u toku (početna stranica je referenca):**
 
@@ -174,10 +177,11 @@ kamenih mostova, kinematski i fotografski vođeno.
   kompozicija ostaju stvarni, a kredit dobija "AI obrada svjetla" / "AI-relit".
   Ne generisati izmišljena mjesta niti ih predstavljati kao BiH.
 - Zajednički sloj je `web/app/components/tok/` (pill dugmad, presets, maske), a tokeni boja su na `:root` u `globals.css`.
-- Tema po ruti ide kroz `isNightRoute()` u `app/lib/navigation.ts`: rutu dodati tamo kad pređe na novi stil (navbar, sidebar i pozadina `html`-a je prate).
+- Tema po ruti ide kroz `isNightRoute()` u `app/lib/navigation.ts`: rutu dodati tamo kad pređe na novi stil (navbar i pozadina `html`-a je prate).
 - Navbar "ostrvo" je fiksan; ljepljivi elementi koriste `top: var(--chrome-top)`, koji prati stanje navbara.
 - Pregledna mapa na "Istraži" je SVG iz `BIH_PROJECTION` (`app/lib/bih-projection.ts`), bez Mapboxa; Mapbox ostaje za mape destinacija i rute.
 - Hero "Istraži": Lukomir (Mujo Hasanovic, Unsplash), obrađen `grade-photo.mjs` (opcije su u skripti); kredit ostaje vidljiv.
+- Hero "Preporuke": Vrelo Bune, Blagaj (Mujo Hasanovic, Unsplash). 8 lukova interesovanja su fotografije sa Unsplasha i Wikimedia Commonsa (izvor, autor i licenca u `app/recommendations/interest-photos.ts`). Sve su obrađene `grade-photo.mjs` (opcije su u skripti), a kredit stoji ispod svake.
 
 Ostali ekrani će se prebacivati na novi stil postepeno; dok se to ne desi, ne
 miješati stari krem/zeleni stil sa novim unutar istog ekrana.

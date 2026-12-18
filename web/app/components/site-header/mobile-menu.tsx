@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { BIH_OUTLINE_PATH, BIH_SIZE } from "../../lib/bih-geo";
 import { text } from "../../lib/i18n";
-import { getNavigationItems, isActivePath } from "../../lib/navigation";
+import { getAccountItems, getNavigationItems, isActivePath } from "../../lib/navigation";
+import { useAuth } from "../auth-provider";
 import { LanguageSwitcher } from "../language-switcher";
 import { useLanguage } from "../language-provider";
 import { MagneticLink } from "../tok/magnetic-link";
 import { easeInOutQuart, easeOutExpo } from "../tok/motion-presets";
+import { UserInitial } from "./account-menu";
 import styles from "./site-header.module.css";
 
 type Props = {
@@ -29,11 +31,16 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
  */
 export function MobileMenu({ open, onClose, theme, trapRef }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const language = useLanguage();
   const labels = text[language].navigation;
+  const { status, user, signOut } = useAuth();
   const reduce = useReducedMotion();
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
-  const links = getNavigationItems(false).filter((item) => item.key !== "register");
+  const signedIn = status === "authenticated";
+  const links = signedIn
+    ? [...getNavigationItems(true), ...getAccountItems()]
+    : getNavigationItems(false).filter((item) => item.key !== "register");
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Escape") {
@@ -85,6 +92,7 @@ export function MobileMenu({ open, onClose, theme, trapRef }: Props) {
           id="site-menu"
           className={styles.menu}
           data-theme={theme}
+          data-dense={links.length > 4 || undefined}
           role="dialog"
           aria-label={labels.menuLabel}
           onClick={(event) => {
@@ -136,8 +144,25 @@ export function MobileMenu({ open, onClose, theme, trapRef }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.45, ease: easeOutExpo }}
           >
-            <LanguageSwitcher className={styles.language} />
-            <MagneticLink href="/register" className={styles.menuCta}>{labels.register}</MagneticLink>
+            {signedIn ? (
+              <>
+                <div className={styles.menuUser}>
+                  <UserInitial className={styles.accountInitial} />
+                  <div><strong>{user?.displayName}</strong><small>{user?.email}</small></div>
+                </div>
+                <div className={styles.menuFooterRow}>
+                  <LanguageSwitcher className={styles.language} />
+                  <button type="button" className={styles.menuLogout} onClick={() => { onClose(false); signOut(); router.replace("/"); }}>
+                    {labels.logout}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <LanguageSwitcher className={styles.language} />
+                <MagneticLink href="/register" className={styles.menuCta}>{labels.register}</MagneticLink>
+              </>
+            )}
           </motion.div>
         </motion.div>
       )}

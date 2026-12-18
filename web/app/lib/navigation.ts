@@ -28,11 +28,19 @@ const appNavigation: readonly NavigationItem[] = [
   { key: "recommendations", href: "/recommendations" },
   { key: "trips", href: "/trips" },
   { key: "budget", href: "/budget" },
+];
+
+/** Pages that live in the account menu beside the avatar rather than in the bar itself. */
+const accountNavigation: readonly NavigationItem[] = [
   { key: "settings", href: "/settings" },
 ];
 
 export function getNavigationItems(isAuthenticated: boolean): NavigationItem[] {
   return [...(isAuthenticated ? appNavigation : publicNavigation)];
+}
+
+export function getAccountItems(): NavigationItem[] {
+  return [...accountNavigation];
 }
 
 export function isProtectedPath(pathname: string): boolean {
@@ -41,7 +49,7 @@ export function isProtectedPath(pathname: string): boolean {
 }
 
 /** Routes already moved to the night "Tok" design; add a route here when it is redesigned. */
-const nightRoutes = ["/", "/explore"];
+const nightRoutes = ["/", "/explore", "/recommendations"];
 
 export function isNightRoute(pathname: string): boolean {
   return nightRoutes.includes(pathname);

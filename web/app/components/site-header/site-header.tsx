@@ -6,11 +6,13 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 
 import { useRef, useState } from "react";
 import { getNavigationItems, isActivePath } from "../../lib/navigation";
 import { text } from "../../lib/i18n";
+import { useAuth } from "../auth-provider";
 import { BrandMark } from "../brand-mark";
 import { LanguageSwitcher } from "../language-switcher";
 import { useLanguage } from "../language-provider";
 import { MagneticLink } from "../tok/magnetic-link";
-import { springSnappy } from "../tok/motion-presets";
+import { easeOutExpo, springSnappy } from "../tok/motion-presets";
+import { AccountMenu } from "./account-menu";
 import { MobileMenu } from "./mobile-menu";
 import type { HeaderState } from "./use-header-state";
 import styles from "./site-header.module.css";
@@ -41,6 +43,7 @@ type Props = {
 export function SiteHeader({ theme, state, menuOpen, onMenuOpenChange }: Props) {
   const pathname = usePathname();
   const labels = text[useLanguage()].navigation;
+  const { status } = useAuth();
   const reduce = useReducedMotion();
   const [hovered, setHovered] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -48,8 +51,15 @@ export function SiteHeader({ theme, state, menuOpen, onMenuOpenChange }: Props) 
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, mass: 0.3 });
 
-  const items = getNavigationItems(false);
-  const navItems = items.filter((item) => item.key === "how" || item.key === "publicExplore");
+  const signedIn = status === "authenticated";
+  const navItems = signedIn
+    ? getNavigationItems(true)
+    : getNavigationItems(false).filter((item) => item.key === "how" || item.key === "publicExplore");
+  const shownState = menuOpen ? "top" : state;
+  const island = shownState !== "top";
+  // The island changes shape through FLIP: the browser lays the bar out once per state change and
+  // the pieces glide there on transforms, so nothing is laid out again while it moves.
+  const glide = { layoutDependency: island, transition: reduce ? { duration: 0 } : { duration: 0.6, ease: easeOutExpo } };
 
   function closeMenu(restoreFocus: boolean) {
     onMenuOpenChange(false);
@@ -57,14 +67,28 @@ export function SiteHeader({ theme, state, menuOpen, onMenuOpenChange }: Props) 
   }
 
   return (
-    <header ref={headerRef} className={styles.header} data-theme={theme} data-state={menuOpen ? "top" : state} data-menu={menuOpen ? "open" : undefined}>
+    <header ref={headerRef} className={styles.header} data-theme={theme} data-state={shownState} data-menu={menuOpen ? "open" : undefined}>
       <div className={styles.bar}>
-        <Link href="/" className={styles.brand} aria-label={`Travel Planner BiH — ${labels.home}`}>
-          <BrandMark size={34} />
-          <span className={styles.brandText}><span className={styles.brandName}>Travel Planner&nbsp;</span><strong>BiH</strong></span>
-        </Link>
+        <motion.span
+          className={styles.island}
+          layout
+          {...glide}
+          initial={false}
+          animate={{ borderRadius: island ? 30 : 0 }}
+          aria-hidden="true"
+        />
 
-        <nav className={styles.nav} aria-label={labels.main} onPointerLeave={() => setHovered(null)}>
+        <motion.div className={styles.brandSlot} layout="position" {...glide}>
+          <Link href={signedIn ? "/dashboard" : "/"} className={styles.brand} aria-label={`Travel Planner BiH — ${signedIn ? labels.dashboard : labels.home}`}>
+            <BrandMark size={34} />
+            <span className={styles.brandText}>
+              <span className={styles.brandName}>Travel Planner&nbsp;</span>
+              <motion.strong layout="position" {...glide}>BiH</motion.strong>
+            </span>
+          </Link>
+        </motion.div>
+
+        <motion.nav className={styles.nav} layout="position" {...glide} aria-label={labels.main} onPointerLeave={() => setHovered(null)}>
           {navItems.map((item) => {
             const active = isActivePath(pathname, item.href);
             return (
@@ -95,20 +119,31 @@ export function SiteHeader({ theme, state, menuOpen, onMenuOpenChange }: Props) 
               </Link>
             );
           })}
-        </nav>
+        </motion.nav>
 
-        <div className={styles.actions}>
-          <Link href="/login" className={styles.login} aria-current={isActivePath(pathname, "/login") ? "page" : undefined}>
-            <RollLabel>{labels.login}</RollLabel>
-          </Link>
-          <LanguageSwitcher className={styles.language} />
-          <MagneticLink href="/register" size="sm">{labels.register}</MagneticLink>
-        </div>
+        <motion.div className={styles.actions} layout="position" {...glide}>
+          {signedIn ? (
+            <>
+              <LanguageSwitcher className={styles.language} />
+              <AccountMenu />
+            </>
+          ) : (
+            <>
+              <Link href="/login" className={styles.login} aria-current={isActivePath(pathname, "/login") ? "page" : undefined}>
+                <RollLabel>{labels.login}</RollLabel>
+              </Link>
+              <LanguageSwitcher className={styles.language} />
+              <MagneticLink href="/register" size="sm">{labels.register}</MagneticLink>
+            </>
+          )}
+        </motion.div>
 
-        <button
+        <motion.button
           ref={menuButtonRef}
           type="button"
           className={styles.menuButton}
+          layout="position"
+          {...glide}
           aria-expanded={menuOpen}
           aria-controls="site-menu"
           onClick={() => (menuOpen ? closeMenu(false) : onMenuOpenChange(true))}
@@ -118,7 +153,7 @@ export function SiteHeader({ theme, state, menuOpen, onMenuOpenChange }: Props) 
             <motion.i animate={menuOpen ? { y: 3, rotate: 45 } : { y: 0, rotate: 0 }} transition={reduce ? { duration: 0 } : springSnappy} />
             <motion.i animate={menuOpen ? { y: -3, rotate: -45 } : { y: 0, rotate: 0 }} transition={reduce ? { duration: 0 } : springSnappy} />
           </span>
-        </button>
+        </motion.button>
 
         <motion.span className={styles.progress} style={{ scaleX: reduce ? scrollYProgress : smoothProgress }} aria-hidden="true" />
       </div>
