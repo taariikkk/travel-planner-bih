@@ -41,7 +41,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit
+      # next typegen creates the PageProps/LayoutProps globals that tsc needs on a fresh checkout.
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
         env:
