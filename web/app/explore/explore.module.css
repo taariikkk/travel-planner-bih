@@ -296,7 +296,7 @@
 .notes p { display: flex; align-items: flex-start; gap: 10px; max-width: 72ch; margin: 0; color: var(--stone); font-size: 13px; line-height: 1.55; }
 .notes svg { flex: none; margin-top: 1px; color: var(--jade); }
 
-/* List beside the atlas when there is room (container query, so the sidebar counts); otherwise one or the other. */
+/* List beside the atlas when there is room (container query on the page width); otherwise one or the other. */
 .resultsLayout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: clamp(32px, 4vw, 64px); }
 .listColumn { min-width: 0; container: list / inline-size; }
 .mapColumn { display: none; min-width: 0; height: min(78svh, 720px); }
@@ -324,7 +324,7 @@
 
 /* Narrow screens: a floating switch between the list and the atlas, only while results are in view. */
 .viewToggle {
-  position: fixed; z-index: 25; bottom: 20px; left: calc(50% + var(--content-offset, 0px) / 2); translate: -50% 0;
+  position: fixed; z-index: 25; bottom: 20px; left: 50%; translate: -50% 0;
   display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 16px;
   border: 1px solid var(--hairline-strong); border-radius: 999px;
   background: rgb(16 33 29 / 80%); backdrop-filter: blur(16px) saturate(1.3);

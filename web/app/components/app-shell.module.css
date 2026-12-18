@@ -1,6 +1,6 @@
-/* Shells around every page. data-theme follows the route (lib/navigation isNightRoute): night for
+/* The shell around every page. data-theme follows the route (lib/navigation isNightRoute): night for
    screens already in the Tok design, paper for the rest, so one screen never mixes the two. */
-.publicShell, .appShell, .neutral {
+.shell, .neutral {
   --paper: var(--background);
   --ink: var(--foreground);
   --accent: var(--green);
@@ -12,94 +12,36 @@
   background: var(--paper);
   color: var(--ink);
 }
-:is(.publicShell, .appShell, .neutral)[data-theme="night"] {
+:is(.shell, .neutral)[data-theme="night"] {
   --paper: var(--night);
   --ink: var(--limestone);
   --accent: var(--jade);
   --muted: var(--mist);
   --rule: var(--hairline);
 }
-.publicShell a, .appShell a, .neutral a { text-decoration: none; }
-.publicShell :is(a, button):focus-visible, .appShell :is(a, button):focus-visible, .neutral a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.shell a, .neutral a { text-decoration: none; }
+.shell :is(a, button):focus-visible, .neutral a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .skip { position: fixed; z-index: 100; top: -100px; left: 20px; padding: 14px 18px; border-radius: 999px; background: var(--paper); color: var(--ink); }
 .skip:focus { top: 12px; }
 
-/* Public pages: the fixed header (components/site-header) floats above the content.
+/* The fixed header (components/site-header) floats above the content.
    --chrome-top is where sticky page elements should sit below it. */
-.publicShell { --header-space: 88px; --chrome-top: 88px; --content-offset: 0px; }
-.publicShell[data-header="scrolled"] { --chrome-top: 84px; }
-.publicShell[data-header="hidden"] { --chrome-top: 0px; }
-.publicContent { min-width: 0; }
-.publicShell[data-theme="paper"] .publicContent { padding-top: var(--header-space); }
+.shell { --header-space: 88px; --chrome-top: 88px; }
+.shell[data-header="scrolled"] { --chrome-top: 84px; }
+.shell[data-header="hidden"] { --chrome-top: 0px; }
+.content { min-width: 0; }
+.shell[data-theme="paper"] .content { padding-top: var(--header-space); }
 @media (max-width: 959px) {
-  .publicShell { --header-space: 72px; --chrome-top: 72px; }
-  .publicShell[data-header="scrolled"] { --chrome-top: 76px; }
-  .publicShell[data-header="hidden"] { --chrome-top: 0px; }
+  .shell { --header-space: 72px; --chrome-top: 72px; }
+  .shell[data-header="scrolled"] { --chrome-top: 76px; }
+  .shell[data-header="hidden"] { --chrome-top: 0px; }
 }
 
-.brand, .neutralBrand {
+.neutralBrand {
   display: inline-flex; align-items: center; gap: 10px; color: var(--accent); white-space: nowrap;
   font-family: var(--font-editorial); font-size: 20px; font-weight: 400; letter-spacing: -.5px;
 }
-.brand strong, .neutralBrand strong { font-weight: 400; color: var(--accent); }
-:is(.appShell, .neutral)[data-theme="night"] :is(.brand, .neutralBrand) > span { color: var(--ink); }
+.neutralBrand strong { font-weight: 400; color: var(--accent); }
+.neutral[data-theme="night"] .neutralBrand > span { color: var(--ink); }
 .neutral { display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; }
 .neutral p { margin: 0; color: var(--muted); font-size: 12px; }
-
-/* ---------- Signed in: sidebar on the left, drawer on small screens ---------- */
-.appShell { --chrome-top: 0px; --content-offset: 224px; }
-.sidebar {
-  position: fixed; z-index: 40; inset: 0 auto 0 0; width: 224px; display: flex; flex-direction: column;
-  padding: 36px 24px 24px; overflow-y: auto; border-right: 1px solid var(--rule); background: var(--paper);
-}
-.sidebarBrand { padding: 0 0 48px; gap: 8px; font-size: 17px; }
-.sidebarBrand svg { width: 30px; }
-.appNav { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.appNav a {
-  position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 12px;
-  color: var(--muted); font-size: 11px; transition: color .3s ease, background-color .3s ease;
-}
-.appNav a:hover { color: var(--ink); }
-.appNav a[aria-current="page"] { color: var(--accent); }
-.navIndicator { position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--secondary); }
-.navIcon { flex: 0 0 auto; width: 17px; height: 17px; }
-.account { margin-top: auto; padding: 20px 0 0; border-top: 1px solid var(--rule); }
-.user { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.user > span { display: grid; flex: 0 0 38px; height: 38px; place-items: center; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font: italic 18px var(--font-editorial); }
-.user div { min-width: 0; }
-.user strong, .user small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user strong { font-size: 11px; font-weight: 500; }
-.user small { margin-top: 5px; color: var(--muted); font-size: 9px; }
-.account > button { min-height: 42px; padding: 8px 0; border: 0; background: transparent; color: var(--accent); font: 400 10px var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.languageSwitcher { display: flex; width: max-content; gap: 8px; margin-top: 10px; padding: 0; border: 0; background: transparent; }
-.languageSwitcher button { min-width: 32px; min-height: 36px; border: 0; background: transparent; color: var(--muted); font: 400 10px/1 var(--font-body); cursor: pointer; }
-.languageSwitcher button[aria-pressed="true"] { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
-.appContent { min-width: 0; margin-left: 224px; }
-.mobileHeader, .scrim { display: none; }
-
-/* Night sidebar: deep night with a hairline edge, the active item lit in jade. */
-.appShell[data-theme="night"] .sidebar { background: var(--night-deep); }
-.appShell[data-theme="night"] .appNav a { border-radius: 10px; }
-.appShell[data-theme="night"] .appNav a:hover { background: rgb(236 230 218 / 5%); }
-.appShell[data-theme="night"] .navIndicator { background: var(--jade-wash); box-shadow: inset 0 0 0 1px rgb(93 193 172 / 16%); }
-.appShell[data-theme="night"] .user > span { background: var(--jade-wash); }
-.appShell[data-theme="night"] .mobileHeader { background: rgb(11 24 21 / 94%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.appShell[data-theme="night"] .scrim { background: rgb(5 12 10 / 62%); }
-
-@media (max-width: 1023px) {
-  .appShell { --chrome-top: 78px; --content-offset: 0px; }
-  .brand { font-size: 14px; }
-  .brand svg { width: 30px; height: 30px; }
-  .mobileHeader {
-    position: sticky; z-index: 30; top: 0; display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 12px 24px; border-bottom: 1px solid var(--rule); background: var(--paper);
-  }
-  .menuButton { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: var(--accent); cursor: pointer; }
-  .appShell[data-theme="night"] .menuButton { border-radius: 999px; }
-  .sidebar { width: min(280px, 85vw); transform: translateX(-102%); visibility: hidden; transition: transform 180ms ease, visibility 180ms ease; }
-  .sidebarOpen { transform: translateX(0); visibility: visible; }
-  .scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: rgb(37 41 37 / 42%); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
-  .scrimVisible { opacity: 1; pointer-events: auto; }
-  .appContent { margin-left: 0; }
-}
-@media (prefers-reduced-motion: reduce) { .sidebar, .scrim, .appNav a { transition: none; } }

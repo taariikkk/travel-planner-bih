@@ -13,6 +13,8 @@
 // The photos on the home page used: Sutjeska --saturation .7 --hue 8 --brightness .86 --lift .75 --vignette .5 --contrast 1.08,
 // Mostar at dusk --saturation .96 --brightness 1.02 --lift .5 --vignette .35 --contrast 1.02.
 // The explore hero (Lukomir, a midday photo) used --saturation .6 --hue 8 --brightness .8 --lift .8 --contrast 1.08 --vignette .55.
+// The recommendations hero (Blagaj, daylight) used --saturation .62 --hue 8 --brightness .8 --lift .8 --contrast 1.08 --vignette .55;
+// its eight interest arches used --width 1200 --saturation .72 --hue 6 --brightness .86 --lift .7 --contrast 1.06 --vignette .45.
 import sharp from "sharp";
 
 const [input, output, ...rest] = process.argv.slice(2);

@@ -55,25 +55,51 @@ public sealed class RecommendationService(IUserRepository users, IDestinationRep
 
     private static DestinationRecommendationResponse ToResponse(ScoredDestination item, string language)
     {
-        var translation = item.Destination.Translations.SingleOrDefault(value => value.LanguageCode == language);
+        var destination = item.Destination;
+        var translation = destination.Translations.SingleOrDefault(value => value.LanguageCode == language);
+        var usingEnglishImport = translation is null && language == "en" && !string.IsNullOrWhiteSpace(destination.DescriptionEn);
         var description = translation?.Description
-            ?? (language == "en" ? item.Destination.DescriptionEn : null)
-            ?? item.Destination.Description;
-        var bestTime = translation?.BestTimeToVisit ?? item.Destination.BestTimeToVisit;
+            ?? (usingEnglishImport ? destination.DescriptionEn : null)
+            ?? destination.Description;
+        var bestTime = translation?.BestTimeToVisit ?? destination.BestTimeToVisit;
         return new(
-            item.Destination.Id,
-            item.Destination.Slug,
-            item.Destination.Name,
-            item.Destination.Region,
+            destination.Id,
+            destination.Slug,
+            destination.Name,
+            destination.Region,
             description,
             bestTime,
-            item.Destination.Tags,
+            destination.Tags,
             item.Score,
             new RecommendationReasonsResponse(
                 item.MatchingTags,
                 item.SeasonMatches,
                 item.BudgetMatches,
-                item.DurationMatches));
+                item.DurationMatches),
+            destination.Type,
+            destination.Latitude,
+            destination.Longitude,
+            destination.ImageUrl,
+            ImageAttribution(destination),
+            DescriptionAttribution(destination, translation is null, usingEnglishImport));
+    }
+
+    // A photo is shown only with its full credit, the same rule the search results follow.
+    private static ImageAttributionResponse? ImageAttribution(Destination destination) =>
+        destination.ImageUrl is not null
+        && !string.IsNullOrWhiteSpace(destination.ImageAuthor)
+        && !string.IsNullOrWhiteSpace(destination.ImageLicense)
+        && !string.IsNullOrWhiteSpace(destination.ImageSourceUrl)
+            ? new ImageAttributionResponse(destination.ImageAuthor, destination.ImageLicense, destination.ImageSourceUrl)
+            : null;
+
+    // Imported Wikipedia text carries its licence and source; curated and translated text does not.
+    private static TextAttributionResponse? DescriptionAttribution(Destination destination, bool importedText, bool usingEnglishImport)
+    {
+        if (!importedText || !destination.Source.Equals("wikidata", StringComparison.OrdinalIgnoreCase)) return null;
+        var license = usingEnglishImport ? destination.DescriptionEnLicense : destination.DescriptionLicense;
+        var url = usingEnglishImport ? destination.DescriptionEnSourceUrl : destination.DescriptionSourceUrl;
+        return !string.IsNullOrWhiteSpace(license) && !string.IsNullOrWhiteSpace(url) ? new(license, url) : null;
     }
 
     private static void Validate(RecommendationRequest request)

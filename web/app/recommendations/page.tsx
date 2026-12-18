@@ -1,5 +1,11 @@
-import { RecommendationWizard } from "../components/recommendation-wizard";
+import { SiteFooter } from "../components/site-footer/site-footer";
+import { RecommendationsView } from "./recommendations-view";
 
 export default function RecommendationsPage() {
-  return <RecommendationWizard />;
+  return (
+    <>
+      <RecommendationsView />
+      <SiteFooter />
+    </>
+  );
 }

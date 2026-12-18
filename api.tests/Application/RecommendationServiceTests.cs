@@ -139,6 +139,79 @@ public sealed class RecommendationServiceTests
         Assert.Equal("Dovoljna", Assert.Single(result!).Name);
     }
 
+    [Fact]
+    public async Task Recommend_carries_type_location_and_credited_image()
+    {
+        var user = new User { Id = Guid.NewGuid() };
+        var destination = Destination("Jajce", [], "standard", 2, 3, ["summer"]);
+        destination.Type = "city";
+        destination.Latitude = 44.34;
+        destination.Longitude = 17.27;
+        destination.ImageUrl = "https://upload.wikimedia.org/jajce.jpg";
+        destination.ImageAuthor = "Autor";
+        destination.ImageLicense = "CC BY-SA 4.0";
+        destination.ImageSourceUrl = "https://commons.wikimedia.org/wiki/File:Jajce.jpg";
+        var service = CreateService(user, [destination]);
+
+        var recommendation = Assert.Single((await service.RecommendAsync(user.Id, new("standard", 3, "summer", "bs"), CancellationToken.None))!);
+
+        Assert.Equal("city", recommendation.Type);
+        Assert.Equal(44.34, recommendation.Latitude);
+        Assert.Equal(17.27, recommendation.Longitude);
+        Assert.Equal("https://upload.wikimedia.org/jajce.jpg", recommendation.ImageUrl);
+        Assert.Equal(new ImageAttributionResponse("Autor", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Jajce.jpg"), recommendation.ImageAttribution);
+    }
+
+    [Fact]
+    public async Task Recommend_omits_image_credit_that_is_incomplete_and_unknown_location()
+    {
+        var user = new User { Id = Guid.NewGuid() };
+        var destination = Destination("Neum", [], "standard", 2, 3, ["summer"]);
+        destination.ImageUrl = "https://upload.wikimedia.org/neum.jpg";
+        destination.ImageAuthor = "Autor";
+        var service = CreateService(user, [destination]);
+
+        var recommendation = Assert.Single((await service.RecommendAsync(user.Id, new("standard", 3, "summer", "bs"), CancellationToken.None))!);
+
+        Assert.Null(recommendation.ImageAttribution);
+        Assert.Null(recommendation.Latitude);
+        Assert.Null(recommendation.Longitude);
+    }
+
+    [Fact]
+    public async Task Recommend_attributes_an_imported_wikipedia_description_in_the_language_shown()
+    {
+        var user = new User { Id = Guid.NewGuid() };
+        var destination = Destination("Una", [], "standard", 2, 3, ["summer"]);
+        destination.Source = "wikidata";
+        destination.DescriptionEn = "English text";
+        destination.DescriptionLicense = "CC BY-SA 4.0";
+        destination.DescriptionSourceUrl = "https://bs.wikipedia.org/wiki/Una";
+        destination.DescriptionEnLicense = "CC BY-SA 4.0";
+        destination.DescriptionEnSourceUrl = "https://en.wikipedia.org/wiki/Una";
+        var service = CreateService(user, [destination]);
+
+        var bosnian = Assert.Single((await service.RecommendAsync(user.Id, new("standard", 3, "summer", "bs"), CancellationToken.None))!);
+        var english = Assert.Single((await service.RecommendAsync(user.Id, new("standard", 3, "summer", "en"), CancellationToken.None))!);
+
+        Assert.Equal(new TextAttributionResponse("CC BY-SA 4.0", "https://bs.wikipedia.org/wiki/Una"), bosnian.DescriptionAttribution);
+        Assert.Equal("English text", english.Description);
+        Assert.Equal(new TextAttributionResponse("CC BY-SA 4.0", "https://en.wikipedia.org/wiki/Una"), english.DescriptionAttribution);
+    }
+
+    [Fact]
+    public async Task Recommend_does_not_attribute_curated_descriptions()
+    {
+        var user = new User { Id = Guid.NewGuid() };
+        var destination = Destination("Mostar", [], "standard", 2, 3, ["summer"]);
+        destination.Source = "manual";
+        var service = CreateService(user, [destination]);
+
+        var recommendation = Assert.Single((await service.RecommendAsync(user.Id, new("standard", 3, "summer", "bs"), CancellationToken.None))!);
+
+        Assert.Null(recommendation.DescriptionAttribution);
+    }
+
     [Theory]
     [InlineData("luxury", 3, "summer", "bs")]
     [InlineData("standard", 0, "summer", "bs")]

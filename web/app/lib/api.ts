@@ -28,6 +28,13 @@ export type Recommendation = {
   tags: string[];
   score: number;
   reasons: RecommendationReasons;
+  type: string;
+  /** Null for destinations without a known location; they get no pin on the map. */
+  latitude: number | null;
+  longitude: number | null;
+  imageUrl: string | null;
+  imageAttribution: { author: string; license: string; url: string } | null;
+  descriptionAttribution: { license: string; url: string } | null;
 };
 
 export type RecommendationReasons = {
