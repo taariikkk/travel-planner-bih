@@ -182,6 +182,7 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Pregledna mapa na "Istraži" je SVG iz `BIH_PROJECTION` (`app/lib/bih-projection.ts`), bez Mapboxa; Mapbox ostaje za mape destinacija i rute.
 - Hero "Istraži": Lukomir (Mujo Hasanovic, Unsplash), obrađen `grade-photo.mjs` (opcije su u skripti); kredit ostaje vidljiv.
 - Hero "Preporuke": Vrelo Bune, Blagaj (Mujo Hasanovic, Unsplash). 8 lukova interesovanja su fotografije sa Unsplasha i Wikimedia Commonsa (izvor, autor i licenca u `app/recommendations/interest-photos.ts`). Sve su obrađene `grade-photo.mjs` (opcije su u skripti), a kredit stoji ispod svake.
+- Prijava i registracija (`app/components/auth-form.tsx`): Stari most (Yu Siang Teo, Unsplash) u luku pored forme, obrađen `grade-photo.mjs`; polja su pill kao pretraga na "Istraži", a kredit ostaje vidljiv ispod luka.
 
 Ostali ekrani će se prebacivati na novi stil postepeno; dok se to ne desi, ne
 miješati stari krem/zeleni stil sa novim unutar istog ekrana.

@@ -30,7 +30,9 @@ test("marks redesigned routes as night routes", () => {
   assert.equal(isNightRoute("/"), true);
   assert.equal(isNightRoute("/explore"), true);
   assert.equal(isNightRoute("/recommendations"), true);
-  for (const path of ["/explorer", "/destinations/mostar", "/login"]) assert.equal(isNightRoute(path), false, path);
+  assert.equal(isNightRoute("/login"), true);
+  assert.equal(isNightRoute("/register"), true);
+  for (const path of ["/explorer", "/destinations/mostar", "/login/extra"]) assert.equal(isNightRoute(path), false, path);
 });
 
 test("treats destination pages as part of explore and matches nested routes", () => {
