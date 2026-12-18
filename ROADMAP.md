@@ -1,17 +1,19 @@
 # Roadmap — Travel Planner BiH (solo developer, 4-8 sedmica)
 
-* Ne koristi provjere u Chrome-u ili slično, nije instaliran plugin *
+> **Bez provjera u browseru** (Chrome ekstenzija i Playwright MCP nisu dostupni):
+> zadatak se zatvara kad prođu testovi, lint, typecheck i build.
 
 Ovo je radni checklist. Čekiraj `[x]` kako završavaš zadatke. Svaki zadatak je
-namjerno dovoljno mali da bude **jedan Codex prompt** — ako ti se čini prevelik,
-razbij ga dalje prije nego ga daš Codexu.
+namjerno dovoljno mali da bude **jedan zadatak za AI agenta** (Claude Code ili
+Codex) — ako ti se čini prevelik, razbij ga dalje prije nego ga zadaš.
 
 Redoslijed unutar sedmice je preporučen, ali ne strogo obavezan — neki zadaci
 (npr. seed podataka) mogu ići paralelno sa drugima.
 
 **Pravila koja važe za sve zadatke** (detalji u `AGENTS.md`):
 unit test uz svaku cjelinu, sadržaj destinacija ide u bazu (uvoz ili
-`Source = manual`), postojeći vizuelni stil se ne mijenja, svi tekstovi kroz
+`Source = manual`), vizuelni identitet prati redizajn "Tok" iz `AGENTS.md`
+(stari krem/zeleni stil se ne miješa sa novim na istom ekranu), svi tekstovi kroz
 BS/EN i18n, nove izmjene modela samo kroz nove migracije.
 
 ---
@@ -24,6 +26,10 @@ BS/EN i18n, nove izmjene modela samo kroz nove migracije.
 - [x] Docker Compose sa PostgreSQL + PostGIS
 - [x] `.env.example` i `appsettings.Development.json.example` šabloni (bez pravih vrijednosti) commitovani
 - [x] GitHub Actions CI: build backenda, `dotnet test`, lint/typecheck frontenda
+      (napomena 2026-12-18: bilo je čekirano, ali workflow nikad nije bio u repou;
+      dodan je `.github/workflows/ci.yml`)
+- [ ] CI: PostGIS servis + `dotnet ef database update` + `TEST_POSTGIS_CONNECTION`,
+      da se 23 integracijska testa ne preskaču
 
 ### Baza podataka i EF Core
 - [x] `ApplicationDbContext` povezan na PostgreSQL
@@ -91,8 +97,10 @@ podesiti preferencije; baza ima 10-15 destinacija; migracije rade bez grešaka.
 - [x] "Top mjesta" prikazuju sliku mjesta kad postoji
 
 ### Navigacija i layout
-Dva layouta u postojećem stilu (krem, zelena, serifni naslovi): javni sa gornjim
-navbarom i aplikacijski sa lijevim sidebarom nakon prijave.
+Prvobitno dva layouta u starom stilu (krem, zelena, serifni naslovi): javni sa
+gornjim navbarom i aplikacijski sa lijevim sidebarom nakon prijave.
+**Zamijenjeno:** sad postoji jedan gornji navbar ("ostrvo") za sve, bez
+sidebara (vidi `AGENTS.md`, Navigacija). Stavke ispod su istorija.
 
 - [x] Layout za javne stranice (Next.js) sa gornjim navbarom: Kako funkcioniše,
       Istraži, Prijava, Kreiraj račun, BS/EN
@@ -192,7 +200,7 @@ Mapbox rezultati geocodinga se ne pohranjuju u bazu.
 - [x] JSON seeder za ručne lokacije (`manual-places.json`): idempotentan, validira
       ulaz i učitava zapise sa `Source = manual`; podaci žive u JSON fajlu, ne u C# kodu
 
-### Ručni sadržaj (radiš ti, ne Codex)
+### Ručni sadržaj (radiš ti, ne AI agent)
 Ne radi se prije nego što Overpass uvoz radi i vidiš šta nedostaje.
 
 - [ ] Must-see lokacije i restorani (30-50 po prioritetnom gradu) u `manual-places.json`
@@ -211,7 +219,7 @@ Ne radi se prije nego što Overpass uvoz radi i vidiš šta nedostaje.
 - [x] Prikaz prognoze i prosječne temperature na stranici destinacije
 
 **Definicija završenosti Sedmice 3-4**: korisnik odgovori na wizard, dobije
-rangirane preporuke sa objašnjenjem, koristi navigaciju (navbar, nakon prijave sidebar), na stranici "Istraži"
+rangirane preporuke sa objašnjenjem, koristi navigaciju (gornji navbar), na stranici "Istraži"
 pretražuje bilo koji grad/planinu/selo i pregleda destinacije, otvori stranicu
 destinacije sa opisom, mapom (u dizajn sistemu, sa markerima i clusteringom),
 stvarnim obližnjim mjestima iz OSM-a i vremenskom prognozom, i može sačuvati
@@ -256,8 +264,8 @@ omiljeno mjesto.
 ### Dashboard i dijeljenje
 - [ ] `GET /api/dashboard` — sažetak za prijavljenog korisnika (nadolazeće putovanje,
       broj sačuvanih mjesta, dana do polaska, ukupni budžet u KM)
-- [ ] Stranica `/dashboard` u aplikacijskom layoutu, po uzoru na referencu (u postojećem
-      stilu): pozdrav, pretraga s datumima (od/do), kartice sa sažetkom, blokovi
+- [ ] Stranica `/dashboard` po uzoru na referencu, u novom "Tok" stilu (dodati rutu u
+      `isNightRoute()`): pozdrav, pretraga s datumima (od/do), kartice sa sažetkom, blokovi
       "Nadolazeće putovanje" (slika, naziv, datumi), "Moj itinerer" (timeline po danima)
       i "Sačuvana mjesta" (sa smislenim praznim stanjima)
 - [ ] `ShareLink` entitet (TripId, token, dozvola read-only/edit) i share link ka
@@ -305,6 +313,14 @@ integration i E2E, i provjera da nema duga:
 - [ ] Backend deployed na Render ili Railway
 - [ ] Baza na Supabase ili Neon (managed PostgreSQL + PostGIS, uključujući `unaccent` i `pg_trgm`)
 - [ ] Environment varijable i tajne postavljene u produkciji (ne u kodu)
+- [ ] `ForwardedHeaders` middleware sa `KnownProxies`/`KnownNetworks` platforme, prije
+      `UseRateLimiter` (inače rate limit vidi samo IP proxyja)
+- [ ] `Cors:AllowedOrigins` na produkcijski Vercel domen; Swagger ostaje samo u Development
+- [ ] Mapbox public token ograničen na produkcijski domen (URL restrictions u Mapbox dashboardu)
+- [ ] Sigurnosni headeri u `next.config.ts` (CSP, `X-Content-Type-Options`, `Referrer-Policy`,
+      `frame-ancestors`) — access token je u `sessionStorage`, pa je CSP glavna zaštita od XSS-a
+- [x] Globalni exception handler (`UseExceptionHandler` + ProblemDetails) da produkcija ne
+      vraća stack trace (urađeno u sigurnosnoj reviziji, vidi dolje)
 - [ ] Provjera da cijela aplikacija radi end-to-end u produkciji
 
 ### Portfolio materijal
@@ -316,6 +332,60 @@ integration i E2E, i provjera da nema duga:
 vidi punu listu u README.md, sekcija "Definicija završenosti".
 
 ---
+
+## Sigurnosna revizija (2026-12-18)
+
+Pregled dokumentacije i koda prije Sedmice 5-6.
+
+Urađeno u reviziji (uz testove):
+- [x] Rate limit `auth` (10/min po IP-u) za `/api/auth/register` i `/api/auth/login`
+- [x] Ograničenja ulaza: lozinka 8-128, ime do 100, email do 254, do 20 preferencija po 50 znakova
+- [x] Prijava s nepoznatim emailom računa hash (vrijeme odgovora ne otkriva registrovane emailove)
+- [x] API ne starta ako je `Jwt:Key` kraći od 32 bajta
+- [x] `/api/weather` samo za koordinate u BiH (+ margina); keš zaokružen na 2 decimale
+- [x] `Wikidata:RegionEntityIds`: `Q230` (Gruzija) zamijenjen sa `Q11198` (FBiH) i
+      `Q11196` (RS), uz postojeći `Q194483` (Brčko). Kasnije zamijenjeno mapom
+      `Wikidata:Regions` (vidi drugi krug)
+- [x] User-Agent za Wikimedia/Overpass/Open-Meteo pokazuje na stvarni repo (kontakt po pravilima Wikimedije)
+- [x] `api/TravelPlanner.WebAPI/.env.example` i `.github/workflows/ci.yml`
+
+Drugi krug (odluke i popravke, uz testove):
+- [x] `POST /api/destinations/import` uklonjen, zajedno sa rate limitom `destination-import`.
+      Bio je anoniman, a frontend ga nije koristio; pretraga i dalje uvozi kroz Wikidata fallback
+- [x] Regija je entitet za sve destinacije: "Federacija BiH", "Republika Srpska" ili
+      "Brčko distrikt", iz mape `Wikidata:Regions` (Q-id → naziv). Migracija
+      `UseEntityRegions` prebacuje 10 kuriranih destinacija sa kantona/kraja na entitet i
+      briše nekanonsku regiju uvezenih zapisa. Osvježavanje (TTL 168 h) popunjava praznu
+      regiju; ručno postavljena regija ostaje. Frontend prevodi naziv kroz `formatRegion()`
+- [x] Regija se traži u svim P131 vrijednostima, ne samo prvoj (npr. Bijeljina:
+      Grad Bijeljina → [Regija Bijeljina, Republika Srpska]), najviše 6 dohvata po zapisu
+- [x] Filter regije u pretrazi na EN više ne poredi engleski label sa bosanskim filterom
+- [x] Wikidata fallback u `/api/search`: najviše `DestinationSearch:MaxFallbackImports` (3)
+      uvoza po pretrazi, a rezultati Wikidata pretrage (i prazni) se keširaju u memoriji
+      `Wikidata:SearchCacheMinutes` (360) po normalizovanom upitu; greške se ne keširaju.
+      Globalni dnevni budžet (kao Overpass) se uvodi ako se nakon deploya pokaže potreba
+- [x] `POST /api/saved-places` sa nepostojećim `destinationId`/`placeId` vraća 404 (provjera
+      prije upisa, a FK greška iz utrke takođe daje 404)
+- [x] `DELETE /api/saved-places/{id}` za tuđi zapis vraća 404; vlasništvo je u upitu
+- [x] Globalni exception handler: van Development okruženja `UseExceptionHandler` +
+      ProblemDetails vraćaju 500 bez poruke izuzetka i stack tracea
+- [x] Model i snapshot usklađeni: `CK_WeatherSnapshot_*` check constrainti (već dodani
+      migracijom `ExpandWeatherSnapshotsForCoordinateCache`) sada su i u modelu. Novi test
+      `Model_has_no_changes_missing_from_migrations` pada ako model i migracije razilaze
+- [x] `DestinationImportService.ImportLocks`: tvrdnja da raste bez granice nije bila tačna.
+      Semafor se uklanja kad ga zadnji pozivalac otpusti, a rijetku utrku dva procesa
+      pokriva jedinstveni indeks na `Destination.ExternalId`
+- [x] Odluka: registracija i dalje vraća 409 za postojeći email. Poruka je jasna korisniku,
+      a `auth` limit (10/min po IP-u) ograničava nabrajanje emailova
+
+Otvoreno:
+- [ ] Nadograditi EF Core, Npgsql, JwtBearer i AspNetCore.OpenApi sa 8.x na 10.x
+      (.NET 8 van podrške od novembra 2026; projekat već cilja `net10.0`)
+- [ ] Wikidata fallback uvozi i administrativne jedinice ("Grad Konjic", "Regija Bijeljina")
+      kao destinacije. Odlučiti da li ih filtrirati po tipu ili prepustiti kontroli kvaliteta
+- [ ] Kurirane destinacije su u C# (`DestinationSeedData.cs`, HasData), a pravilo traži JSON
+      seed za ručne podatke. Postojeće odstupanje, nije dio ove revizije
+- [ ] ForwardedHeaders, CSP, CORS i Mapbox URL restrikcije: vidi Deployment
 
 ## Poslije MVP-a (V2 i dalje — nije dio ovog roadmapa)
 

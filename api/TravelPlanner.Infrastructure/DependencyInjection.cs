@@ -29,8 +29,11 @@ public static class DependencyInjection
             throw new InvalidOperationException("Wikimedia configuration is invalid.");
         var wikidataOptions = configuration.GetSection(WikidataOptions.SectionName).Get<WikidataOptions>()
             ?? throw new InvalidOperationException("Wikidata configuration was not found.");
-        if (!Uri.TryCreate(wikidataOptions.BaseUrl, UriKind.Absolute, out var wikidataBaseUri))
+        if (!Uri.TryCreate(wikidataOptions.BaseUrl, UriKind.Absolute, out var wikidataBaseUri) || wikidataOptions.SearchCacheMinutes < 0)
             throw new InvalidOperationException("Wikidata configuration is invalid.");
+        var searchOptions = configuration.GetSection(DestinationSearchOptions.SectionName).Get<DestinationSearchOptions>() ?? new();
+        if (searchOptions.MaxFallbackImports is < 0 or > 12)
+            throw new InvalidOperationException("Destination search configuration is invalid.");
         var wikipediaOptions = configuration.GetSection(WikipediaOptions.SectionName).Get<WikipediaOptions>()
             ?? throw new InvalidOperationException("Wikipedia configuration was not found.");
         var commonsOptions = configuration.GetSection(WikimediaCommonsOptions.SectionName).Get<WikimediaCommonsOptions>()
@@ -51,6 +54,8 @@ public static class DependencyInjection
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(importOptions);
+        services.AddSingleton(searchOptions);
+        services.AddSingleton<WikidataSearchCache>();
         services.AddSingleton(weatherOptions);
         services.AddSingleton(openMeteoOptions);
         services.Configure<WikimediaOptions>(configuration.GetSection(WikimediaOptions.SectionName));
@@ -109,6 +114,9 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("JWT configuration was not found.");
         if (string.IsNullOrWhiteSpace(jwtOptions.Key) || string.IsNullOrWhiteSpace(jwtOptions.Issuer) || string.IsNullOrWhiteSpace(jwtOptions.Audience))
             throw new InvalidOperationException("JWT key, issuer, and audience must be configured.");
+        // HS256 needs at least 256 bits; a shorter key would only fail later, at the first login.
+        if (Encoding.UTF8.GetByteCount(jwtOptions.Key) < JwtOptions.MinimumKeyBytes)
+            throw new InvalidOperationException($"JWT key must be at least {JwtOptions.MinimumKeyBytes} bytes long.");
 
         services.AddSingleton(jwtOptions);
         services.AddScoped<IUserRepository, UserRepository>();

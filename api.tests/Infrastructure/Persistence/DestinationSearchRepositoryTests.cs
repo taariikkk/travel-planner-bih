@@ -23,13 +23,13 @@ public sealed class DestinationSearchRepositoryTests
     {
         await using var context = CreateContext();
         var results = await new DestinationSearchRepository(context)
-            .SearchAsync(string.Empty, "grad", "Hercegovina", "en", 2, default);
+            .SearchAsync(string.Empty, "grad", "Federacija BiH", "en", 2, default);
 
         Assert.InRange(results.Count, 1, 2);
         Assert.All(results, destination =>
         {
             Assert.Equal("grad", destination.Type);
-            Assert.Equal("Hercegovina", destination.Region);
+            Assert.Equal("Federacija BiH", destination.Region);
         });
         Assert.Equal("manual", results[0].Source);
         Assert.False(string.IsNullOrWhiteSpace(results[0].Description));

@@ -6,6 +6,8 @@ namespace TravelPlanner.Api.Tests.WebAPI;
 
 internal abstract class TestApiFactory : WebApplicationFactory<Program>
 {
+    protected virtual string JwtKey { get; } = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
     protected override IHost CreateHost(IHostBuilder builder)
     {
         // Program reads these settings before ConfigureAppConfiguration runs.
@@ -13,7 +15,7 @@ internal abstract class TestApiFactory : WebApplicationFactory<Program>
         {
             [HostDefaults.EnvironmentKey] = "Testing",
             ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=travelplanner_test",
-            ["Jwt:Key"] = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+            ["Jwt:Key"] = JwtKey,
             ["Jwt:Issuer"] = "TravelPlanner.Api.Tests",
             ["Jwt:Audience"] = "TravelPlanner.Web.Tests"
         }));

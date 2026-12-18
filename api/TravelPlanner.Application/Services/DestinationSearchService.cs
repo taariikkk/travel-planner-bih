@@ -6,7 +6,8 @@ namespace TravelPlanner.Application.Services;
 public sealed class DestinationSearchService(
     IDestinationSearchRepository destinations,
     IDestinationDataProvider destinationData,
-    IDestinationImportService importer) : IDestinationSearchService
+    IDestinationImportService importer,
+    DestinationSearchOptions options) : IDestinationSearchService
 {
     internal const int ResultLimit = 12;
     internal const int FallbackThreshold = 6;
@@ -28,9 +29,9 @@ public sealed class DestinationSearchService(
             if (remote.IsSuccess)
             {
                 var candidates = remote.Destinations
-                    .Where(item => Matches(item, normalizedType, normalizedRegion, language))
+                    .Where(item => Matches(item, normalizedType, normalizedRegion))
                     .DistinctBy(item => item.Qid, StringComparer.OrdinalIgnoreCase)
-                    .Take(ResultLimit - local.Count);
+                    .Take(Math.Min(ResultLimit - local.Count, options.MaxFallbackImports));
 
                 foreach (var candidate in candidates)
                     await importer.ImportAsync(candidate.Qid, cancellationToken);
@@ -47,15 +48,12 @@ public sealed class DestinationSearchService(
     private static string? NormalizeFilter(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static bool Matches(DestinationData item, string? type, string? region, string language)
+    // The region filter holds the stored canonical name in every interface language.
+    private static bool Matches(DestinationData item, string? type, string? region)
     {
         if (type is not null && !item.Type.Equals(type, StringComparison.OrdinalIgnoreCase))
             return false;
 
-        if (region is null)
-            return true;
-
-        var itemRegion = language == "en" ? item.Region?.NameEn ?? item.Region?.NameBs : item.Region?.NameBs ?? item.Region?.NameEn;
-        return itemRegion?.Equals(region, StringComparison.OrdinalIgnoreCase) == true;
+        return region is null || item.Region?.Equals(region, StringComparison.OrdinalIgnoreCase) == true;
     }
 }

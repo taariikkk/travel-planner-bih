@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "../components/language-provider";
 import { easeOutExpo, springSnappy } from "../components/tok/motion-presets";
-import { text } from "../lib/i18n";
+import { formatRegion, text } from "../lib/i18n";
 import styles from "./explore.module.css";
 
 type Props = { regions: string[]; value: string; onChange: (region: string) => void };
@@ -19,7 +19,8 @@ function fold(value: string) {
  * arrow keys, Home/End and typed letters; Enter or Space chooses, Escape and Tab close.
  */
 export function RegionPicker({ regions, value, onChange }: Props) {
-  const labels = text[useLanguage()].explore;
+  const language = useLanguage();
+  const labels = text[language].explore;
   const reduce = useReducedMotion();
   const id = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -31,7 +32,8 @@ export function RegionPicker({ regions, value, onChange }: Props) {
   const selectedIndex = Math.max(0, options.indexOf(value));
   const [activeIndex, setActiveIndex] = useState(selectedIndex);
   const last = options.length - 1;
-  const optionLabel = (option: string) => option || labels.allRegions;
+  // The value stays the stored Bosnian name (it goes in the URL); only the label is localized.
+  const optionLabel = (option: string) => (option ? formatRegion(option, language) : labels.allRegions);
   const optionId = (index: number) => `${id}-option-${index}`;
 
   function show(index: number) {

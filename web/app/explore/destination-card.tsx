@@ -8,7 +8,7 @@ import { useLanguage } from "../components/language-provider";
 import { Arrow } from "../components/tok/arrow";
 import { easeOutExpo } from "../components/tok/motion-presets";
 import type { DestinationSearchItem } from "../lib/api";
-import { formatDestinationType, text } from "../lib/i18n";
+import { formatDestinationType, formatRegion, text } from "../lib/i18n";
 import { CardPlaceholder } from "./card-placeholder";
 import { useExplore } from "./explore-context";
 import styles from "./destination-card.module.css";
@@ -86,7 +86,7 @@ export function DestinationCard({ item, index }: Props) {
           <span className={styles.number}>{number}</span>
           <span className={styles.metaText}>
             {formatDestinationType(item.type, language)}
-            {item.region ? ` · ${item.region}` : ""}
+            {item.region ? ` · ${formatRegion(item.region, language)}` : ""}
           </span>
           <span className={styles.badge} data-source={item.source === "manual" ? "curated" : "imported"}>
             {item.source === "manual" ? labels.curated : labels.imported}

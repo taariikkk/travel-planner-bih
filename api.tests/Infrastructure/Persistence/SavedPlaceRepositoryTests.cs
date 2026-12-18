@@ -19,7 +19,8 @@ public sealed class SavedPlaceRepositoryTests
         var first = await repository.AddAsync(new SavedPlace(user.Id, destinationId, null), default);
         var second = await repository.AddAsync(new SavedPlace(user.Id, destinationId, null), default);
 
-        Assert.Equal(first.Id, second.Id);
+        Assert.NotNull(first);
+        Assert.Equal(first.Id, second!.Id);
         Assert.NotEqual(default, first.CreatedAt);
         Assert.True(await repository.ExistsForDestinationAsync(user.Id, destinationId, default));
         Assert.Equal(1, await context.SavedPlaces.CountAsync(saved => saved.UserId == user.Id));
@@ -27,7 +28,7 @@ public sealed class SavedPlaceRepositoryTests
     }
 
     [PostgisFact]
-    public async Task Removing_another_users_saved_place_is_rejected()
+    public async Task Removing_another_users_saved_place_finds_nothing_and_keeps_it()
     {
         await using var context = CreateContext();
         var owner = await AddUserAsync(context);
@@ -36,9 +37,22 @@ public sealed class SavedPlaceRepositoryTests
         var repository = new SavedPlaceRepository(context);
         var savedPlace = await repository.AddAsync(new SavedPlace(owner.Id, destinationId, null), default);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => repository.RemoveAsync(savedPlace.Id, otherUser.Id, default));
+        Assert.False(await repository.RemoveAsync(savedPlace!.Id, otherUser.Id, default));
         Assert.True(await context.SavedPlaces.AnyAsync(saved => saved.Id == savedPlace.Id));
         await DeleteUserAsync(context, owner.Id, otherUser.Id);
+    }
+
+    [PostgisFact]
+    public async Task Add_returns_null_for_an_unknown_destination_or_place()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var repository = new SavedPlaceRepository(context);
+
+        Assert.Null(await repository.AddAsync(new SavedPlace(user.Id, Guid.NewGuid(), null), default));
+        Assert.Null(await repository.AddAsync(new SavedPlace(user.Id, null, Guid.NewGuid()), default));
+        Assert.False(await context.SavedPlaces.AnyAsync(saved => saved.UserId == user.Id));
+        await DeleteUserAsync(context, user.Id);
     }
 
     [PostgisFact]
@@ -49,8 +63,8 @@ public sealed class SavedPlaceRepositoryTests
         var secondUser = await AddUserAsync(context);
         var destinations = await context.Destinations.Select(destination => destination.Id).Take(2).ToListAsync();
         var repository = new SavedPlaceRepository(context);
-        await repository.AddAsync(new SavedPlace(firstUser.Id, destinations[0], null), default);
-        await repository.AddAsync(new SavedPlace(secondUser.Id, destinations[1], null), default);
+        Assert.NotNull(await repository.AddAsync(new SavedPlace(firstUser.Id, destinations[0], null), default));
+        Assert.NotNull(await repository.AddAsync(new SavedPlace(secondUser.Id, destinations[1], null), default));
 
         var savedPlaces = await repository.ListForUserAsync(firstUser.Id, default);
 

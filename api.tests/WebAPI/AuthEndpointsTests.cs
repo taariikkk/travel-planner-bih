@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TravelPlanner.Api.Domain.Entities;
@@ -87,6 +88,71 @@ public sealed class AuthEndpointsTests
         Assert.Equal(["priroda", "hrana"], updated.RootElement.GetProperty("preferences").EnumerateArray().Select(value => value.GetString()!).ToArray());
     }
 
+    [Fact]
+    public async Task Register_and_profile_reject_oversized_fields()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+
+        var longPassword = await client.PostAsJsonAsync("/api/auth/register",
+            new { email = "a@example.com", password = new string('x', 129), displayName = "Tarik" });
+        var longName = await client.PostAsJsonAsync("/api/auth/register",
+            new { email = "b@example.com", password = "password123", displayName = new string('x', 101) });
+        var longEmail = await client.PostAsJsonAsync("/api/auth/register",
+            new { email = new string('x', 250) + "@example.com", password = "password123", displayName = "Tarik" });
+
+        var token = await RegisterAsync(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var tooManyPreferences = await client.PutAsJsonAsync("/api/users/me",
+            new { displayName = "Tarik", preferences = Enumerable.Range(0, 21).Select(index => $"tag{index}").ToArray() });
+        var longPreference = await client.PutAsJsonAsync("/api/users/me",
+            new { displayName = "Tarik", preferences = new[] { new string('x', 51) } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, longPassword.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longName.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longEmail.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooManyPreferences.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longPreference.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_with_unknown_email_or_oversized_password_is_rejected()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        await RegisterAsync(client);
+
+        var unknown = await client.PostAsJsonAsync("/api/auth/login", new { email = "nobody@example.com", password = "password123" });
+        var oversized = await client.PostAsJsonAsync("/api/auth/login", new { email = "tarik@example.com", password = new string('x', 129) });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, oversized.StatusCode);
+    }
+
+    [Fact]
+    public async Task Auth_endpoints_are_rate_limited_per_client_ip()
+    {
+        using var factory = new ApiFactory(authPermitLimit: 2);
+        using var client = factory.CreateClient();
+
+        var first = await client.PostAsJsonAsync("/api/auth/login", new { email = "tarik@example.com", password = "password123" });
+        var second = await client.PostAsJsonAsync("/api/auth/login", new { email = "tarik@example.com", password = "password123" });
+        var third = await client.PostAsJsonAsync("/api/auth/register", new { email = "new@example.com", password = "password123", displayName = "Tarik" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, second.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, third.StatusCode);
+    }
+
+    [Fact]
+    public void Startup_rejects_a_jwt_key_shorter_than_256_bits()
+    {
+        using var factory = new ShortKeyApiFactory();
+
+        var exception = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.Contains("JWT key", exception.Message);
+    }
+
     private static async Task<string> RegisterAsync(HttpClient client)
     {
         var response = await client.PostAsJsonAsync("/api/auth/register", new { email = "tarik@example.com", password = "password123", displayName = "Tarik" });
@@ -102,10 +168,20 @@ public sealed class AuthEndpointsTests
         return JsonDocument.Parse(body);
     }
 
-    private sealed class ApiFactory : TestApiFactory
+    private sealed class ShortKeyApiFactory : TestApiFactory
+    {
+        protected override string JwtKey => "too-short-key";
+    }
+
+    private sealed class ApiFactory(int authPermitLimit = 10) : TestApiFactory
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimiting:AuthPermitLimit"] = authPermitLimit.ToString(),
+                ["RateLimiting:AuthWindowSeconds"] = "60"
+            }));
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<IUserRepository>();

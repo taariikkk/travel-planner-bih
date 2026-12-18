@@ -8,6 +8,16 @@ namespace TravelPlanner.Application.Services;
 
 public sealed class AuthService(IUserRepository users, IPasswordHasher passwordHasher, IJwtTokenService tokens) : IAuthService
 {
+    internal const int MaxEmailLength = 254;
+    internal const int MaxPasswordLength = 128;
+    internal const int MaxDisplayNameLength = 100;
+    internal const int MaxPreferences = 20;
+    internal const int MaxPreferenceLength = 50;
+
+    // Hash verified when the email is unknown, so login takes the same time either way
+    // and response timing does not reveal which emails are registered.
+    private static string? unknownUserHash;
+
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         ValidateRegistration(request);
@@ -25,13 +35,21 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
 
     public async Task<AuthResponse?> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password)
+            || request.Email.Length > MaxEmailLength || request.Password.Length > MaxPasswordLength)
         {
             return null;
         }
 
         var user = await users.GetByEmailAsync(NormalizeEmail(request.Email), cancellationToken);
-        return user is not null && passwordHasher.Verify(request.Password, user.PasswordHash) ? CreateAuthResponse(user) : null;
+        if (user is null)
+        {
+            unknownUserHash ??= passwordHasher.Hash(Guid.NewGuid().ToString("N"));
+            passwordHasher.Verify(request.Password, unknownUserHash);
+            return null;
+        }
+
+        return passwordHasher.Verify(request.Password, user.PasswordHash) ? CreateAuthResponse(user) : null;
     }
 
     public async Task<UserResponse?> GetProfileAsync(Guid userId, CancellationToken cancellationToken) =>
@@ -39,7 +57,8 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
 
     public async Task<UserResponse?> UpdateProfileAsync(Guid userId, UpdateProfileRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.DisplayName)) throw new ValidationException("Display name is required.");
+        ValidateDisplayName(request.DisplayName);
+        ValidatePreferences(request.Preferences);
         var user = await users.GetByIdAsync(userId, cancellationToken);
         if (user is null) return null;
         user.DisplayName = request.DisplayName.Trim();
@@ -56,9 +75,28 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
 
     private static void ValidateRegistration(RegisterRequest request)
     {
-        if (!new EmailAddressAttribute().IsValid(request.Email)) throw new ValidationException("A valid email is required.");
-        if (string.IsNullOrWhiteSpace(request.DisplayName)) throw new ValidationException("Display name is required.");
+        if (request.Email is null || request.Email.Length > MaxEmailLength || !new EmailAddressAttribute().IsValid(request.Email))
+            throw new ValidationException("A valid email is required.");
+        ValidateDisplayName(request.DisplayName);
         if (request.Password is null || request.Password.Length < 8) throw new ValidationException("Password must contain at least 8 characters.");
+        if (request.Password.Length > MaxPasswordLength)
+            throw new ValidationException($"Password can contain at most {MaxPasswordLength} characters.");
+    }
+
+    private static void ValidateDisplayName(string? displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName)) throw new ValidationException("Display name is required.");
+        if (displayName.Trim().Length > MaxDisplayNameLength)
+            throw new ValidationException($"Display name can contain at most {MaxDisplayNameLength} characters.");
+    }
+
+    private static void ValidatePreferences(IReadOnlyCollection<string>? preferences)
+    {
+        if (preferences is null) return;
+        if (preferences.Count > MaxPreferences)
+            throw new ValidationException($"At most {MaxPreferences} preferences are allowed.");
+        if (preferences.Any(preference => string.IsNullOrWhiteSpace(preference) || preference.Length > MaxPreferenceLength))
+            throw new ValidationException($"Each preference must contain 1-{MaxPreferenceLength} characters.");
     }
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
