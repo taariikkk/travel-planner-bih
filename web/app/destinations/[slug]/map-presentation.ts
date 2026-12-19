@@ -14,10 +14,14 @@ export const MAP_ICON_PATHS = {
 export type MapIconKind = keyof typeof MAP_ICON_PATHS;
 export type MapFocusRequest = { placeId: string; sequence: number };
 
+// Tok night palette for WebGL layers, which cannot read CSS custom properties.
+export const MAP_COLORS = { night: "#10211d", raised: "#152924", limestone: "#ece6da", stone: "#a89f8c", jade: "#5dc1ac" } as const;
+
 export function markerSvg(kind: MapIconKind, selected = false): string {
-  const surface = selected ? "#1f4d3a" : "#f5f0e6";
-  const ink = selected ? "#f5f0e6" : "#1f4d3a";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="88" viewBox="0 0 40 44"><path d="M20 43 14 35H26Z" fill="#142b20" opacity=".25"/><circle cx="20" cy="22" r="17" fill="#142b20" opacity=".25"/><path d="M20 41 14 33H26Z" fill="${surface}" stroke="${ink}" stroke-width="1.3"/><circle cx="20" cy="19" r="17" fill="${surface}" stroke="#f5f0e6" stroke-width="3"/><circle cx="20" cy="19" r="15.5" fill="none" stroke="${ink}" stroke-width="1.3"/><path d="${MAP_ICON_PATHS[kind]}" transform="translate(10 9) scale(.83)" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const surface = selected ? MAP_COLORS.jade : MAP_COLORS.raised;
+  const ink = selected ? MAP_COLORS.night : MAP_COLORS.limestone;
+  const shadow = "#0b1815";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="88" viewBox="0 0 40 44"><path d="M20 43 14 35H26Z" fill="${shadow}" opacity=".5"/><circle cx="20" cy="21" r="17" fill="${shadow}" opacity=".5"/><path d="M20 41 14 33H26Z" fill="${surface}" stroke="${MAP_COLORS.night}" stroke-width="1.3"/><circle cx="20" cy="19" r="17" fill="${surface}" stroke="${MAP_COLORS.night}" stroke-width="2"/><circle cx="20" cy="19" r="14.5" fill="none" stroke="${ink}" stroke-opacity=".4" stroke-width="1"/><path d="${MAP_ICON_PATHS[kind]}" transform="translate(10 9) scale(.83)" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 export function validMapPlace(place: Place): boolean {
@@ -33,9 +37,20 @@ export function shouldCloseMapPopup(popupId: string | null, selectedId: string |
   return popupId !== null && (popupId !== selectedId || !selectedMapPlace(places, popupId));
 }
 
-export function mapFitPadding(width: number, height: number) {
-  // Leave room for the right-hand control rail without collapsing a small map.
-  return { top: Math.min(72, height / 5), bottom: Math.min(72, height / 5), left: Math.min(56, width / 6), right: Math.min(100, width / 4) };
+export function mapFitPadding(width: number, height: number, leftInset = 0) {
+  // Leave room for the right-hand control rail and, on desktop, the floating
+  // panel, but always keep a usable share of a small map for the places.
+  const inset = Number.isFinite(leftInset) && leftInset > 0 ? leftInset : 0;
+  const right = Math.min(100, width / 4);
+  const base = Math.min(56, width / 6);
+  const room = Math.max(0, width - right - base - Math.max(160, width * 0.4));
+  return { top: Math.min(72, height / 5), bottom: Math.min(72, height / 5), left: base + Math.min(inset, room), right };
+}
+
+// Camera padding for focusing one place: the floating panel covers the left side.
+export function mapFocusPadding(panelInset: number) {
+  const inset = Number.isFinite(panelInset) && panelInset > 0 ? panelInset : 0;
+  return { top: 32, right: 32, bottom: 32, left: inset + 32 };
 }
 
 export function mapAnimationDuration(reducedMotion: boolean) { return reducedMotion ? 0 : 450; }

@@ -53,6 +53,7 @@
 .link::after { content: ""; position: absolute; z-index: 4; inset: 0; border-radius: 28px; }
 .link:focus-visible { outline: none; }
 .card:has(.link:focus-visible) { outline: 2px solid var(--jade); outline-offset: 10px; border-radius: 28px; }
+.location { margin: -6px 0 0; color: var(--stone); font-size: 13px; line-height: 1.4; }
 .description {
   display: -webkit-box; max-width: 56ch; margin: 0; overflow: hidden;
   color: var(--mist); font-size: 14.5px; line-height: 1.65; -webkit-box-orient: vertical; -webkit-line-clamp: 3;

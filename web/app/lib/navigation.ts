@@ -50,9 +50,11 @@ export function isProtectedPath(pathname: string): boolean {
 
 /** Routes already moved to the night "Tok" design; add a route here when it is redesigned. */
 const nightRoutes = ["/", "/explore", "/recommendations", "/login", "/register"];
+/** A single destination page, e.g. /destinations/mostar. */
+const destinationRoute = /^\/destinations\/[^/]+$/;
 
 export function isNightRoute(pathname: string): boolean {
-  return nightRoutes.includes(pathname);
+  return nightRoutes.includes(pathname) || destinationRoute.test(pathname);
 }
 
 /** Whether a navigation link points at the current page; destination pages belong to explore. */

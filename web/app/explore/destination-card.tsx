@@ -8,7 +8,7 @@ import { useLanguage } from "../components/language-provider";
 import { Arrow } from "../components/tok/arrow";
 import { easeOutExpo } from "../components/tok/motion-presets";
 import type { DestinationSearchItem } from "../lib/api";
-import { formatDestinationType, formatRegion, text } from "../lib/i18n";
+import { formatDestinationType, formatLocation, text } from "../lib/i18n";
 import { CardPlaceholder } from "./card-placeholder";
 import { useExplore } from "./explore-context";
 import styles from "./destination-card.module.css";
@@ -84,10 +84,7 @@ export function DestinationCard({ item, index }: Props) {
       <div className={styles.body}>
         <p className={styles.meta}>
           <span className={styles.number}>{number}</span>
-          <span className={styles.metaText}>
-            {formatDestinationType(item.type, language)}
-            {item.region ? ` · ${formatRegion(item.region, language)}` : ""}
-          </span>
+          <span className={styles.metaText}>{formatDestinationType(item.type, language)}</span>
           <span className={styles.badge} data-source={item.source === "manual" ? "curated" : "imported"}>
             {item.source === "manual" ? labels.curated : labels.imported}
           </span>
@@ -97,6 +94,7 @@ export function DestinationCard({ item, index }: Props) {
             <span>{item.name}</span>
           </Link>
         </h3>
+        <p className={styles.location}>{formatLocation(item.region, language)}</p>
         <p className={styles.description} data-empty={item.description ? undefined : ""}>
           {item.description || extras.descriptionEmpty}
         </p>

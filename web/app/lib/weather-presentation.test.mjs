@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatWeatherDate, sarajevoDate, weatherCondition, weatherViewState } from "../destinations/[slug]/weather-presentation.ts";
+import { formatWeatherDate, sarajevoDate, temperatureRangeScale, weatherCondition, weatherViewState } from "../destinations/[slug]/weather-presentation.ts";
 
 test("WMO codes are grouped into stable presentation conditions", () => {
   assert.equal(weatherCondition(0), "clear");
@@ -31,4 +31,22 @@ test("weather view distinguishes full, climate-only, error, and missing-coordina
   assert.equal(weatherViewState({ ...base, forecast: null }), "climateOnly");
   assert.equal(weatherViewState(null), "unavailable");
   assert.equal(weatherViewState(null, false), "noCoordinates");
+});
+
+const day = (minTemperatureC, maxTemperatureC) => ({ minTemperatureC, maxTemperatureC });
+
+test("temperatureRangeScale places every day on one shared scale", () => {
+  assert.deepEqual(temperatureRangeScale([day(10, 20), day(15, 25)]), {
+    min: 10, max: 25, bars: [{ left: 0, width: 66.67 }, { left: 33.33, width: 66.67 }],
+  });
+});
+
+test("temperatureRangeScale fills the scale for a single flat day and returns nothing for no days", () => {
+  assert.deepEqual(temperatureRangeScale([day(5, 5)]).bars, [{ left: 0, width: 100 }]);
+  assert.deepEqual(temperatureRangeScale([]), { min: 0, max: 0, bars: [] });
+});
+
+test("temperatureRangeScale never draws a bar narrower than 2 percent", () => {
+  assert.deepEqual(temperatureRangeScale([day(0, 10), day(5, 5)]).bars[1], { left: 49, width: 2 });
+  assert.deepEqual(temperatureRangeScale([day(0, 10), day(10, 10)]).bars[1], { left: 98, width: 2 });
 });

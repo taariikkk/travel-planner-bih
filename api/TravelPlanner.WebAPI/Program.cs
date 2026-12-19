@@ -57,6 +57,15 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0,
             AutoReplenishment = true
         }));
+    options.AddPolicy("destination-nearby", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("RateLimiting:DestinationNearbyPermitLimit", 30),
+            Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:DestinationNearbyWindowSeconds", 60)),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
     options.AddPolicy("weather", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions

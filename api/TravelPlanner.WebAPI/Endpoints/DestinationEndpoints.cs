@@ -16,6 +16,8 @@ public static class DestinationEndpoints
         // Public curated destination content; personalized recommendations keep their existing authorization.
         destinations.MapGet("/{slug}", GetDetailsAsync).AllowAnonymous();
         destinations.MapGet("/{slug}/map-places", GetMapPlacesAsync).AllowAnonymous();
+        destinations.MapGet("/{slug}/nearby", GetNearbyAsync).AllowAnonymous()
+            .RequireRateLimiting("destination-nearby");
         destinations.MapPost("/{slug}/places/refresh", RefreshPlacesAsync).AllowAnonymous()
             .RequireRateLimiting("places-refresh");
         return app;
@@ -38,6 +40,37 @@ public static class DestinationEndpoints
         catch (Exception exception)
         {
             logger.LogError(exception, "Destination map places GET {RequestId} for {Slug} failed in {ElapsedMs} ms",
+                context.TraceIdentifier, slug, timer.ElapsedMilliseconds);
+            throw;
+        }
+    }
+
+    private const int MaxSlugLength = 180;
+    private const int DefaultNearbyLimit = 4;
+    private const int MaxNearbyLimit = 8;
+
+    private static async Task<IResult> GetNearbyAsync(string slug, int? limit, IDestinationNearbyRepository repository,
+        HttpContext context, ILoggerFactory loggerFactory, CancellationToken cancellationToken)
+    {
+        var timer = Stopwatch.StartNew();
+        var logger = loggerFactory.CreateLogger("TravelPlanner.DestinationEndpoints");
+        var take = limit ?? DefaultNearbyLimit;
+        if (take is < 1 or > MaxNearbyLimit)
+            return Results.BadRequest(new { message = $"limit must be between 1 and {MaxNearbyLimit}." });
+        // No stored slug is this long, so an oversized one cannot exist and never reaches the database.
+        if (slug.Length > MaxSlugLength) return Results.NotFound();
+        try
+        {
+            var nearby = await repository.GetNearbyAsync(slug, take, cancellationToken);
+            logger.LogInformation(
+                "Destination nearby GET {RequestId} for {Slug} returned {StatusCode} in {ElapsedMs} ms",
+                context.TraceIdentifier, slug, nearby is null ? StatusCodes.Status404NotFound : StatusCodes.Status200OK,
+                timer.ElapsedMilliseconds);
+            return nearby is null ? Results.NotFound() : Results.Ok(nearby);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Destination nearby GET {RequestId} for {Slug} failed in {ElapsedMs} ms",
                 context.TraceIdentifier, slug, timer.ElapsedMilliseconds);
             throw;
         }

@@ -35,8 +35,11 @@ export function normalizePlaceSearch(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("bs").trim();
 }
 
-export function sortPlaces(places: readonly Place[], language: "bs" | "en" = "bs"): Place[] {
+export type PlaceSort = "distance" | "name";
+
+export function sortPlaces(places: readonly Place[], language: "bs" | "en" = "bs", order: PlaceSort = "distance"): Place[] {
   return [...places].sort((left, right) => {
+    if (order === "name") return left.name.localeCompare(right.name, language) || left.id.localeCompare(right.id);
     const leftDistance = left.distanceKm ?? Number.POSITIVE_INFINITY;
     const rightDistance = right.distanceKm ?? Number.POSITIVE_INFINITY;
     return leftDistance - rightDistance || left.name.localeCompare(right.name, language);
