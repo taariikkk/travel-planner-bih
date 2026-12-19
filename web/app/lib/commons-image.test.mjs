@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { COMMONS_WIDTHS, commonsLoader, commonsThumbnail, commonsWidth } from "./commons-image.ts";
+
+const ORIGINAL = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Stari_most_%282%29.JPG";
+
+test("commonsThumbnail asks for the next standard width of a Commons original", () => {
+  assert.equal(commonsThumbnail(ORIGINAL, 900),
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Stari_most_%282%29.JPG/960px-Stari_most_%282%29.JPG");
+});
+
+test("commonsWidth rounds up to a standard Commons step and caps at 3840", () => {
+  assert.deepEqual([1, 960, 961, 1921, 5000].map(commonsWidth), [120, 960, 1280, 3840, 3840]);
+  assert.deepEqual([...COMMONS_WIDTHS], [120, 250, 330, 500, 960, 1280, 1920, 3840]);
+});
+
+test("commonsThumbnail refuses anything that is not a thumbable Commons original", () => {
+  assert.equal(commonsThumbnail("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/960px-X.jpg", 500), null);
+  assert.equal(commonsThumbnail("https://example.org/a/ab/X.jpg", 500), null);
+  assert.equal(commonsThumbnail("https://upload.wikimedia.org/wikipedia/commons/a/ab/Map.svg", 500), null);
+  assert.equal(commonsThumbnail("https://upload.wikimedia.org/wikipedia/commons/a/ab/Scan.tif", 500), null);
+  assert.equal(commonsThumbnail("http://upload.wikimedia.org/wikipedia/commons/a/ab/X.jpg", 500), null);
+  assert.equal(commonsThumbnail("not a url", 500), null);
+});
+
+test("commonsThumbnail accepts jpeg, png and webp originals in any case", () => {
+  assert.equal(commonsThumbnail("https://upload.wikimedia.org/wikipedia/commons/1/1f/Una.jpeg", 250),
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Una.jpeg/250px-Una.jpeg");
+  assert.equal(commonsThumbnail("https://upload.wikimedia.org/wikipedia/commons/1/1f/Una.PNG", 120),
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Una.PNG/120px-Una.PNG");
+  assert.equal(commonsThumbnail("https://upload.wikimedia.org/wikipedia/commons/1/1f/Una.webp", 330),
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Una.webp/330px-Una.webp");
+});
+
+test("commonsLoader keeps a non-Commons source as it is", () => {
+  assert.equal(commonsLoader({ src: "https://example.org/x.jpg", width: 640 }), "https://example.org/x.jpg");
+  assert.equal(commonsLoader({ src: ORIGINAL, width: 640 }),
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Stari_most_%282%29.JPG/960px-Stari_most_%282%29.JPG");
+});

@@ -14,6 +14,7 @@ export type Destination = {
   distanceFromSarajevoKm?: number | null; elevationMeters?: number | null; averageTemperatureC?: number | null;
   population?: number | null; imageUrl?: string | null; imageAttribution?: ImageAttribution | null;
   descriptionAttribution?: TextAttribution | null; descriptionLanguage?: "bs" | "en" | null;
+  type?: string; bestSeasons?: string[]; bestTimeToVisitLanguage?: "bs" | "en" | null;
 };
 
 export type WeatherForecastDay = {

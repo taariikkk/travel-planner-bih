@@ -34,3 +34,11 @@ test("sorts by distance with nulls last and balances the six-place preview", () 
   const preview = selectBalancedPlaces(places, 6);
   assert.deepEqual(preview.map(item => getPlaceGroup(item.category)), ["restaurants", "cafes", "attractions", "museums", "viewpoints", "nature"]);
 });
+
+test("A–Z order follows the Bosnian alphabet, and distance stays the default order", () => {
+  const named = (name, distanceKm) => place(name, "restaurant", distanceKm);
+  const places = [named("Žuta", 1), named("Ćevap", 2), named("Abc", 3), named("Cvijet", 4)];
+  assert.deepEqual(sortPlaces(places, "bs", "name").map((x) => x.name), ["Abc", "Cvijet", "Ćevap", "Žuta"]);
+  assert.deepEqual(sortPlaces(places, "bs").map((x) => x.name), ["Žuta", "Ćevap", "Abc", "Cvijet"]);
+  assert.deepEqual(sortPlaces(places, "bs", "distance").map((x) => x.name), ["Žuta", "Ćevap", "Abc", "Cvijet"]);
+});

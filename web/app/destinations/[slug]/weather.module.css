@@ -1,0 +1,108 @@
+/* Forecast: the pill in the arrival toolbar and the 7-day sheet it opens. */
+
+.visuallyHidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Pill ---------- */
+.pill {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px 0 6px;
+  border: 1px solid rgb(236 230 218 / 30%); border-radius: 999px; background: rgb(16 33 29 / 38%);
+  color: var(--limestone); font: inherit; font-size: 13px; cursor: pointer; backdrop-filter: blur(10px);
+  transition: border-color .4s var(--ease-out), background-color .4s var(--ease-out);
+}
+.pill:hover, .pill:focus-visible { border-color: var(--limestone); background: rgb(16 33 29 / 62%); }
+.pill:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+.pillIcon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgb(236 230 218 / 12%); color: var(--jade); }
+.pillTemperature { font-family: var(--font-editorial); font-size: 18px; font-variant-numeric: tabular-nums; }
+.pillText { color: rgb(236 230 218 / 82%); white-space: nowrap; }
+.pillQuiet { margin: 0; color: rgb(236 230 218 / 62%); font-size: 12.5px; }
+.pillFallback {
+  display: inline-block; width: 168px; height: 44px; border-radius: 999px;
+  background: linear-gradient(90deg, rgb(236 230 218 / 8%) 0%, rgb(236 230 218 / 16%) 50%, rgb(236 230 218 / 8%) 100%);
+  background-size: 200% 100%; animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ---------- Icons ---------- */
+.icon { display: block; overflow: visible; }
+.icon [data-motion] { transform-box: fill-box; transform-origin: center; }
+.icon[data-animated] [data-motion="spin"], .pill:hover .icon [data-motion="spin"] { animation: spin 18s linear infinite; }
+.icon[data-animated] [data-motion="drift"], .pill:hover .icon [data-motion="drift"] { animation: drift 5s ease-in-out infinite; }
+.icon[data-animated] [data-motion="fall"], .pill:hover .icon [data-motion="fall"] { animation: fall 1.6s ease-in infinite; }
+.icon[data-animated] [data-motion="flash"], .pill:hover .icon [data-motion="flash"] { animation: flash 3.2s ease-in-out infinite; }
+.icon[data-animated] [data-motion="rise"], .pill:hover .icon [data-motion="rise"] { animation: rise 3s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes drift { 50% { transform: translateX(1.5px); } }
+@keyframes fall { 0% { transform: translateY(-1.5px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(2.5px); opacity: 0; } }
+@keyframes flash { 0%, 70%, 100% { opacity: 1; } 76% { opacity: .25; } 82% { opacity: 1; } 88% { opacity: .4; } }
+@keyframes rise { 50% { transform: scaleY(.82); } }
+
+/* ---------- Dialog ---------- */
+.dialog {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0;
+  border: 0; background: transparent; color: var(--limestone); overflow: hidden;
+}
+.dialog::backdrop { background: rgb(11 24 21 / 62%); opacity: 0; transition: opacity .35s var(--ease-out); }
+.dialog[data-visible]::backdrop { opacity: 1; }
+.sheet {
+  position: absolute; top: 16px; right: 16px; bottom: 16px; display: grid; align-content: start; gap: 22px;
+  width: min(440px, calc(100vw - 32px)); padding: 26px 26px 30px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--hairline); border-radius: 28px; background: var(--night-raised);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 60%);
+}
+.sheet[data-sheet="bottom"] {
+  top: auto; right: 0; bottom: 0; left: 0; width: 100%; max-height: 86svh; padding: 22px 20px 28px;
+  border-bottom: 0; border-radius: 28px 28px 0 0;
+}
+
+.panelHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.panelTitle { margin: 0; font-family: var(--font-editorial); font-size: 30px; font-weight: 400; line-height: 1.05; letter-spacing: -.02em; }
+.panelPlace { margin: 6px 0 0; color: var(--stone); font-size: 14px; }
+.close {
+  display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 1px solid var(--hairline-strong);
+  border-radius: 50%; background: transparent; color: var(--limestone); cursor: pointer;
+}
+.close:hover, .close:focus-visible { border-color: var(--limestone); }
+.close:focus-visible, .dayRow:focus-visible, .source a:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+
+.today {
+  display: grid; grid-template-columns: 1fr auto; gap: 18px 12px; padding: 20px; border-radius: 22px;
+  background: radial-gradient(90% 120% at 100% 0%, rgb(93 193 172 / 12%), transparent 60%), var(--night-high);
+}
+.todayMain { display: grid; gap: 6px; }
+.todayDate { margin: 0; color: var(--stone); font-size: 13px; text-transform: capitalize; }
+.todayTemperature { display: flex; align-items: baseline; gap: 14px; margin: 0; }
+.todayMax { font-family: var(--font-editorial); font-size: 80px; font-weight: 400; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.todayMin { color: var(--stone); font-size: 20px; font-variant-numeric: tabular-nums; }
+.todayCondition { margin: 0; font-size: 15px; }
+.todayIcon { color: var(--jade); }
+.todayFacts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; }
+.todayFacts div { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.todayFacts dt { color: var(--stone); font-size: 12px; }
+.todayFacts dd { margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+
+.days { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.dayRow {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: 5.6em 24px 2.6em 1fr 2.6em; align-items: center; gap: 12px;
+  width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--limestone); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+}
+.dayRow:hover { background: rgb(236 230 218 / 5%); }
+.capsule { position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--jade-wash); box-shadow: inset 0 0 0 1px rgb(93 193 172 / 45%); }
+.dayName { color: var(--mist); text-transform: capitalize; white-space: nowrap; }
+.dayRow[aria-pressed="true"] .dayName { color: var(--limestone); }
+.dayIcon { display: grid; place-items: center; color: var(--stone); }
+.dayMin { color: var(--stone); text-align: right; font-variant-numeric: tabular-nums; }
+.dayMax { text-align: right; font-variant-numeric: tabular-nums; }
+.track { position: relative; height: 4px; border-radius: 4px; background: var(--hairline); }
+.bar { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: rgb(93 193 172 / 70%); }
+
+.climate { margin: 0; color: var(--mist); font-size: 14px; }
+.panelNote { margin: 0; color: var(--stone); font-size: 13px; }
+.source { margin: 0; color: var(--stone); font-size: 12px; }
+.source a { color: var(--limestone); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pillFallback { animation: none; }
+  .icon [data-motion] { animation: none !important; }
+  .dialog::backdrop { transition: none; }
+}

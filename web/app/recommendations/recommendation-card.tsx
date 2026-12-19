@@ -10,7 +10,7 @@ import { MagneticLink } from "../components/tok/magnetic-link";
 import { easeOutExpo } from "../components/tok/motion-presets";
 import { CardPlaceholder } from "../explore/card-placeholder";
 import type { Recommendation } from "../lib/api";
-import { formatRegion, formatTagLabel, text } from "../lib/i18n";
+import { formatLocation, formatTagLabel, text } from "../lib/i18n";
 import { formatRecommendationReason } from "../lib/recommendation-reason";
 import styles from "./recommendations.module.css";
 
@@ -102,7 +102,7 @@ export function RecommendationCard({ result, rank, featured, active, onActive }:
       <div className={styles.cardBody}>
         <p className={styles.cardMeta}>
           {featured && <span className={styles.cardTop}>{t.topPick}</span>}
-          <span className={styles.cardRegion}>{formatRegion(result.region, language)}</span>
+          <span className={styles.cardRegion}>{formatLocation(result.region, language)}</span>
           <span className={styles.cardScore}><strong>{result.score}</strong> {t.points}</span>
         </p>
         <h3 className={styles.cardTitle}>

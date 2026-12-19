@@ -1,0 +1,57 @@
+/* "About the place": lede and body on the left, the facts for planning a visit on the right. */
+
+.story {
+  display: grid; gap: 56px; padding: clamp(96px, 11vw, 152px) var(--page-gutter);
+  background: var(--night-deep); color: var(--limestone);
+}
+@media (min-width: 1024px) {
+  .story { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
+  .text { grid-column: 1 / span 7; }
+  .facts { grid-column: 9 / span 4; align-self: start; position: sticky; top: calc(var(--chrome-top) + 32px); }
+}
+
+.title { margin: 0 0 32px; font-family: var(--font-editorial); font-size: 44px; font-weight: 400; line-height: 1.02; letter-spacing: -.025em; }
+.prose { display: grid; gap: 28px; }
+.lede {
+  margin: 0; font-family: var(--font-editorial); font-size: clamp(24px, 2.4vw, 30px); font-style: italic; font-weight: 400;
+  line-height: 1.25; letter-spacing: -.01em; text-wrap: pretty;
+}
+.body { display: grid; gap: 18px; max-width: 64ch; }
+.body p { margin: 0; color: var(--mist); font-size: 17px; line-height: 1.75; text-wrap: pretty; }
+.body[data-folded] { -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.more {
+  justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--hairline-strong); border-radius: 999px; background: transparent; color: var(--limestone);
+  font: inherit; font-size: 14px; cursor: pointer; transition: border-color .4s var(--ease-out);
+}
+.more:hover { border-color: var(--limestone); }
+.more:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+.more svg { transition: transform .4s var(--ease-out); }
+.more svg[data-open] { transform: rotate(180deg); }
+.empty { margin: 0; color: var(--stone); font-family: var(--font-editorial); font-size: 22px; font-style: italic; }
+.note { margin: 20px 0 0; color: var(--stone); font-size: 12.5px; }
+.note a { color: var(--limestone); }
+
+.facts { display: grid; gap: 0; margin: 0; }
+.fact { display: grid; gap: 12px; padding: 22px 0; border-top: 1px solid var(--hairline); }
+.fact:last-child { border-bottom: 1px solid var(--hairline); }
+.fact dt { color: var(--stone); font-size: 13px; }
+.fact dd { margin: 0; }
+.when { display: flex; align-items: center; gap: 18px; }
+.whenText { display: grid; gap: 6px; }
+.seasonWords { font-family: var(--font-editorial); font-size: 22px; line-height: 1.15; }
+.bestTime { color: var(--mist); font-size: 14px; line-height: 1.5; }
+.stay { font-family: var(--font-editorial); font-size: 22px; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tags li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--hairline-strong); border-radius: 999px; font-size: 13px; }
+
+.dial { flex: none; overflow: visible; }
+.dialFace { fill: var(--night-raised); stroke: var(--hairline); }
+.dialTick { stroke: rgb(236 230 218 / 30%); stroke-width: 1; }
+.dialArc { fill: none; stroke: rgb(236 230 218 / 18%); stroke-width: 1.5; stroke-linecap: round; }
+.dialArc[data-active] { stroke: var(--jade); stroke-width: 2.5; }
+.dialNow { fill: var(--limestone); stroke: var(--night-deep); stroke-width: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .more svg { transition: none; }
+}

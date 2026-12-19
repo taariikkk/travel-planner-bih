@@ -36,3 +36,33 @@ export function formatWeatherDate(value: string, language: Language): string {
   return new Intl.DateTimeFormat(language, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
     .format(new Date(`${value}T12:00:00Z`));
 }
+
+/** A day's temperature range as a share (percent) of the scale shared by every day in the panel. */
+export type RangeBar = { left: number; width: number };
+
+/** Below this width a range bar would read as missing. */
+const MIN_BAR_PERCENT = 2;
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+export function temperatureRangeScale(
+  days: readonly { minTemperatureC: number; maxTemperatureC: number }[],
+): { min: number; max: number; bars: RangeBar[] } {
+  if (days.length === 0) return { min: 0, max: 0, bars: [] };
+  let min = Infinity;
+  let max = -Infinity;
+  for (const day of days) {
+    min = Math.min(min, day.minTemperatureC);
+    max = Math.max(max, day.maxTemperatureC);
+  }
+  const span = max - min;
+  const bars = days.map((day): RangeBar => {
+    if (span <= 0) return { left: 0, width: 100 };
+    const left = ((day.minTemperatureC - min) / span) * 100;
+    const width = ((day.maxTemperatureC - day.minTemperatureC) / span) * 100;
+    if (width >= MIN_BAR_PERCENT) return { left: round2(left), width: round2(width) };
+    // A narrow day keeps its centre and grows to the minimum width, staying inside the scale.
+    const centred = left + width / 2 - MIN_BAR_PERCENT / 2;
+    return { left: round2(Math.min(100 - MIN_BAR_PERCENT, Math.max(0, centred))), width: MIN_BAR_PERCENT };
+  });
+  return { min, max, bars };
+}

@@ -123,6 +123,7 @@ public static class DependencyInjection
         services.AddScoped<IDestinationRepository, DestinationRepository>();
         services.AddScoped<IDestinationDetailsRepository, DestinationDetailsRepository>();
         services.AddScoped<IDestinationMapRepository, DestinationMapRepository>();
+        services.AddScoped<IDestinationNearbyRepository, DestinationNearbyRepository>();
         services.AddScoped<IDestinationSearchRepository, DestinationSearchRepository>();
         services.AddScoped<ISavedPlaceRepository, SavedPlaceRepository>();
         services.AddScoped<IDestinationDataProvider, WikidataProvider>();

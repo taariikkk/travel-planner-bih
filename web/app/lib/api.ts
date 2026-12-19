@@ -60,6 +60,20 @@ export type DestinationSearchItem = {
   longitude: number | null;
 };
 
+/** One result of GET /api/destinations/{slug}/nearby, closest first. Photo and credit are null together. */
+export type NearbyDestination = {
+  id: string;
+  slug: string;
+  name: string;
+  type: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+  distanceKm: number;
+  imageUrl: string | null;
+  imageAttribution: { author: string; license: string; url: string } | null;
+};
+
 export type DestinationSearchResponse = {
   items: DestinationSearchItem[];
   filters: { types: string[]; regions: string[] };

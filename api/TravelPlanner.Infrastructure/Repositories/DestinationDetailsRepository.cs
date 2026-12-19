@@ -52,7 +52,10 @@ public sealed class DestinationDetailsRepository(ApplicationDbContext context) :
             translation?.BestTimeToVisit ?? destination.BestTimeToVisit,
             destination.SuggestedStayMinDays, destination.SuggestedStayMaxDays, destination.Tags,
             destination.Latitude, destination.Longitude, placeResponses, distance, destination.ElevationM,
-            null, destination.Population, destination.ImageUrl, imageAttribution, attribution, descriptionLanguage);
+            null, destination.Population, destination.ImageUrl, imageAttribution, attribution, descriptionLanguage,
+            destination.Type, destination.BestSeasons,
+            // An untranslated BestTimeToVisit is always Bosnian (curated seed and DestinationImportOptions defaults).
+            translation?.LanguageCode ?? "bs");
     }
 
     private static TextAttributionResponse? CreateTextAttribution(string? license, string? url) =>

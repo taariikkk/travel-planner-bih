@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMapFocusTracker, mapAnimationDuration, mapFitPadding, markerSvg, observeMapSize, selectedMapPlace, shouldCloseMapPopup, validMapPlace } from "../destinations/[slug]/map-presentation.ts";
+import { createMapFocusTracker, MAP_COLORS, mapAnimationDuration, mapFitPadding, mapFocusPadding, markerSvg, observeMapSize, selectedMapPlace, shouldCloseMapPopup, validMapPlace } from "../destinations/[slug]/map-presentation.ts";
 import { getPlaceMarkerKind } from "../destinations/[slug]/place-explorer-data.ts";
 import { createClusteredPlaceSource, createPlaceFeatureCollection, getMapBoundsCoordinates } from "../destinations/[slug]/destination-map-data.ts";
 
@@ -102,4 +102,29 @@ test("map resizes on mobile list-to-map transitions, size changes, and cleans up
   assert.equal(calls, 3);
   stop();
   assert.equal(disconnected, true);
+});
+
+test("markers use the night palette, with jade for the selected place", () => {
+  assert.deepEqual(MAP_COLORS, { night: "#10211d", raised: "#152924", limestone: "#ece6da", stone: "#a89f8c", jade: "#5dc1ac" });
+  const plain = markerSvg("cafes");
+  const selected = markerSvg("cafes", true);
+  assert.match(plain, /#152924/);
+  assert.match(plain, /#ece6da/);
+  assert.match(selected, /#5dc1ac/);
+  assert.match(selected, /#10211d/);
+  // The old cream and forest-green marker colours are gone.
+  for (const svg of [plain, selected]) assert.doesNotMatch(svg, /#f5f0e6|#1f4d3a|#142b20/);
+});
+
+test("camera padding keeps places clear of the floating panel without overflowing small maps", () => {
+  assert.deepEqual(mapFocusPadding(440), { top: 32, right: 32, bottom: 32, left: 472 });
+  assert.deepEqual(mapFocusPadding(0), { top: 32, right: 32, bottom: 32, left: 32 });
+  assert.deepEqual(mapFocusPadding(Number.NaN), { top: 32, right: 32, bottom: 32, left: 32 });
+  assert.deepEqual(mapFitPadding(1280, 800), mapFitPadding(1280, 800, 0));
+  for (const [width, height, inset] of [[1280, 800, 456], [960, 640, 376], [600, 400, 456], [320, 560, 0]]) {
+    const padding = mapFitPadding(width, height, inset);
+    assert.ok(padding.left + padding.right < width, `${width}/${inset}`);
+    assert.ok(padding.top + padding.bottom < height);
+    if (width - inset >= 400) assert.ok(padding.left >= inset, `${width}/${inset}`);
+  }
 });

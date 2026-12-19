@@ -1,0 +1,94 @@
+/* Places compass: real bearings and distances around the destination's centre. */
+
+.section {
+  display: grid; gap: 40px; padding: clamp(96px, 11vw, 152px) var(--page-gutter);
+  grid-template-areas: "head" "compass" "side"; background: var(--night); color: var(--limestone);
+}
+.section:not([data-centered]) { grid-template-areas: "head" "side"; }
+@media (min-width: 1024px) {
+  .section { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; grid-template-areas: none; }
+  .compass { grid-column: 1 / span 6; grid-row: 1 / span 2; }
+  .head, .side { grid-column: 8 / span 5; }
+  .section:not([data-centered]) .head, .section:not([data-centered]) .side { grid-column: 1 / span 7; }
+}
+.head { grid-area: head; display: grid; gap: 16px; align-self: end; }
+.title { margin: 0; font-family: var(--font-editorial); font-size: 44px; font-weight: 400; line-height: 1.02; letter-spacing: -.025em; }
+.intro { max-width: 46ch; margin: 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
+
+/* ---------- Compass ---------- */
+.compass { grid-area: compass; position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; justify-self: center; }
+@media (min-width: 1024px) { .compass { max-width: 560px; justify-self: start; } }
+.svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ring { fill: none; stroke: rgb(236 230 218 / 14%); stroke-width: 1; vector-effect: non-scaling-stroke; transform-box: view-box; transform-origin: center; }
+.ring[data-inner] { stroke-dasharray: 2 4; }
+.tick { stroke: rgb(236 230 218 / 22%); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ringLabel { fill: var(--stone); font-size: 6.5px; font-family: var(--font-body); }
+.cardinal { fill: var(--mist); font-family: var(--font-editorial); font-size: 10px; font-style: italic; text-anchor: middle; dominant-baseline: central; }
+.compass[data-loading] .ring, .compass[data-loading] .tick { stroke: rgb(236 230 218 / 7%); }
+
+.dot { cursor: pointer; }
+.dotHit { fill: transparent; }
+.dotMark { fill: rgb(236 230 218 / 38%); transition: fill .3s var(--ease-out), opacity .3s var(--ease-out); }
+.dot:hover .dotMark { fill: var(--limestone); }
+.dot[data-active] .dotMark { fill: var(--jade); }
+.dot[data-dim] .dotMark { opacity: .37; }
+.lensRing { fill: none; stroke: var(--jade); stroke-width: 1.5; }
+/* The lens photo's credit sits in the empty lower-left corner of the compass square. */
+.credit {
+  position: absolute; left: 0; bottom: 0; max-width: 38%; color: rgb(236 230 218 / 46%); font-size: 11px; line-height: 1.4;
+  text-decoration: none; transition: color .3s var(--ease-out);
+}
+.credit:hover, .credit:focus-visible { color: var(--limestone); }
+.centreDot { fill: var(--jade); }
+
+/* Reveal once in view: rings grow from the centre, then the dots appear nearest first. */
+.compass:not([data-revealed]) .ring, .compass:not([data-revealed]) .dot { opacity: 0; }
+.compass[data-revealed] .ring { animation: ringIn .9s var(--ease-out) var(--delay) both; }
+.compass[data-revealed] .dot { animation: dotIn .5s var(--ease-out) var(--delay) both; }
+@keyframes ringIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes dotIn { from { opacity: 0; } to { opacity: 1; } }
+
+.tooltip {
+  position: absolute; z-index: 2; display: grid; gap: 2px; min-width: 140px; max-width: 220px; padding: 10px 14px;
+  transform: translate(-50%, calc(-100% - 12px)); pointer-events: none;
+  border: 1px solid var(--hairline-strong); border-radius: 16px; background: rgb(11 24 21 / 92%); font-size: 12.5px;
+}
+.tooltip strong { font-weight: 500; }
+.tooltip span { color: var(--stone); }
+
+/* ---------- Side column ---------- */
+.side { grid-area: side; display: grid; align-content: start; gap: 28px; }
+.state { display: grid; gap: 14px; justify-items: start; margin: 0; color: var(--mist); font-size: 15px; }
+.state p { margin: 0; }
+.retry, .legendItem {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+  border: 1px solid var(--hairline-strong); border-radius: 999px; background: transparent; color: var(--limestone);
+  font: inherit; font-size: 13px; cursor: pointer; transition: border-color .3s var(--ease-out), background-color .3s var(--ease-out);
+}
+.retry:hover, .legendItem:hover { border-color: var(--limestone); }
+.retry:focus-visible, .legendItem:focus-visible, .featuredRow:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.legendItem[aria-pressed="true"] { border-color: rgb(93 193 172 / 55%); background: var(--jade-wash); }
+.legendSwatch { width: 7px; height: 7px; border-radius: 50%; background: rgb(236 230 218 / 45%); }
+.legendItem[aria-pressed="true"] .legendSwatch, .legendItem:hover .legendSwatch, .legendItem:focus-visible .legendSwatch { background: var(--jade); }
+.count { color: var(--stone); font-variant-numeric: tabular-nums; }
+
+.featuredTitle { margin: 0; color: var(--stone); font-size: 13px; font-weight: 400; }
+.featured { display: grid; margin: -16px 0 0; padding: 0; list-style: none; }
+.featuredRow {
+  display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0;
+  border: 0; border-bottom: 1px solid var(--hairline); background: transparent; color: var(--limestone); font: inherit; text-align: left; cursor: pointer;
+}
+.featuredRow:hover .featuredIcon { border-color: var(--jade); color: var(--jade); }
+.featuredIcon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--hairline-strong); border-radius: 50%; color: var(--mist); transition: border-color .3s, color .3s; }
+.featuredText { display: grid; gap: 2px; min-width: 0; }
+.featuredText strong { overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.featuredText span { color: var(--stone); font-size: 12.5px; }
+.featuredDistance { color: var(--jade); font-size: 13px; font-variant-numeric: tabular-nums; }
+.open { justify-self: start; }
+.attribution { margin: 0; color: var(--stone); font-size: 11.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .compass .ring, .compass .dot { opacity: 1 !important; animation: none !important; }
+  .dotMark, .featuredIcon, .legendItem, .retry, .credit { transition: none; }
+}

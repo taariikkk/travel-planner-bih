@@ -59,6 +59,73 @@ public sealed class DestinationEndpointsTests
     }
 
     [Fact]
+    public async Task Details_returns_type_best_seasons_and_best_time_language()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var body = await client.GetFromJsonAsync<DestinationDetailsResponse>("/api/destinations/mostar?language=en");
+        Assert.NotNull(body);
+        Assert.Equal("grad", body.Type);
+        Assert.Equal(["spring", "summer"], body.BestSeasons);
+        Assert.Equal("en", body.BestTimeToVisitLanguage);
+    }
+
+    [Fact]
+    public async Task Nearby_is_public_and_keeps_repository_order()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/api/destinations/mostar/nearby");
+        var body = await response.Content.ReadFromJsonAsync<DestinationNearbyResponse[]>();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(body);
+        Assert.Equal(["pocitelj", "blagaj"], body.Select(item => item.Slug));
+        Assert.Equal(4, factory.Nearby.LastLimit);
+    }
+
+    [Fact]
+    public async Task Nearby_passes_requested_limit()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/destinations/mostar/nearby?limit=8")).StatusCode);
+        Assert.Equal(8, factory.Nearby.LastLimit);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("9")]
+    [InlineData("-1")]
+    [InlineData("abc")]
+    public async Task Nearby_rejects_invalid_limits(string limit)
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/destinations/mostar/nearby?limit={limit}")).StatusCode);
+        Assert.Equal(0, factory.Nearby.Calls);
+    }
+
+    [Fact]
+    public async Task Nearby_returns_404_for_unknown_or_oversized_slug()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/destinations/missing/nearby")).StatusCode);
+        Assert.Equal(1, factory.Nearby.Calls);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/destinations/{new string('a', 181)}/nearby")).StatusCode);
+        Assert.Equal(1, factory.Nearby.Calls);
+    }
+
+    [Fact]
+    public async Task Nearby_is_rate_limited()
+    {
+        using var factory = new ApiFactory(nearbyPermitLimit: 1);
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/destinations/mostar/nearby")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.GetAsync("/api/destinations/mostar/nearby")).StatusCode);
+    }
+
+    [Fact]
     public async Task Map_places_is_public_and_returns_the_complete_collection()
     {
         using var factory = new ApiFactory();
@@ -410,8 +477,10 @@ public sealed class DestinationEndpointsTests
     }
 
     private sealed class ApiFactory(int searchPermitLimit = 20,
-        bool useRealImporter = false, int? refreshTimeoutSeconds = null, int weatherPermitLimit = 10) : TestApiFactory
+        bool useRealImporter = false, int? refreshTimeoutSeconds = null, int weatherPermitLimit = 10,
+        int nearbyPermitLimit = 30) : TestApiFactory
     {
+        public NearbyDestinations Nearby { get; } = new();
         public PlacesImporter Places { get; } = new();
         public ImportRepository ImportRepository { get; } = new();
         public GatedProvider Provider { get; } = new();
@@ -423,7 +492,9 @@ public sealed class DestinationEndpointsTests
                 ["RateLimiting:DestinationSearchPermitLimit"] = searchPermitLimit.ToString(),
                 ["RateLimiting:DestinationSearchWindowSeconds"] = "60",
                 ["RateLimiting:WeatherPermitLimit"] = weatherPermitLimit.ToString(),
-                ["RateLimiting:WeatherWindowSeconds"] = "60"
+                ["RateLimiting:WeatherWindowSeconds"] = "60",
+                ["RateLimiting:DestinationNearbyPermitLimit"] = nearbyPermitLimit.ToString(),
+                ["RateLimiting:DestinationNearbyWindowSeconds"] = "60"
             }));
             builder.ConfigureTestServices(services =>
             {
@@ -451,6 +522,8 @@ public sealed class DestinationEndpointsTests
                 services.AddSingleton<IDestinationDetailsRepository>(new Details());
                 services.RemoveAll<IDestinationMapRepository>();
                 services.AddSingleton<IDestinationMapRepository>(new MapPlaces());
+                services.RemoveAll<IDestinationNearbyRepository>();
+                services.AddSingleton<IDestinationNearbyRepository>(Nearby);
                 services.RemoveAll<IDestinationSearchService>();
                 services.AddSingleton<IDestinationSearchService>(new Search());
                 services.RemoveAll<IWeatherService>();
@@ -573,7 +646,28 @@ public sealed class DestinationEndpointsTests
                     slug == "mostar" ? [new(Guid.NewGuid(), "Test restoran", "restaurant", 43.338, 17.816)] : [],
                     ElevationMeters: 518, ImageUrl: "https://images.test/test.jpg",
                     ImageAttribution: new("Test author", "CC BY-SA 4.0", "https://commons.test/Test"),
-                    DescriptionAttribution: new("CC BY-SA", "https://wikipedia.test/Test"))
+                    DescriptionAttribution: new("CC BY-SA", "https://wikipedia.test/Test"),
+                    Type: slug == "mostar" ? "grad" : "other",
+                    BestSeasons: slug == "mostar" ? ["spring", "summer"] : null,
+                    BestTimeToVisitLanguage: slug == "mostar" ? "en" : null)
+                : null;
+            return Task.FromResult(result);
+        }
+    }
+
+    private sealed class NearbyDestinations : IDestinationNearbyRepository
+    {
+        private int calls;
+        public int Calls => calls;
+        public int? LastLimit { get; private set; }
+        public Task<IReadOnlyList<DestinationNearbyResponse>?> GetNearbyAsync(string slug, int limit, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref calls);
+            LastLimit = limit;
+            IReadOnlyList<DestinationNearbyResponse>? result = slug == "mostar"
+                ? [new(Guid.NewGuid(), "pocitelj", "Počitelj", "grad", "Federacija BiH", 43.1342, 17.7322, 24.8, null, null),
+                   new(Guid.NewGuid(), "blagaj", "Blagaj", "selo", "Federacija BiH", 43.2569, 17.8883, 30.1,
+                       "https://images.test/blagaj.jpg", new("Author", "CC BY-SA 4.0", "https://commons.test/Blagaj"))]
                 : null;
             return Task.FromResult(result);
         }

@@ -1,0 +1,159 @@
+/* Arrival: the photo closes into a lens on the BiH plate. Positions on the plate are shares of the
+   outline (BIH_SIZE); the plate itself is placed in pixels by plateLayout() through --plate-* variables. */
+
+.arrival { position: relative; background: var(--night); color: var(--limestone); }
+.arrival[data-mode="lens"] { height: 220svh; }
+
+.stage {
+  position: relative; height: 100svh; min-height: 560px; overflow: hidden;
+  background: radial-gradient(58% 52% at 66% 50%, rgb(93 193 172 / 7%), transparent 72%), var(--night);
+}
+.arrival[data-mode="lens"] .stage { position: sticky; top: 0; }
+.arrival[data-mode="photo"] .stage { height: 88svh; }
+
+/* ---------- Plate ---------- */
+.plateLayer { position: absolute; z-index: 1; inset: 0; }
+.plate { --lens: 44px; position: relative; aspect-ratio: 1000 / 969; }
+.plate[data-compact] { --lens: 32px; }
+.platePlaced {
+  /* Fallbacks match plateLayout() closely enough for the first paint, before the stage is measured. */
+  --fallback-width: min(57vw, 80.5svh);
+  position: absolute;
+  left: var(--plate-left, calc(66.5vw - var(--fallback-width) / 2));
+  top: var(--plate-top, calc(51svh - var(--fallback-width) / 2.064));
+  width: var(--plate-width, var(--fallback-width));
+}
+.plateMap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.land { fill: var(--night-raised); fill-opacity: .6; stroke: var(--hairline-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.river { fill: none; stroke: var(--jade); stroke-opacity: .35; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.route {
+  fill: none; stroke: var(--jade); stroke-opacity: .7; stroke-width: 1.5; stroke-dasharray: 4 6;
+  stroke-linecap: round; vector-effect: non-scaling-stroke;
+}
+.sarajevoDot { fill: var(--limestone); }
+
+.water {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  color: rgb(93 193 172 / 62%); font-family: var(--font-editorial); font-style: italic; font-size: 13px;
+}
+.sea { color: rgb(168 159 140 / 72%); }
+.sarajevoLabel { position: absolute; transform: translate(10px, -50%); color: var(--stone); font-size: 12px; white-space: nowrap; }
+.distance {
+  position: absolute; margin: 0; padding: 6px 12px; transform: translate(-50%, calc(-100% - 10px));
+  border: 1px solid var(--hairline); border-radius: 999px; background: rgb(11 24 21 / 78%);
+  color: var(--limestone); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+.pin { position: absolute; width: 0; height: 0; }
+.pinDot {
+  position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%;
+  background: var(--jade); box-shadow: 0 0 0 4px var(--jade-wash);
+}
+.pin[data-pulse] .pinDot::after {
+  content: ""; position: absolute; inset: 0; border: 1px solid var(--jade); border-radius: 50%;
+  animation: pulse 2.6s var(--ease-out) infinite;
+}
+@keyframes pulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(4.2); opacity: 0; } }
+.lensRing {
+  --ring: calc(var(--lens) + 6px);
+  position: absolute; left: calc(-1 * var(--ring)); top: calc(-1 * var(--ring)); width: calc(2 * var(--ring)); height: calc(2 * var(--ring));
+  border: 1.5px solid var(--jade); border-radius: 50%; box-shadow: 0 0 26px rgb(93 193 172 / 32%);
+}
+.arrival:not([data-mode="lens"]) .lensRing { --ring: 15px; }
+/* Only the reduced-motion plate shows a still copy of the photo in its lens. */
+.lensPhoto {
+  display: none; position: absolute; left: calc(-1 * var(--lens)); top: calc(-1 * var(--lens));
+  width: calc(2 * var(--lens)); height: calc(2 * var(--lens)); overflow: hidden; border-radius: 50%;
+}
+
+.callouts {
+  position: absolute; display: grid; gap: 8px; justify-items: start; margin: 0; padding: 0; list-style: none;
+  transform: translate(calc(var(--lens) + 22px), -50%);
+}
+.callouts[data-side="left"] { justify-items: end; transform: translate(calc(-100% - var(--lens) - 22px), -50%); }
+.callouts li {
+  padding: 7px 14px; border: 1px solid var(--hairline-strong); border-radius: 999px; background: rgb(11 24 21 / 72%);
+  font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.plate[data-compact] .callouts {
+  left: 0; right: 0; top: calc(100% + 14px); display: flex; flex-wrap: wrap; justify-content: center; transform: none;
+}
+
+.caption { position: absolute; left: 0; bottom: 4%; display: grid; gap: 4px; margin: 0; pointer-events: none; }
+.caption em { font-family: var(--font-editorial); font-size: 28px; font-weight: 400; line-height: 1; }
+.caption span { color: var(--stone); font-size: 12.5px; }
+.plate[data-compact] .caption em { font-size: 21px; }
+.arrival:not([data-mode="lens"]) .caption { display: none; }
+
+/* ---------- Photo ---------- */
+.photoLayer { position: absolute; z-index: 2; inset: 0; overflow: hidden; background: var(--night-deep); transform-origin: 50% 50%; }
+.arrival[data-mode="lens"] .photoLayer { will-change: transform, clip-path; }
+.photoImage { object-fit: cover; }
+.photoShade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(11 24 21 / 50%) 0%, transparent 26%, transparent 46%, rgb(11 24 21 / 84%) 100%);
+}
+
+/* ---------- Copy and toolbar ---------- */
+.copy {
+  position: absolute; z-index: 3; left: var(--page-gutter); bottom: clamp(96px, 13svh, 132px);
+  display: grid; justify-items: start; gap: 14px; max-width: min(920px, 58vw);
+}
+.arrival:is([data-mode="map"], [data-mode="plain"]) .copy { max-width: 34vw; }
+.back { padding: 0 18px 0 6px; }
+.flip { display: grid; transform: scaleX(-1); }
+.location { margin: 0; color: rgb(236 230 218 / 80%); font-size: 15px; }
+.title {
+  margin: 0; font-family: var(--font-editorial); font-size: clamp(56px, 11vw, 168px); font-weight: 400;
+  line-height: .9; letter-spacing: -.035em; overflow-wrap: anywhere;
+}
+.arrival:is([data-mode="map"], [data-mode="plain"]) .title { font-size: clamp(48px, 7vw, 112px); }
+.type {
+  display: inline-flex; align-items: center; min-height: 30px; margin: 0; padding: 0 14px;
+  border: 1px solid var(--hairline-strong); border-radius: 999px; font-size: 12.5px;
+}
+
+.toolbar {
+  position: absolute; z-index: 4; right: var(--page-gutter); bottom: 28px; left: 50%;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px;
+}
+.credit { flex-basis: 100%; color: rgb(236 230 218 / 58%); font-size: 11px; text-align: right; text-decoration: none; }
+.credit:hover { color: var(--limestone); }
+
+@media (max-width: 719px) {
+  .platePlaced {
+    --fallback-width: min(88vw, 45.4svh);
+    left: var(--plate-left, calc(50vw - var(--fallback-width) / 2));
+    top: var(--plate-top, calc(38svh - var(--fallback-width) / 2.064));
+  }
+  .copy, .arrival:is([data-mode="map"], [data-mode="plain"]) .copy { right: var(--page-gutter); bottom: 116px; max-width: none; gap: 12px; }
+  .arrival:is([data-mode="map"], [data-mode="plain"]) .title { font-size: clamp(44px, 13vw, 64px); }
+  .toolbar { left: var(--page-gutter); justify-content: flex-start; bottom: 22px; }
+  .credit { text-align: left; }
+}
+
+/* Reduced motion: no sticky stage, no iris. A still photo, then a still plate with the photo in its lens. */
+@media (prefers-reduced-motion: reduce) {
+  .arrival[data-mode="lens"] { height: auto; }
+  .arrival[data-mode="lens"] .stage {
+    position: relative; display: grid; grid-template-areas: "photo" "plate"; height: auto; min-height: 0; overflow: visible;
+  }
+  .arrival[data-mode="lens"] .photoLayer {
+    position: relative; inset: auto; grid-area: photo; height: 72svh; min-height: 420px;
+    transform: none !important; clip-path: none !important;
+  }
+  .arrival[data-mode="lens"] .copy {
+    position: relative; grid-area: photo; align-self: end; left: auto; bottom: auto; margin: 0 var(--page-gutter) 104px;
+    opacity: 1 !important; transform: none !important; pointer-events: auto !important;
+  }
+  .arrival[data-mode="lens"] .toolbar {
+    position: relative; grid-area: photo; align-self: end; left: auto; right: auto; bottom: auto; margin: 0 var(--page-gutter) 28px;
+  }
+  .arrival[data-mode="lens"] .plateLayer {
+    position: relative; inset: auto; grid-area: plate; display: grid; justify-items: center;
+    padding: 72px var(--page-gutter) 120px; opacity: 1 !important;
+  }
+  .arrival[data-mode="lens"] .platePlaced { position: relative; left: auto; top: auto; width: min(100%, 720px); }
+  .arrival[data-mode="lens"] .lensPhoto { display: block; }
+  .pin[data-pulse] .pinDot::after { animation: none; opacity: 0; }
+}

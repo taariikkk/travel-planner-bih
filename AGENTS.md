@@ -129,6 +129,9 @@ destinacijama se **ne piše u kod**. Ide u bazu na jedan od dva načina:
   i za uvezene i za kurirane destinacije; kanton ili kraj ("Hercegovina") se ne
   upisuje u `Region`. Baza i URL čuvaju bosanski naziv, a frontend ga prevodi
   kroz `formatRegion()` u `web/app/lib/i18n.ts`.
+- **Lokacija u UI-ju se piše "Bosna i Hercegovina, {entitet}"** kroz
+  `formatLocation()` (država se ne ponavlja i ne ispada). Filteri regije
+  (`region-picker.tsx`, chip u `explore-results.tsx`) ostaju samo entitet.
 
 ## Eksterni provajderi (besplatni za MVP osim AI-ja — ne dodavati plaćene bez pitanja)
 
@@ -208,6 +211,9 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Hero "Istraži": Lukomir (Mujo Hasanovic, Unsplash), obrađen `grade-photo.mjs` (opcije su u skripti); kredit ostaje vidljiv.
 - Hero "Preporuke": Vrelo Bune, Blagaj (Mujo Hasanovic, Unsplash). 8 lukova interesovanja su fotografije sa Unsplasha i Wikimedia Commonsa (izvor, autor i licenca u `app/recommendations/interest-photos.ts`). Sve su obrađene `grade-photo.mjs` (opcije su u skripti), a kredit stoji ispod svake.
 - Prijava i registracija (`app/components/auth-form.tsx`): Stari most (Yu Siang Teo, Unsplash) u luku pored forme, obrađen `grade-photo.mjs`; polja su pill kao pretraga na "Istraži", a kredit ostaje vidljiv ispod luka.
+- Stranica destinacije (`app/destinations/[slug]/`): fotografija nije u luku, nego se na skrol zatvara u leću na stvarnoj lokaciji na obrisu BiH (geometrija u `arrival-geometry.ts`). Mjesta su kompas oko centra, a klik otvara explorer preko cijele stranice. Mapbox se učitava tek u exploreru, najviše jednom po posjeti.
+- Mapa destinacije je noćni Mapbox Standard u Tok paleti, a satelit je na zahtjev. Oporavak od 429 i grešaka tokena je u `map-recovery.ts`: satelit tiho pada na noćnu mapu, a prekidač odbrojava. Nema bannera.
+- Commons slike se traže samo u standardnim širinama (120, 250, 330, 500, 960, 1280, 1920, 3840) kroz `web/app/lib/commons-image.ts`. Nestandardne širine Wikimedia ograničava (429).
 
 Ostali ekrani će se prebacivati na novi stil postepeno; dok se to ne desi, ne
 miješati stari krem/zeleni stil sa novim unutar istog ekrana.

@@ -1,0 +1,79 @@
+/* "Next stop": the closest destinations as stops on a dashed route.
+   Each stop draws the segment to the next stop in its row, so the route holds in
+   four columns and in the 2×2 grid alike. */
+
+.section {
+  display: grid; gap: 48px; padding: clamp(96px, 11vw, 152px) var(--page-gutter);
+  background: var(--night-deep); color: var(--limestone);
+}
+.head { display: grid; gap: 16px; max-width: 640px; }
+.title { margin: 0; font-family: var(--font-editorial); font-size: 44px; font-weight: 400; line-height: 1.02; letter-spacing: -.025em; }
+.intro { max-width: 46ch; margin: 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
+
+.stops {
+  --lens: 112px; --col-gap: 20px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px var(--col-gap);
+  margin: 0; padding: 0; list-style: none;
+}
+@media (min-width: 600px) { .stops { --lens: 152px; --col-gap: clamp(24px, 3vw, 40px); } }
+@media (min-width: 960px) { .stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.stop { position: relative; display: grid; align-content: start; gap: 8px; min-width: 0; }
+
+/* Route segment from this lens to the next one in the row. */
+.stop::before {
+  content: none; position: absolute; z-index: 0; top: calc(var(--lens) / 2); left: calc(var(--lens) / 2);
+  width: calc(100% + var(--col-gap)); border-top: 1.5px dashed rgb(93 193 172 / 55%);
+  transform: scaleX(0); transform-origin: left;
+}
+.stop:nth-child(odd):not(:last-child)::before { content: ""; }
+.stops[data-drawn] .stop::before { animation: draw .45s linear calc(var(--i, 0) / 2 * .45s) both; }
+@media (min-width: 960px) {
+  .stop:not(:last-child)::before { content: ""; }
+  .stops[data-drawn] .stop::before { animation: draw .3s linear calc(var(--i, 0) * .3s) both; }
+}
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.station { display: grid; justify-items: start; gap: 8px; color: inherit; text-decoration: none; }
+.station:focus-visible { outline: none; }
+
+.lens { position: relative; z-index: 1; width: var(--lens); height: var(--lens); margin-bottom: 12px; border-radius: 50%; background: var(--night-deep); }
+/* Thin inner line over the photo, as on the chapter arches. */
+.lens::before {
+  content: ""; position: absolute; z-index: 2; inset: 0; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(236 230 218 / 18%); pointer-events: none;
+}
+/* Jade ring on hover and keyboard focus. */
+.lens::after {
+  content: ""; position: absolute; inset: -6px; border: 2px solid var(--jade); border-radius: 50%;
+  opacity: 0; transition: opacity .3s var(--ease-out); pointer-events: none;
+}
+.station:hover .lens::after, .station:focus-visible .lens::after { opacity: 1; }
+.lensFrame { position: absolute; inset: 0; overflow: hidden; isolation: isolate; border-radius: 50%; background: var(--night-raised); }
+.lensInner { position: absolute; inset: 0; transition: transform .7s var(--ease-out); }
+.station:hover .lensInner, .station:focus-visible .lensInner { transform: scale(1.04); }
+.photo { object-fit: cover; }
+
+.distance { color: var(--jade); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.name { font-family: var(--font-editorial); font-size: 22px; font-weight: 400; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+@media (min-width: 600px) { .name { font-size: 26px; } }
+.meta { display: grid; gap: 2px; color: var(--stone); font-size: 14px; line-height: 1.45; }
+.credit { margin: 2px 0 0; color: rgb(236 230 218 / 46%); font-size: 11px; line-height: 1.4; }
+.credit a { color: inherit; text-underline-offset: 3px; transition: color .3s var(--ease-out); }
+.credit a:hover, .credit a:focus-visible { color: var(--limestone); }
+
+.error { display: grid; justify-items: start; gap: 18px; }
+.error p { margin: 0; color: var(--mist); font-size: 16px; line-height: 1.6; }
+
+/* Loading: four empty lenses. */
+.stop[data-skeleton] .lensFrame, .skeletonLine { animation: pulse 1.6s ease-in-out infinite; }
+.skeletonLine { display: block; width: 70%; height: 12px; border-radius: 999px; background: var(--night-high); }
+.skeletonLine[data-short] { width: 45%; }
+@keyframes pulse { 50% { opacity: .5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .stop::before, .stops[data-drawn] .stop::before { transform: none; animation: none; }
+  .lens::after, .lensInner, .credit a { transition: none; }
+  .station:hover .lensInner, .station:focus-visible .lensInner { transform: none; }
+  .stop[data-skeleton] .lensFrame, .skeletonLine { animation: none; }
+}
