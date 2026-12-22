@@ -208,7 +208,8 @@ export const text = {
       compass: {
         title: (radius: string) => `Mjesta u krugu od ${radius}`,
         titlePlain: "Mjesta",
-        intro: "Svaka tačka je mjesto iz OpenStreetMapa, postavljeno po stvarnom smjeru i udaljenosti od centra.",
+        intro: "Mjesta iz OpenStreetMapa oko centra. Kompas u uglu mape pokazuje smjer i udaljenost svakog od njih, i onih van prikaza.",
+        introNoMap: "Mjesta iz OpenStreetMapa u blizini ove destinacije.",
         all: "Sva mjesta",
         open: "Otvori mapu mjesta",
         empty: "Za ovu destinaciju još nemamo mjesta u blizini.",
@@ -235,6 +236,9 @@ export const text = {
         controls: "Kontrole mape",
         region: (name: string) => `Mapa destinacije ${name}`,
         attribution: "Prikaži izvore mape",
+        ctrlScroll: "Drži Ctrl i skrolaj da zumiraš mapu",
+        cmdScroll: "Drži ⌘ i skrolaj da zumiraš mapu",
+        twoFingers: "Pomjeraj mapu sa dva prsta",
       },
       explorer: {
         title: "Mjesta",
@@ -468,7 +472,8 @@ export const text = {
       compass: {
         title: (radius: string) => `Places within ${radius}`,
         titlePlain: "Places",
-        intro: "Each dot is a place from OpenStreetMap, set by its real direction and distance from the centre.",
+        intro: "Places from OpenStreetMap around the centre. The compass in the corner of the map shows the direction and distance of each, even those outside the view.",
+        introNoMap: "Places from OpenStreetMap near this destination.",
         all: "All places",
         open: "Open the places map",
         empty: "We don't have nearby places for this destination yet.",
@@ -495,6 +500,9 @@ export const text = {
         controls: "Map controls",
         region: (name: string) => `Map of ${name}`,
         attribution: "Show map attribution",
+        ctrlScroll: "Hold Ctrl and scroll to zoom the map",
+        cmdScroll: "Hold ⌘ and scroll to zoom the map",
+        twoFingers: "Use two fingers to move the map",
       },
       explorer: {
         title: "Places",

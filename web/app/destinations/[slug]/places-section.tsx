@@ -18,8 +18,9 @@ type Props = {
   language: Language;
 };
 
-// The compass is always on the page; the explorer (and with it Mapbox) mounts on
-// the first open and then stays mounted, so the map loads at most once a visit.
+// The places map with its compass dial is always on the page (it loads Mapbox once
+// it comes near the viewport). The full-screen explorer mounts on the first open
+// and then stays mounted, so it loads its own map at most once a visit.
 export function PlacesSection({ slug, destinationName, center, photoUrl, photoCredit, mapboxToken, language }: Props) {
   const { places } = useDestinationPlaces();
   const [mounted, setMounted] = useState(false);
@@ -34,7 +35,8 @@ export function PlacesSection({ slug, destinationName, center, photoUrl, photoCr
   const closeExplorer = useCallback(() => setOpen(false), []);
 
   return <>
-    <PlacesCompass destinationName={destinationName} center={center} photoUrl={photoUrl} photoCredit={photoCredit} language={language} onOpenExplorer={openExplorer} />
+    <PlacesCompass destinationName={destinationName} center={center} photoUrl={photoUrl} photoCredit={photoCredit}
+      mapboxToken={mapboxToken} language={language} onOpenExplorer={openExplorer} />
     {mounted ? <PlacesExplorer open={open} request={request} onClose={closeExplorer} slug={slug} destinationName={destinationName}
       center={center} photoUrl={photoUrl} photoCredit={photoCredit} mapboxToken={mapboxToken} places={places} language={language} /> : null}
   </>;
