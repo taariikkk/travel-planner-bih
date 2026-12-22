@@ -23,7 +23,8 @@ const HOVER = "hovered-place";
 const CLUSTERS = "place-clusters";
 const MARKERS = "place-markers";
 const HIT_LAYERS = [SELECTED, HOVER, MARKERS];
-const START_ZOOM = 14;
+/** The explorer opens close in; the inline map on the page shows a little more of the town. */
+const START_ZOOM = { explorer: 14, inline: 13 } as const;
 const STALL_MS = 40_000;
 const MODES: readonly MapMode[] = ["night", "satellite"];
 
@@ -42,6 +43,11 @@ export type DestinationMapProps = {
   panelInset: number;
   active: boolean;
   language: Language;
+  /**
+   * `inline` sits in the page: page scrolling never zooms or pans it (cooperative gestures),
+   * and it has no night/satellite switch. Defaults to the full-screen explorer map.
+   */
+  variant?: "explorer" | "inline";
 };
 
 type Phase = "loading" | "ready" | "unavailable" | "stalled";
@@ -75,7 +81,7 @@ const ICONS = {
   reset: "M12 2v4m0 12v4M2 12h4m12 0h4M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0",
 } as const;
 
-export default function DestinationMap({ token, center, destinationName, lensPhotoUrl, lensCredit, places, selectedPlaceId, hoveredPlaceId, onSelectPlace, onHoverPlace, panelInset, active, language }: DestinationMapProps) {
+export default function DestinationMap({ token, center, destinationName, lensPhotoUrl, lensCredit, places, selectedPlaceId, hoveredPlaceId, onSelectPlace, onHoverPlace, panelInset, active, language, variant = "explorer" }: DestinationMapProps) {
   const copy = text[language].destinationPage.map;
   const osmAttribution = text[language].destinationExtras.osmAttribution;
   const coordinatesEmpty = text[language].destinationExtras.mapCoordinatesEmpty;
@@ -102,6 +108,8 @@ export default function DestinationMap({ token, center, destinationName, lensPho
     && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
   const lensSrc = lensPhotoUrl ? commonsThumbnail(lensPhotoUrl, 120) ?? lensPhotoUrl : null;
   const lensAttribution = lensSrc && lensCredit ? creditHtml(text[language].destinationPage.arrival.photo, lensCredit) : null;
+  const inline = variant === "inline";
+  const startZoom = START_ZOOM[variant];
 
   useEffect(() => {
     latest.current = { places, selectedPlaceId, hoveredPlaceId, onSelectPlace, onHoverPlace, panelInset, active };
@@ -166,10 +174,16 @@ export default function DestinationMap({ token, center, destinationName, lensPho
         config: { basemap: MAP_BASEMAP[styleMode] },
         projection: "mercator",
         center: view?.center ?? [longitude, latitude],
-        zoom: view?.zoom ?? START_ZOOM,
+        zoom: view?.zoom ?? startZoom,
         pitch: 0, bearing: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+        cooperativeGestures: inline,
         attributionControl: false,
-        locale: { "AttributionControl.ToggleAttribution": copy.attribution },
+        locale: {
+          "AttributionControl.ToggleAttribution": copy.attribution,
+          "ScrollZoomBlocker.CtrlMessage": copy.ctrlScroll,
+          "ScrollZoomBlocker.CmdMessage": copy.cmdScroll,
+          "TouchPanBlocker.Message": copy.twoFingers,
+        },
       });
       map = created;
       mapRef.current = created;
@@ -329,7 +343,7 @@ export default function DestinationMap({ token, center, destinationName, lensPho
       disposed = true;
       release();
     };
-  }, [attempt, blocked, copy.attribution, destinationName, hasCenter, latitude, lensAttribution, lensSrc, longitude, osmAttribution, recovery, token]);
+  }, [attempt, blocked, copy.attribution, copy.cmdScroll, copy.ctrlScroll, copy.twoFingers, destinationName, hasCenter, inline, latitude, lensAttribution, lensSrc, longitude, osmAttribution, recovery, startZoom, token]);
 
   function move(action: "in" | "out" | "all" | "reset") {
     const map = mapRef.current;
@@ -337,7 +351,7 @@ export default function DestinationMap({ token, center, destinationName, lensPho
     const duration = mapAnimationDuration(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (action === "in") map.zoomIn({ duration });
     else if (action === "out") map.zoomOut({ duration });
-    else if (action === "reset") map.easeTo({ center: [longitude, latitude], zoom: START_ZOOM, padding: mapFocusPadding(panelInset), retainPadding: false, duration });
+    else if (action === "reset") map.easeTo({ center: [longitude, latitude], zoom: startZoom, padding: mapFocusPadding(panelInset), retainPadding: false, duration });
     else {
       const bounds: [[number, number], [number, number]] = [[longitude, latitude], [longitude, latitude]];
       for (const [lng, lat] of getMapBoundsCoordinates({ latitude, longitude }, places)) {
@@ -387,7 +401,7 @@ export default function DestinationMap({ token, center, destinationName, lensPho
       </div>
     </div> : null}
 
-    {!showOverlay ? <div className={styles.modeBar}>
+    {!showOverlay && !inline ? <div className={styles.modeBar}>
       <div className={styles.modes} role="radiogroup" aria-label={copy.mode} onKeyDown={event => {
         if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
         event.preventDefault();

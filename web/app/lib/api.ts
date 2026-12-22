@@ -82,7 +82,10 @@ export type DestinationSearchResponse = {
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5138";
 
-export async function apiFetch(path: string, init: RequestInit = {}, token?: string): Promise<Response> {
+// Not `async`: an async wrapper subscribes to fetch's promise one microtask late,
+// so an abort in the same task (React Strict Mode's effect cleanup) rejects it
+// with no handler yet, and Firefox reports "Uncaught (in promise) AbortError".
+export function apiFetch(path: string, init: RequestInit = {}, token?: string): Promise<Response> {
   return fetch(`${apiUrl}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },

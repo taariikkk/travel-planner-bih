@@ -1,63 +1,91 @@
-/* Places compass: real bearings and distances around the destination's centre. */
+/* Places around the centre: the map with its compass dial, and beside it the categories and featured places. */
 
+/* Mobile follows the DOM order (head, map, list). Desktop places every part by line;
+   named grid areas are not used, because a later `grid-area` would undo this placement. */
 .section {
   display: grid; gap: 40px; padding: clamp(96px, 11vw, 152px) var(--page-gutter);
-  grid-template-areas: "head" "compass" "side"; background: var(--night); color: var(--limestone);
+  background: var(--night); color: var(--limestone);
 }
-.section:not([data-centered]) { grid-template-areas: "head" "side"; }
 @media (min-width: 1024px) {
-  .section { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; grid-template-areas: none; }
-  .compass { grid-column: 1 / span 6; grid-row: 1 / span 2; }
-  .head, .side { grid-column: 8 / span 5; }
+  .section { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 28px; }
+  .section .map { grid-column: 1 / span 7; grid-row: 1 / span 2; }
+  .section .head { grid-column: 9 / span 4; grid-row: 1; }
+  .section .side { grid-column: 9 / span 4; grid-row: 2; }
   .section:not([data-centered]) .head, .section:not([data-centered]) .side { grid-column: 1 / span 7; }
 }
-.head { grid-area: head; display: grid; gap: 16px; align-self: end; }
+.head { display: grid; gap: 16px; align-self: end; }
 .title { margin: 0; font-family: var(--font-editorial); font-size: 44px; font-weight: 400; line-height: 1.02; letter-spacing: -.025em; }
 .intro { max-width: 46ch; margin: 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
 
-/* ---------- Compass ---------- */
-.compass { grid-area: compass; position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; justify-self: center; }
-@media (min-width: 1024px) { .compass { max-width: 560px; justify-self: start; } }
+/* ---------- Map ---------- */
+/* On desktop the map is as tall as the heading and the list beside it, and never shorter than 560px. */
+.map {
+  position: relative; isolation: isolate; overflow: hidden; height: clamp(380px, 110vw, 480px);
+  border-radius: 28px; background: var(--night-deep);
+}
+@media (min-width: 1024px) { .map { height: auto; min-height: 560px; } }
+.mapCanvas { position: absolute; inset: 0; }
+.map::after {
+  content: ""; position: absolute; inset: 0; z-index: 6; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+.mapExpand {
+  position: absolute; z-index: 5; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: rgb(16 33 29 / 86%); color: var(--limestone); cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong), 0 12px 32px rgb(0 0 0 / 38%); transition: color .25s var(--ease-out);
+}
+.mapExpand:hover { color: var(--jade); }
+.mapExpand:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+.mapExpand svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Compass dial ---------- */
+/* The map's compass rose: north stays up (the map never rotates), and it also shows the places
+   outside the current view, each at its real direction and distance from the centre. */
+.dial {
+  position: absolute; z-index: 5; top: 16px; left: 16px; width: clamp(120px, 32vw, 200px); aspect-ratio: 1; border-radius: 50%;
+  background: rgb(11 24 21 / 86%); box-shadow: inset 0 0 0 1px var(--hairline-strong), 0 14px 36px rgb(0 0 0 / 42%);
+}
 .svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ring { fill: none; stroke: rgb(236 230 218 / 14%); stroke-width: 1; vector-effect: non-scaling-stroke; transform-box: view-box; transform-origin: center; }
+.ring { fill: none; stroke: rgb(236 230 218 / 16%); stroke-width: 1; vector-effect: non-scaling-stroke; transform-box: view-box; transform-origin: center; }
 .ring[data-inner] { stroke-dasharray: 2 4; }
-.tick { stroke: rgb(236 230 218 / 22%); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.ringLabel { fill: var(--stone); font-size: 6.5px; font-family: var(--font-body); }
-.cardinal { fill: var(--mist); font-family: var(--font-editorial); font-size: 10px; font-style: italic; text-anchor: middle; dominant-baseline: central; }
-.compass[data-loading] .ring, .compass[data-loading] .tick { stroke: rgb(236 230 218 / 7%); }
+.tick { stroke: rgb(236 230 218 / 26%); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ringLabel { fill: var(--stone); font-size: 13px; font-family: var(--font-body); }
+.cardinal { fill: var(--mist); font-family: var(--font-editorial); font-size: 18px; font-style: italic; text-anchor: middle; dominant-baseline: central; }
+.cardinal[data-north] { fill: var(--limestone); }
+.dial[data-loading] .ring, .dial[data-loading] .tick { stroke: rgb(236 230 218 / 8%); }
 
 .dot { cursor: pointer; }
 .dotHit { fill: transparent; }
-.dotMark { fill: rgb(236 230 218 / 38%); transition: fill .3s var(--ease-out), opacity .3s var(--ease-out); }
-.dot:hover .dotMark { fill: var(--limestone); }
-.dot[data-active] .dotMark { fill: var(--jade); }
-.dot[data-dim] .dotMark { opacity: .37; }
-.lensRing { fill: none; stroke: var(--jade); stroke-width: 1.5; }
-/* The lens photo's credit sits in the empty lower-left corner of the compass square. */
-.credit {
-  position: absolute; left: 0; bottom: 0; max-width: 38%; color: rgb(236 230 218 / 46%); font-size: 11px; line-height: 1.4;
-  text-decoration: none; transition: color .3s var(--ease-out);
+.dotMark {
+  fill: rgb(236 230 218 / 48%); transform-box: fill-box; transform-origin: center;
+  transition: fill .3s var(--ease-out), opacity .3s var(--ease-out), transform .3s var(--ease-out);
 }
-.credit:hover, .credit:focus-visible { color: var(--limestone); }
+.dot:hover .dotMark, .dot[data-hovered] .dotMark { fill: var(--limestone); transform: scale(1.5); }
+.dot[data-active] .dotMark { fill: var(--jade); }
+.dot[data-dim] .dotMark { opacity: .3; }
 .centreDot { fill: var(--jade); }
+.centreHalo { fill: rgb(93 193 172 / 18%); }
 
 /* Reveal once in view: rings grow from the centre, then the dots appear nearest first. */
-.compass:not([data-revealed]) .ring, .compass:not([data-revealed]) .dot { opacity: 0; }
-.compass[data-revealed] .ring { animation: ringIn .9s var(--ease-out) var(--delay) both; }
-.compass[data-revealed] .dot { animation: dotIn .5s var(--ease-out) var(--delay) both; }
+.dial:not([data-revealed]) .ring, .dial:not([data-revealed]) .dot { opacity: 0; }
+.dial[data-revealed] .ring { animation: ringIn .9s var(--ease-out) var(--delay) both; }
+.dial[data-revealed] .dot { animation: dotIn .5s var(--ease-out) var(--delay) both; }
 @keyframes ringIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes dotIn { from { opacity: 0; } to { opacity: 1; } }
 
+/* Anchored by the dot's share of the dial's width, so it never leaves the map on the left;
+   it opens below dots in the upper half and above the others. */
 .tooltip {
-  position: absolute; z-index: 2; display: grid; gap: 2px; min-width: 140px; max-width: 220px; padding: 10px 14px;
-  transform: translate(-50%, calc(-100% - 12px)); pointer-events: none;
-  border: 1px solid var(--hairline-strong); border-radius: 16px; background: rgb(11 24 21 / 92%); font-size: 12.5px;
+  position: absolute; z-index: 2; display: grid; gap: 2px; width: max-content; min-width: 140px; max-width: 220px; padding: 10px 14px;
+  transform: translate(calc(var(--share-x) * -100%), 14px); pointer-events: none;
+  border: 1px solid var(--hairline-strong); border-radius: 16px; background: rgb(11 24 21 / 94%); font-size: 12.5px;
 }
+.tooltip[data-above] { transform: translate(calc(var(--share-x) * -100%), calc(-100% - 14px)); }
 .tooltip strong { font-weight: 500; }
 .tooltip span { color: var(--stone); }
 
 /* ---------- Side column ---------- */
-.side { grid-area: side; display: grid; align-content: start; gap: 28px; }
+.side { display: grid; align-content: start; gap: 28px; }
 .state { display: grid; gap: 14px; justify-items: start; margin: 0; color: var(--mist); font-size: 15px; }
 .state p { margin: 0; }
 .retry, .legendItem {
@@ -79,7 +107,7 @@
   display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0;
   border: 0; border-bottom: 1px solid var(--hairline); background: transparent; color: var(--limestone); font: inherit; text-align: left; cursor: pointer;
 }
-.featuredRow:hover .featuredIcon { border-color: var(--jade); color: var(--jade); }
+.featuredRow:hover .featuredIcon, .featuredRow[data-hovered] .featuredIcon { border-color: var(--jade); color: var(--jade); }
 .featuredIcon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--hairline-strong); border-radius: 50%; color: var(--mist); transition: border-color .3s, color .3s; }
 .featuredText { display: grid; gap: 2px; min-width: 0; }
 .featuredText strong { overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
@@ -89,6 +117,6 @@
 .attribution { margin: 0; color: var(--stone); font-size: 11.5px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .compass .ring, .compass .dot { opacity: 1 !important; animation: none !important; }
-  .dotMark, .featuredIcon, .legendItem, .retry, .credit { transition: none; }
+  .dial .ring, .dial .dot { opacity: 1 !important; animation: none !important; }
+  .dotMark, .featuredIcon, .legendItem, .retry, .mapExpand { transition: none; }
 }
