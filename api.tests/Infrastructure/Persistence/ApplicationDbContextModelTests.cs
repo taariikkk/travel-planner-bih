@@ -26,15 +26,14 @@ public sealed class ApplicationDbContextModelTests
     }
 
     [Fact]
-    public void Curated_Neum_is_seeded_as_a_town()
+    public void Curated_content_is_not_seeded_by_the_model()
     {
+        // CuratedDestinationsSeeder writes it from SeedData/curated-destinations; content does not live in C#.
         using var context = CreateContext();
-        var seeds = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Destination))!.GetSeedData();
+        var model = context.GetService<IDesignTimeModel>().Model;
 
-        var neum = Assert.Single(seeds, seed => (string)seed[nameof(Destination.Slug)]! == "neum");
-
-        // Neum is a town on the coast (Wikidata P31 "border city"); the sea is in its tags, not its type.
-        Assert.Equal("grad", neum[nameof(Destination.Type)]);
+        Assert.Empty(model.FindEntityType(typeof(Destination))!.GetSeedData());
+        Assert.Empty(model.FindEntityType(typeof(DestinationTranslation))!.GetSeedData());
     }
 
     [Fact]
@@ -83,14 +82,12 @@ public sealed class ApplicationDbContextModelTests
         Assert.Contains(destination.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(Destination.ExternalId)]));
         Assert.Contains(destination.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(Destination.Slug)]));
         Assert.Single(destination.GetIndexes(), index => !index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(Destination.Name)]));
-        var designTimeDestination = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Destination))!;
-        var seededDestinations = designTimeDestination.GetSeedData();
-        Assert.NotEmpty(seededDestinations);
-        Assert.All(seededDestinations, seed =>
-        {
-            Assert.Equal("manual", seed[nameof(Destination.Source)]);
-            Assert.Equal("bs", seed[nameof(Destination.DescriptionLanguage)]);
-        });
+        Assert.Equal("integer[]", destination.FindProperty(nameof(Destination.BestMonths))!.GetColumnType());
+        Assert.Equal("text[]", destination.FindProperty(nameof(Destination.DailyBudgetExcludes))!.GetColumnType());
+        Assert.Equal("numeric(8,2)", destination.FindProperty(nameof(Destination.DailyBudgetMinKm))!.GetColumnType());
+        Assert.Equal("numeric(8,2)", destination.FindProperty(nameof(Destination.DailyMealsMaxKm))!.GetColumnType());
+        Assert.True(destination.FindProperty(nameof(Destination.SuggestedStayRecommendedDays))!.IsNullable);
+        Assert.True(translation.FindProperty(nameof(DestinationTranslation.ImageAlt))!.IsNullable);
         Assert.Equal("geometry (point,4326)", place.FindProperty(nameof(Place.Location))!.GetColumnType());
         Assert.Contains(translation.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(DestinationTranslation.DestinationId), nameof(DestinationTranslation.LanguageCode)]));
         Assert.Equal("numeric(18,2)", expense.FindProperty(nameof(Expense.AmountKM))!.GetColumnType());

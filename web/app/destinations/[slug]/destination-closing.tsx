@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useId, useState } from "react";
 import { MagneticLink } from "../../components/tok/magnetic-link";
+import { PhotoCredit } from "../../components/tok/photo-credit";
 import tok from "../../components/tok/tok.module.css";
 import { BIH_OUTLINE_PATH, BIH_PROJECTION, BIH_RIVERS, BIH_SIZE } from "../../lib/bih-geo";
 import { projectToBih } from "../../lib/bih-projection";
@@ -60,9 +61,7 @@ export function DestinationClosing({ name, region, latitude, longitude, imageUrl
         <figcaption className={styles.plateCaption}>
           <em>{name}</em>
           <span>{formatLocation(region, language)}</span>
-          {photo ? <a className={styles.plateCredit} href={photo.credit.url} target="_blank" rel="noreferrer">
-            {photoLabel}: {photo.credit.author}, {photo.credit.license}
-          </a> : null}
+          {photo ? <PhotoCredit className={styles.plateCredit} label={photoLabel} credit={photo.credit} /> : null}
         </figcaption>
       </figure>
 

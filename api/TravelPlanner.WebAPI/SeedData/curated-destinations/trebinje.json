@@ -1,0 +1,23 @@
+{
+  "slug": "trebinje",
+  "name": "Trebinje",
+  "type": "grad",
+  "region": "Republika Srpska",
+  "location": {
+    "latitude": 42.711,
+    "longitude": 18.344
+  },
+  "descriptionBs": "Poznat kao \"grad sunca i platana\", Trebinje čuva Kastel — staru čaršiju iz 18. stoljeća — te Arslanagića most iz 16. stoljeća, zadužbinu velikog vezira Mehmed-paše Sokolovića. Iznad grada bdije manastir Hercegovačka Gračanica, a u obližnjem manastiru Tvrdoš i drugim podrumima uzgaja se žilavka, autohtona hercegovačka sorta grožđa poznata još od 14. stoljeća. Planina Leotar iznad grada nudi staze za planinarenje i pogled na cijelu dolinu Trebišnjice.",
+  "descriptionEn": "Known as \"the city of sun and plane trees,\" Trebinje preserves Kastel — its 18th-century old town — and the 16th-century Arslanagić Bridge, endowed by the grand vizier Mehmed-pasha Sokolović. The Hercegovačka Gračanica monastery watches over the city from above, while the nearby Tvrdoš monastery and local cellars produce žilavka, an indigenous Herzegovinian grape variety cultivated since the 14th century. Mount Leotar above town offers hiking trails and sweeping views of the Trebišnjica valley.",
+  "bestTimeToVisitBs": "maj-oktobar",
+  "bestTimeToVisitEn": "May-October",
+  "bestSeasons": ["spring", "summer", "autumn"],
+  "tags": ["vino", "kultura", "rijeka", "grad"],
+  "typicalStayDays": {
+    "min": 2,
+    "max": 3
+  },
+  "budget": {
+    "level": "standard"
+  }
+}

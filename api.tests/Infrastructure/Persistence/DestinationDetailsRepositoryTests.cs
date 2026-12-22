@@ -1,3 +1,4 @@
+using TravelPlanner.Application.DTOs;
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Api.Infrastructure.Persistence;
@@ -9,9 +10,15 @@ namespace TravelPlanner.Api.Tests.Infrastructure.Persistence;
 public sealed class DestinationDetailsRepositoryTests
 {
     [PostgisFact]
-    public async Task Maps_type_seasons_and_best_time_language_from_seed()
+    public async Task Maps_the_curated_layer_of_a_destination()
     {
         await using var context = CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var folder = Path.Combine(AppContext.BaseDirectory, "SeedData", CuratedDestinations.FolderName);
+        var record = CuratedDestinations.ParseFiles(CuratedDestinations.ReadFiles(folder)).Single(item => item.Slug == "mostar");
+        record.ApplyTo(await context.Destinations.Include(item => item.Translations).SingleAsync(item => item.Slug == "mostar"));
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
         var repository = new DestinationDetailsRepository(context);
 
         var english = await repository.GetBySlugAsync("mostar", "en", default);
@@ -19,9 +26,18 @@ public sealed class DestinationDetailsRepositoryTests
 
         Assert.NotNull(english);
         Assert.Equal("grad", english.Type);
-        Assert.Equal(["spring", "summer", "autumn"], english.BestSeasons);
+        Assert.Equal(["spring", "autumn"], english.BestSeasons);
+        Assert.Equal([4, 5, 9, 10], english.BestMonths);
+        Assert.Equal((1, 2, 2), (english.SuggestedStayMinDays, english.SuggestedStayMaxDays, english.SuggestedStayRecommendedDays));
+        Assert.Equal(new KmRangeResponse(45, 80), english.DailyBudget!.Total);
+        Assert.Equal(["accommodation", "transport", "activities"], english.DailyBudget.Excludes);
+        Assert.Equal("https://unsplash.com/license", english.ImageAttribution!.LicenseUrl);
+        Assert.Equal(record.Image!.AltEn, english.ImageAlt);
+        Assert.Equal(record.DescriptionEn, english.Description);
+        Assert.Null(english.DescriptionAttribution);
         Assert.Equal("en", english.BestTimeToVisitLanguage);
         Assert.NotNull(bosnian);
+        Assert.Equal(record.Image.AltBs, bosnian.ImageAlt);
         Assert.Equal("bs", bosnian.BestTimeToVisitLanguage);
     }
 

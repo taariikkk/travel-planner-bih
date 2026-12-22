@@ -17,7 +17,7 @@ public sealed partial class ManualDestinations : IManualDestinationOverrides
 {
     public const string FileName = "manual-destinations.json";
     // The destination types the web app knows (web/app/explore/type-icon.tsx).
-    private static readonly HashSet<string> Types = new(StringComparer.Ordinal) { "grad", "planina", "selo", "jezero", "rijeka", "more", "ostalo" };
+    internal static readonly HashSet<string> Types = new(StringComparer.Ordinal) { "grad", "planina", "selo", "jezero", "rijeka", "more", "ostalo" };
     private const int MaxTags = 20;
     private const int MaxTagLength = 50;
     private const int MaxNoteLength = 500;

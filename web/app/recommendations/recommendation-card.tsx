@@ -10,7 +10,7 @@ import { MagneticLink } from "../components/tok/magnetic-link";
 import { easeOutExpo } from "../components/tok/motion-presets";
 import { CardPlaceholder } from "../explore/card-placeholder";
 import type { Recommendation } from "../lib/api";
-import { formatLocation, formatTagLabel, text } from "../lib/i18n";
+import { formatLocation, formatMonths, formatTagLabel, text } from "../lib/i18n";
 import { formatRecommendationReason } from "../lib/recommendation-reason";
 import styles from "./recommendations.module.css";
 
@@ -35,6 +35,8 @@ export function RecommendationCard({ result, rank, featured, active, onActive }:
   const detailsId = useId();
   const number = String(rank).padStart(2, "0");
   const showImage = Boolean(result.imageUrl) && !imageFailed;
+  // Curated best months are formatted per language; the stored text is the fallback.
+  const bestTime = formatMonths(result.bestMonths, language) ?? result.bestTimeToVisit.trim();
   const reason = formatRecommendationReason(result.reasons, t.recommendationReason, (tag) => formatTagLabel(tag, language));
   const order = rank - 1;
 
@@ -149,7 +151,7 @@ export function RecommendationCard({ result, rank, featured, active, onActive }:
                 >
                   <div className={styles.cardDetailsInner}>
                     <p>{result.description}</p>
-                    <p><strong>{t.bestTime}</strong>{result.bestTimeToVisit}</p>
+                    {bestTime && <p><strong>{t.bestTime}</strong>{bestTime}</p>}
                   </div>
                 </motion.div>
               )}

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
@@ -9,8 +10,14 @@ using TravelPlanner.Infrastructure.Repositories;
 
 namespace TravelPlanner.Api.Infrastructure.Persistence;
 
+/// <summary>
+/// Loads the manual places from SeedData/manual-places: one JSON array per destination, named by its slug
+/// (mostar.json). Keys and OSM ids are unique across all files, and every record of a file lists that slug.
+/// </summary>
 public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHostEnvironment environment)
 {
+    public const string FolderName = "manual-places";
+
     private static readonly IReadOnlyDictionary<string, string> Fields = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["name"] = nameof(Place.Name), ["category"] = nameof(Place.Category), ["location"] = nameof(Place.Location),
@@ -22,21 +29,49 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
         ["imageLicense"] = nameof(Place.ImageLicense), ["imageSourceUrl"] = nameof(Place.ImageSourceUrl)
     };
 
-    public async Task SeedAsync(CancellationToken cancellationToken)
+    public Task SeedAsync(CancellationToken cancellationToken) =>
+        SeedRecordsAsync(ParseFiles(ReadFiles(Path.Combine(environment.ContentRootPath, "SeedData", FolderName))), cancellationToken);
+
+    public Task SeedJsonAsync(string json, CancellationToken cancellationToken) => SeedRecordsAsync(Parse(json), cancellationToken);
+
+    /// <summary>Reads every *.json file of the folder in a stable (ordinal) order.</summary>
+    public static IReadOnlyList<(string Name, string Json)> ReadFiles(string folder) =>
+        Directory.GetFiles(folder, "*.json")
+            .OrderBy(path => path, StringComparer.Ordinal)
+            .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))
+            .ToArray();
+
+    public static IReadOnlyList<ManualPlace> ParseFiles(IEnumerable<(string Name, string Json)> files)
     {
-        var path = Path.Combine(environment.ContentRootPath, "SeedData", "manual-places.json");
-        await SeedJsonAsync(await File.ReadAllTextAsync(path, cancellationToken), cancellationToken);
+        var records = new List<ManualPlace>();
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (name, json) in files)
+        {
+            var source = $"{FolderName}/{name}";
+            var slug = Path.GetFileNameWithoutExtension(name);
+            foreach (var record in Parse(json, source))
+            {
+                if (!record.Destinations.Contains(slug, StringComparer.Ordinal))
+                    throw new ValidationException($"{source}: {record.Key} ne navodi destinaciju fajla ({slug}).");
+                if (!keys.Add(record.Key)) throw new ValidationException($"{source}: key {record.Key} već postoji u drugom fajlu.");
+                if (record.ExternalId is not null && !ids.Add(record.ExternalId))
+                    throw new ValidationException($"{source}: ExternalId {record.ExternalId} već postoji u drugom fajlu.");
+                records.Add(record);
+            }
+        }
+
+        return records;
     }
 
-    public async Task SeedJsonAsync(string json, CancellationToken cancellationToken)
+    private async Task SeedRecordsAsync(IReadOnlyList<ManualPlace> records, CancellationToken cancellationToken)
     {
-        var records = Parse(json);
         if (records.Count == 0) return;
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PlacesImportRepository.WriteLock})", cancellationToken);
         var slugs = records.SelectMany(r => r.Destinations).Distinct().ToArray();
         var destinations = await context.Destinations.Where(d => Enumerable.Contains(slugs, d.Slug)).ToDictionaryAsync(d => d.Slug, cancellationToken);
-        if (destinations.Count != slugs.Length) throw Invalid("Nepoznat slug destinacije.");
+        if (destinations.Count != slugs.Length) throw new ValidationException($"{FolderName}: Nepoznat slug destinacije.");
         foreach (var record in records)
         {
             var byKey = await context.Places.Include(p => p.DestinationLinks).SingleOrDefaultAsync(p => p.ManualKey == record.Key, cancellationToken);
@@ -45,12 +80,12 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
             if (byKey is not null && byOsm is not null && byKey.Id != byOsm.Id
                 || byKey?.ExternalId is not null && record.ExternalId is not null && byKey.ExternalId != record.ExternalId
                 || byOsm?.ManualKey is not null && byOsm.ManualKey != record.Key)
-                throw Invalid($"Konflikt identiteta: {record.Key}.");
+                throw new ValidationException($"{FolderName}: Konflikt identiteta: {record.Key}.");
             var place = byKey ?? byOsm;
             if (place is null)
             {
                 if (!new[] { "name", "category", "location" }.All(record.Fields.ContainsKey))
-                    throw Invalid($"Novo mjesto {record.Key} zahtijeva name, category i location.");
+                    throw new ValidationException($"{FolderName}: Novo mjesto {record.Key} zahtijeva name, category i location.");
                 place = new Place { Id = Guid.NewGuid(), ExternalId = record.ExternalId };
                 context.Places.Add(place);
             }
@@ -67,7 +102,7 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
             }
             var imageValues = new[] { place.ImageUrl, place.ImageAuthor, place.ImageLicense, place.ImageSourceUrl };
             if (imageValues.Any(v => v is not null) && imageValues.Any(string.IsNullOrWhiteSpace))
-                throw Invalid($"Slika {record.Key} zahtijeva URL, autora, licencu i izvorni URL.");
+                throw new ValidationException($"{FolderName}: Slika {record.Key} zahtijeva URL, autora, licencu i izvorni URL.");
             foreach (var slug in record.Destinations)
             {
                 var destinationId = destinations[slug].Id;
@@ -82,7 +117,17 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
 
     public sealed record ManualPlace(string Key, string[] Destinations, string? ExternalId, Dictionary<string, JsonElement> Fields);
 
-    public static IReadOnlyList<ManualPlace> Parse(string json)
+    public static IReadOnlyList<ManualPlace> Parse(string json, string source = FolderName)
+    {
+        try
+        {
+            return ParseRecords(json);
+        }
+        catch (ValidationException exception)
+        { throw new ValidationException($"{source}: {exception.Message}"); }
+    }
+
+    private static IReadOnlyList<ManualPlace> ParseRecords(string json)
     {
         try
         {
@@ -143,7 +188,8 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
         return new Point(longitude, latitude) { SRID = 4326 };
     }
 
-    private static System.ComponentModel.DataAnnotations.ValidationException Invalid(string message) => new($"manual-places.json: {message}");
+    // Parse prefixes these with the file name; SeedRecordsAsync runs after Parse, so its errors name the folder.
+    private static ValidationException Invalid(string message) => new(message);
     [GeneratedRegex("^(node|way|relation)/[1-9][0-9]*$", RegexOptions.CultureInvariant)]
     private static partial Regex OsmId();
 }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Api.Infrastructure.Persistence;
 using TravelPlanner.Application.DTOs;
+using TravelPlanner.Application.Services;
 using TravelPlanner.Application.Interfaces;
 
 namespace TravelPlanner.Infrastructure.Repositories;
@@ -17,7 +18,7 @@ public sealed class DestinationNearbyRepository(ApplicationDbContext context) : 
         // Only destinations that pass the quality gate for recommendations (AGENTS.md) are offered as a next stop.
         var rows = await context.Database.SqlQuery<NearbyRow>($"""
             SELECT d."Id", d."Slug", d."Name", d."Type", d."Region", d."Latitude", d."Longitude",
-                   d."ImageUrl", d."ImageAuthor", d."ImageLicense", d."ImageSourceUrl",
+                   d."ImageUrl", d."ImageAuthor", d."ImageLicense", d."ImageSourceUrl", d."ImageLicenseUrl",
                    ST_Distance(ST_SetSRID(ST_MakePoint(d."Longitude", d."Latitude"), 4326)::geography,
                                ST_SetSRID(ST_MakePoint({originLongitude}, {originLatitude}), 4326)::geography) / 1000.0 AS "DistanceKm"
             FROM "Destination" AS d
@@ -42,15 +43,14 @@ public sealed class DestinationNearbyRepository(ApplicationDbContext context) : 
         public string? ImageAuthor { get; init; }
         public string? ImageLicense { get; init; }
         public string? ImageSourceUrl { get; init; }
+        public string? ImageLicenseUrl { get; init; }
         public double DistanceKm { get; init; }
 
         public DestinationNearbyResponse ToResponse()
         {
             // A photo without complete attribution is never shown, so both stay null together.
-            var attributed = !string.IsNullOrWhiteSpace(ImageUrl) && !string.IsNullOrWhiteSpace(ImageAuthor)
-                && !string.IsNullOrWhiteSpace(ImageLicense) && !string.IsNullOrWhiteSpace(ImageSourceUrl);
-            return new(Id, Slug, Name, Type, Region, Latitude, Longitude, DistanceKm,
-                attributed ? ImageUrl : null, attributed ? new ImageAttributionResponse(ImageAuthor!, ImageLicense!, ImageSourceUrl!) : null);
+            var attribution = DestinationPresentation.ImageAttribution(ImageUrl, ImageAuthor, ImageLicense, ImageSourceUrl, ImageLicenseUrl);
+            return new(Id, Slug, Name, Type, Region, Latitude, Longitude, DistanceKm, attribution is null ? null : ImageUrl, attribution);
         }
     }
 }

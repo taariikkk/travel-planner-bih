@@ -134,6 +134,7 @@ public static class DependencyInjection
         services.AddScoped<IWeatherProvider, OpenMeteoWeatherProvider>();
         services.AddScoped<IWeatherSnapshotRepository, WeatherSnapshotRepository>();
         services.AddScoped<IDestinationImportRepository, DestinationImportRepository>();
+        services.AddScoped<CuratedDestinationsSeeder>();
         services.AddScoped<SeedWikidataIdsSeeder>();
         services.AddSingleton<IManualDestinationOverrides>(provider => ManualDestinations.Load(provider.GetRequiredService<IHostEnvironment>()));
         services.AddScoped<ManualDestinationsSeeder>();

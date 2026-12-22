@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { commonsLoader, commonsThumbnail } from "../../lib/commons-image";
+import { photoLoader, photoThumbnail } from "../../lib/commons-image";
 
 type Props = {
   src: string;
@@ -15,7 +15,7 @@ type Props = {
   onUnavailable?: () => void;
 };
 
-/** 0: standard Commons thumbnail, 1: the original as it is, 2: nothing loads. */
+/** 0: a sized copy (Commons thumbnail or Unsplash width), 1: the original as it is, 2: nothing loads. */
 type Stage = 0 | 1 | 2;
 
 /**
@@ -23,7 +23,7 @@ type Stage = 0 | 1 | 2;
  * the requested step), so it falls back to the original and, when that fails too, renders nothing.
  */
 export function DestinationPhoto({ src, alt, sizes, className, preload, fetchPriority, onUnavailable }: Props) {
-  const initial: Stage = commonsThumbnail(src, 120) ? 0 : 1;
+  const initial: Stage = photoThumbnail(src, 120) ? 0 : 1;
   const [state, setState] = useState<{ src: string; stage: Stage }>({ src, stage: initial });
   const stage = state.src === src ? state.stage : initial;
   const reported = useRef<string | null>(null);
@@ -43,7 +43,7 @@ export function DestinationPhoto({ src, alt, sizes, className, preload, fetchPri
   const fail = () => setState({ src, stage: stage === 0 ? 1 : 2 });
 
   return stage === 0 ? (
-    <Image key="thumbnail" src={src} alt={alt} fill sizes={sizes} className={className} loader={commonsLoader}
+    <Image key="thumbnail" src={src} alt={alt} fill sizes={sizes} className={className} loader={photoLoader}
       preload={preload} fetchPriority={fetchPriority} onError={fail} />
   ) : (
     <Image key="original" src={src} alt={alt} fill sizes={sizes} className={className} unoptimized

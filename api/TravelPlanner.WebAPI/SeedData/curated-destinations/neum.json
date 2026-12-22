@@ -1,0 +1,23 @@
+{
+  "slug": "neum",
+  "name": "Neum",
+  "type": "grad",
+  "region": "Federacija BiH",
+  "location": {
+    "latitude": 42.923,
+    "longitude": 17.616
+  },
+  "descriptionBs": "Jedini bh. izlaz na Jadransko more — svega oko 24 kilometra obale — čini Neum omiljenom destinacijom za porodični ljetni odmor. Hotelski resorti, plaže i restorani sa svježim morskim specijalitetima privlače posjetioce iz cijele regije, dok blizina Dubrovnika i Hercegovine čini Neum praktičnom bazom za dnevne izlete.",
+  "descriptionEn": "Bosnia's only stretch of Adriatic coastline — roughly 24 kilometers — makes Neum a favorite for family summer holidays. Hotel resorts, beaches, and restaurants serving fresh seafood draw visitors from across the region, while its proximity to Dubrovnik and Herzegovina makes it a convenient base for day trips.",
+  "bestTimeToVisitBs": "jun-septembar",
+  "bestTimeToVisitEn": "June-September",
+  "bestSeasons": ["summer"],
+  "tags": ["more", "porodica", "wellness"],
+  "typicalStayDays": {
+    "min": 3,
+    "max": 5
+  },
+  "budget": {
+    "level": "standard"
+  }
+}

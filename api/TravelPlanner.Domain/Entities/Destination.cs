@@ -26,13 +26,26 @@ public sealed class Destination
     public string? ImageAuthor { get; set; }
     public string? ImageLicense { get; set; }
     public string? ImageSourceUrl { get; set; }
+    public string? ImageLicenseUrl { get; set; }
     // A manual override keeps its canonical value in the normal property; importers skip fields named here.
     // This avoids parallel Manual* columns and makes partial editorial corrections safe across re-imports.
     public List<string> ManualOverrideFields { get; set; } = [];
     public string BudgetTier { get; set; } = string.Empty;
     public int SuggestedStayMinDays { get; set; }
     public int SuggestedStayMaxDays { get; set; }
+    public int? SuggestedStayRecommendedDays { get; set; }
+    /// <summary>Best months to visit (1 = January), set by the curated layer; empty when only seasons are known.</summary>
+    public List<int> BestMonths { get; set; } = [];
     public List<string> BestSeasons { get; set; } = [];
+    // Curated daily spend per person in KM (BAM), an estimate. Null when the curated layer gives no amounts.
+    public decimal? DailyBudgetMinKm { get; set; }
+    public decimal? DailyBudgetMaxKm { get; set; }
+    public decimal? DailyMealsMinKm { get; set; }
+    public decimal? DailyMealsMaxKm { get; set; }
+    public decimal? DailyAdmissionsMinKm { get; set; }
+    public decimal? DailyAdmissionsMaxKm { get; set; }
+    /// <summary>What the daily estimate leaves out: accommodation, transport, activities.</summary>
+    public List<string> DailyBudgetExcludes { get; set; } = [];
     public List<string> Tags { get; set; } = [];
     public bool IsRecommendationEligible { get; set; } = true;
     public List<DestinationPlace> PlaceLinks { get; set; } = [];

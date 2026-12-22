@@ -1,0 +1,23 @@
+{
+  "slug": "banja-luka",
+  "name": "Banja Luka",
+  "type": "grad",
+  "region": "Republika Srpska",
+  "location": {
+    "latitude": 44.772,
+    "longitude": 17.191
+  },
+  "descriptionBs": "Najveći grad Republike Srpske raste oko tvrđave Kastel na obali Vrbasa, čiji temelji sežu u rimsko i preosmansko doba, a današnji izgled poprima za vrijeme Ferhad-paše Sokolovića. Obnovljena Ferhadija džamija iz 16. stoljeća i katedrala Hrista Spasitelja svjedoče o vjerskoj raznolikosti grada, dok brze vode Vrbasa privlače kajakaše, raftere, pa i tradicionalne \"dajak\" čamce kojima se lokalci provlače kroz brzake. Kafanska kultura duž šetališta i brojni festivali daju gradu opušten, mladalački ritam.",
+  "descriptionEn": "The largest city in Republika Srpska grew up around the Kastel fortress on the banks of the Vrbas, with roots reaching back to Roman and pre-Ottoman times and its present form shaped under Ferhad-pasha Sokolović. The rebuilt 16th-century Ferhadija Mosque and the Cathedral of Christ the Saviour reflect the city's religious diversity, while the fast-flowing Vrbas draws kayakers, rafters, and even traditional \"dajak\" pole-boats used by locals to navigate the rapids. A lively café culture along the riverside promenades and numerous festivals give the city a relaxed, youthful energy.",
+  "bestTimeToVisitBs": "april-oktobar",
+  "bestTimeToVisitEn": "April-October",
+  "bestSeasons": ["spring", "summer", "autumn"],
+  "tags": ["grad", "kultura", "rijeka"],
+  "typicalStayDays": {
+    "min": 2,
+    "max": 3
+  },
+  "budget": {
+    "level": "budget"
+  }
+}

@@ -80,18 +80,10 @@ public sealed class RecommendationService(IUserRepository users, IDestinationRep
             destination.Latitude,
             destination.Longitude,
             destination.ImageUrl,
-            ImageAttribution(destination),
-            DescriptionAttribution(destination, translation is null, usingEnglishImport));
+            DestinationPresentation.ImageAttribution(destination),
+            DescriptionAttribution(destination, translation is null, usingEnglishImport),
+            destination.BestMonths);
     }
-
-    // A photo is shown only with its full credit, the same rule the search results follow.
-    private static ImageAttributionResponse? ImageAttribution(Destination destination) =>
-        destination.ImageUrl is not null
-        && !string.IsNullOrWhiteSpace(destination.ImageAuthor)
-        && !string.IsNullOrWhiteSpace(destination.ImageLicense)
-        && !string.IsNullOrWhiteSpace(destination.ImageSourceUrl)
-            ? new ImageAttributionResponse(destination.ImageAuthor, destination.ImageLicense, destination.ImageSourceUrl)
-            : null;
 
     // Imported Wikipedia text carries its licence and source; curated and translated text does not.
     private static TextAttributionResponse? DescriptionAttribution(Destination destination, bool importedText, bool usingEnglishImport)

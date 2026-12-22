@@ -372,12 +372,55 @@ pri nedostupnosti servera početna lista može ostati prazna. Strukturisani logo
 bilježe request ID i trajanje GET/POST zahtjeva, status importa, server, trajanje,
 broj rezultata/preskočenih elemenata, keš stanje i eventualnu grešku cleanup-a.
 
+### Kurirane destinacije
+
+Kurirane destinacije su u `api/TravelPlanner.WebAPI/SeedData/curated-destinations/`,
+jedan JSON objekat po destinaciji, nazvan po slugu (`mostar.json`). Seeder ih
+upisuje pri pokretanju, prije ostalih seedera, i povezuje ih sa postojećim redom po
+slugu (Id, Q-id i mjesta ostaju); novi slug postaje nova destinacija. Fajl se
+validira u cjelini (regija mora biti entitet, lokacija u BiH, `min <= recommended <=
+max`, ukupni dnevni budžet ne smije biti manji od zbira stavki, HTTPS URL-ovi, alt
+tekst na oba jezika), a greška prekida pokretanje bez djelimičnih upisa. Iznosi su
+u KM po osobi po danu i okvirni. Migracija `AddCuratedDestinationDetails` dodaje
+kolone za mjesece, preporučeno trajanje, dnevni budžet, URL licence i alt tekst;
+redovi koje su ranije migracije upisale ostaju.
+
+```json
+{
+  "slug": "mostar",
+  "name": "Mostar",
+  "type": "grad",
+  "region": "Federacija BiH",
+  "location": { "latitude": 43.3373, "longitude": 17.815 },
+  "descriptionBs": "…",
+  "descriptionEn": "…",
+  "bestMonths": [4, 5, 9, 10],
+  "tags": ["historija", "grad", "hrana", "priroda"],
+  "typicalStayDays": { "min": 1, "max": 2, "recommended": 2 },
+  "budget": {
+    "level": "standard",
+    "perPersonPerDayKm": { "mealsAndDrinks": [35, 55], "admissions": [10, 25], "total": [45, 80] },
+    "excludes": ["accommodation", "transport", "activities"]
+  },
+  "image": { "url": "https://…", "author": "…", "license": "…", "licenseUrl": "https://…",
+             "sourceUrl": "https://…", "altBs": "…", "altEn": "…" }
+}
+```
+
+Umjesto `bestMonths` destinacija može imati `bestSeasons` i tekst
+`bestTimeToVisitBs`/`bestTimeToVisitEn` (npr. Jahorina: zima i ljeto). Blokovi
+`perPersonPerDayKm`, `excludes` i `image` su opcioni.
+
 ### Ručna mjesta
 
-`api/TravelPlanner.WebAPI/SeedData/manual-places.json` počinje kao prazan niz.
-Seeder se izvršava pri pokretanju, nakon seedera Wikidata identifikatora. Prije
-pokretanja API-ja primijeniti migracije. Fajl se kopira u build/publish izlaz.
-Neispravan dokument prekida pokretanje jasnom greškom i bez djelimičnih upisa.
+Ručna mjesta su u `api/TravelPlanner.WebAPI/SeedData/manual-places/`, jedan fajl
+po destinaciji, nazvan po njenom slugu (`sarajevo.json`, `mostar.json`). Svaki zapis
+u fajlu mora navesti tu destinaciju u `destinations` (može i još neku, npr. mjesto
+između dva grada), a `key` i `externalId` su jedinstveni preko svih fajlova.
+Seeder čita sve `*.json` fajlove iz foldera pri pokretanju, nakon seedera Wikidata
+identifikatora. Prije pokretanja API-ja primijeniti migracije. Folder se kopira u
+build/publish izlaz. Neispravan fajl prekida pokretanje jasnom greškom (uz naziv
+fajla) i bez djelimičnih upisa.
 Primjer je isključivo ilustracija formata, nije kurirani sadržaj:
 
 ```json

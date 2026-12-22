@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { COMMONS_WIDTHS, commonsLoader, commonsThumbnail, commonsWidth } from "./commons-image.ts";
+import { COMMONS_WIDTHS, commonsLoader, commonsThumbnail, commonsWidth, photoLoader, photoThumbnail } from "./commons-image.ts";
 
 const ORIGINAL = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Stari_most_%282%29.JPG";
 
@@ -36,4 +36,17 @@ test("commonsLoader keeps a non-Commons source as it is", () => {
   assert.equal(commonsLoader({ src: "https://example.org/x.jpg", width: 640 }), "https://example.org/x.jpg");
   assert.equal(commonsLoader({ src: ORIGINAL, width: 640 }),
     "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Stari_most_%282%29.JPG/960px-Stari_most_%282%29.JPG");
+});
+
+test("photoThumbnail sizes an Unsplash photo through its width parameter and keeps the rest", () => {
+  assert.equal(photoThumbnail("https://images.unsplash.com/photo-1569086038412-d20a387dffc1?w=2560&q=80&fm=jpg&fit=max", 900),
+    "https://images.unsplash.com/photo-1569086038412-d20a387dffc1?w=960&q=80&fm=jpg&fit=max");
+  assert.equal(photoThumbnail("https://images.unsplash.com/photo-1", 100), "https://images.unsplash.com/photo-1?w=120");
+});
+
+test("photoThumbnail uses Commons steps for Commons originals and leaves other hosts alone", () => {
+  assert.equal(photoThumbnail(ORIGINAL, 900), commonsThumbnail(ORIGINAL, 900));
+  assert.equal(photoThumbnail("https://example.org/photo-1?w=2560", 900), null);
+  assert.equal(photoThumbnail("http://images.unsplash.com/photo-1", 900), null);
+  assert.equal(photoLoader({ src: "https://example.org/a.jpg", width: 500 }), "https://example.org/a.jpg");
 });

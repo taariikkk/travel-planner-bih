@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Api.Infrastructure.Persistence;
 using TravelPlanner.Application.DTOs;
+using TravelPlanner.Application.Services;
 using TravelPlanner.Application.Interfaces;
 
 namespace TravelPlanner.Infrastructure.Repositories;
@@ -41,12 +42,7 @@ public sealed class DestinationDetailsRepository(ApplicationDbContext context) :
                 ? CreateTextAttribution(destination.DescriptionEnLicense, destination.DescriptionEnSourceUrl)
                 : CreateTextAttribution(destination.DescriptionLicense, destination.DescriptionSourceUrl)
             : null;
-        var imageAttribution = destination.ImageUrl is not null
-            && !string.IsNullOrWhiteSpace(destination.ImageAuthor)
-            && !string.IsNullOrWhiteSpace(destination.ImageLicense)
-            && !string.IsNullOrWhiteSpace(destination.ImageSourceUrl)
-                ? new ImageAttributionResponse(destination.ImageAuthor, destination.ImageLicense, destination.ImageSourceUrl)
-                : null;
+        var imageAttribution = DestinationPresentation.ImageAttribution(destination);
         return new(destination.Id, destination.Slug, destination.Name, destination.Region,
             description,
             translation?.BestTimeToVisit ?? destination.BestTimeToVisit,
@@ -55,7 +51,11 @@ public sealed class DestinationDetailsRepository(ApplicationDbContext context) :
             null, destination.Population, destination.ImageUrl, imageAttribution, attribution, descriptionLanguage,
             destination.Type, destination.BestSeasons,
             // An untranslated BestTimeToVisit is always Bosnian (curated seed and DestinationImportOptions defaults).
-            translation?.LanguageCode ?? "bs");
+            translation?.LanguageCode ?? "bs",
+            destination.BestMonths, destination.SuggestedStayRecommendedDays,
+            DestinationPresentation.DailyBudget(destination),
+            // Alt text belongs to a curated photo, so it is shown only with that photo's credit.
+            imageAttribution is null ? null : translation?.ImageAlt);
     }
 
     private static TextAttributionResponse? CreateTextAttribution(string? license, string? url) =>

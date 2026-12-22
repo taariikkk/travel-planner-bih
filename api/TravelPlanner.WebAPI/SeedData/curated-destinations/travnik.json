@@ -1,0 +1,23 @@
+{
+  "slug": "travnik",
+  "name": "Travnik",
+  "type": "grad",
+  "region": "Federacija BiH",
+  "location": {
+    "latitude": 44.227,
+    "longitude": 17.665
+  },
+  "descriptionBs": "Travnik je gotovo 150 godina bio sjedište bosanskih vezira i prijestonica Osmanskog carstva u Bosni, s tvrđavom koja i danas dominira gradom. Rodno mjesto je nobelovca Ive Andrića, koji je grad ovjekovječio u romanu \"Travnička hronika\". Izvor Plava voda i okolna brda daju gradu poseban ambijent, a travnički sir, spravljen po staroj recepturi, jedan je od najpoznatijih bh. sireva.",
+  "descriptionEn": "For nearly 150 years, Travnik was the seat of Bosnia's Ottoman viziers and the province's capital, with a hilltop fortress that still dominates the town. It's the birthplace of Nobel laureate Ivo Andrić, who immortalized the town in his novel \"Bosnian Chronicle.\" The Plava Voda spring and surrounding hills give the town its distinctive charm, and Travnik cheese, made to an old recipe, is one of Bosnia's best-known cheeses.",
+  "bestTimeToVisitBs": "maj-oktobar",
+  "bestTimeToVisitEn": "May-October",
+  "bestSeasons": ["spring", "summer", "autumn"],
+  "tags": ["historija", "kultura", "planina"],
+  "typicalStayDays": {
+    "min": 1,
+    "max": 2
+  },
+  "budget": {
+    "level": "budget"
+  }
+}

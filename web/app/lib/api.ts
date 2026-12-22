@@ -33,8 +33,10 @@ export type Recommendation = {
   latitude: number | null;
   longitude: number | null;
   imageUrl: string | null;
-  imageAttribution: { author: string; license: string; url: string } | null;
+  imageAttribution: { author: string; license: string; url: string; licenseUrl?: string | null } | null;
   descriptionAttribution: { license: string; url: string } | null;
+  /** Curated best months (1 = January); empty when only seasons are known. */
+  bestMonths?: number[] | null;
 };
 
 export type RecommendationReasons = {
@@ -71,7 +73,7 @@ export type NearbyDestination = {
   longitude: number;
   distanceKm: number;
   imageUrl: string | null;
-  imageAttribution: { author: string; license: string; url: string } | null;
+  imageAttribution: { author: string; license: string; url: string; licenseUrl?: string | null } | null;
 };
 
 export type DestinationSearchResponse = {

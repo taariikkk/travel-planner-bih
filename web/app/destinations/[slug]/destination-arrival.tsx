@@ -5,6 +5,7 @@ import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScrol
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Arrow } from "../../components/tok/arrow";
 import { easeOutExpo } from "../../components/tok/motion-presets";
+import { PhotoCredit } from "../../components/tok/photo-credit";
 import tok from "../../components/tok/tok.module.css";
 import { BIH_PROJECTION, BIH_SIZE } from "../../lib/bih-geo";
 import { projectToBih } from "../../lib/bih-projection";
@@ -26,6 +27,8 @@ type Props = {
   longitude?: number | null;
   imageUrl?: string | null;
   imageAttribution?: Destination["imageAttribution"];
+  /** Alt text of a curated photo in the page language; a generic one otherwise. */
+  imageAlt?: string | null;
   facts: ArrivalFacts;
   distanceFromSarajevoKm?: number | null;
   weather: ReactNode;
@@ -47,7 +50,7 @@ const subscribeNothing = () => () => {};
  * the sequence into a still photo followed by a still plate.
  */
 export function DestinationArrival({
-  name, type, region, latitude, longitude, imageUrl, imageAttribution, facts, distanceFromSarajevoKm, weather, favorite, language,
+  name, type, region, latitude, longitude, imageUrl, imageAttribution, imageAlt, facts, distanceFromSarajevoKm, weather, favorite, language,
 }: Props) {
   const labels = text[language].destinationPage.arrival;
   const reduce = useReducedMotion();
@@ -164,7 +167,7 @@ export function DestinationArrival({
           >
             <DestinationPhoto
               src={imageUrl}
-              alt={labels.photoAlt(name)}
+              alt={imageAlt?.trim() || labels.photoAlt(name)}
               sizes="100vw"
               preload
               fetchPriority="high"
@@ -202,11 +205,7 @@ export function DestinationArrival({
         <div className={styles.toolbar}>
           {weather}
           {favorite}
-          {credit && (
-            <a className={styles.credit} href={credit.url} target="_blank" rel="noreferrer">
-              {labels.photo}: {credit.author}, {credit.license}
-            </a>
-          )}
+          {credit && <PhotoCredit className={styles.credit} label={labels.photo} credit={credit} />}
         </div>
       </div>
     </section>

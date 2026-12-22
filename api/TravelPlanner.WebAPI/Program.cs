@@ -120,6 +120,8 @@ var app = builder.Build();
 if (!app.Environment.IsEnvironment("Testing"))
 {
     await using var scope = app.Services.CreateAsyncScope();
+    // First: a new curated destination must exist before its Q-id and places are attached by slug.
+    await scope.ServiceProvider.GetRequiredService<CuratedDestinationsSeeder>().SeedAsync(CancellationToken.None);
     await scope.ServiceProvider.GetRequiredService<SeedWikidataIdsSeeder>()
         .SeedAsync(CancellationToken.None);
     // After the Q-ids above: the manual layer finds destinations by ExternalId.

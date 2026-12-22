@@ -6,7 +6,7 @@ import type { GeoJSONSource, Map as MapboxMap, MapMouseEvent, SymbolLayerSpecifi
 import "mapbox-gl/dist/mapbox-gl.css";
 import { springSnappy } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
-import { commonsThumbnail } from "../../lib/commons-image";
+import { photoThumbnail } from "../../lib/commons-image";
 import { text, type Language } from "../../lib/i18n";
 import { creditHtml, type PhotoCredit } from "../../lib/photo-credit";
 import { createClusteredPlaceSource, createPlaceFeatureCollection, getMapBoundsCoordinates } from "./destination-map-data";
@@ -106,7 +106,7 @@ export default function DestinationMap({ token, center, destinationName, lensPho
   const longitude = center?.longitude ?? null;
   const hasCenter = latitude !== null && longitude !== null && Number.isFinite(latitude) && Number.isFinite(longitude)
     && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
-  const lensSrc = lensPhotoUrl ? commonsThumbnail(lensPhotoUrl, 120) ?? lensPhotoUrl : null;
+  const lensSrc = lensPhotoUrl ? photoThumbnail(lensPhotoUrl, 120) ?? lensPhotoUrl : null;
   const lensAttribution = lensSrc && lensCredit ? creditHtml(text[language].destinationPage.arrival.photo, lensCredit) : null;
   const inline = variant === "inline";
   const startZoom = START_ZOOM[variant];

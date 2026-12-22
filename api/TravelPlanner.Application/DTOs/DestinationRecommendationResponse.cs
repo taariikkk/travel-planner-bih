@@ -15,7 +15,8 @@ public sealed record DestinationRecommendationResponse(
     double? Longitude = null,
     string? ImageUrl = null,
     ImageAttributionResponse? ImageAttribution = null,
-    TextAttributionResponse? DescriptionAttribution = null);
+    TextAttributionResponse? DescriptionAttribution = null,
+    IReadOnlyList<int>? BestMonths = null);
 
 public sealed record RecommendationReasonsResponse(
     List<string> MatchingTags,
