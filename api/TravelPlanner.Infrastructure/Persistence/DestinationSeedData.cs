@@ -80,7 +80,6 @@ internal static class DestinationSeedData
     private static string GetType(string destinationName) => destinationName switch
     {
         "Jahorina" or "Bjelašnica" => "planina",
-        "Neum" => "ostalo",
         _ => "grad"
     };
 

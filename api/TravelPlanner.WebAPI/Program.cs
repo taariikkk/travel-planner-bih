@@ -122,6 +122,8 @@ if (!app.Environment.IsEnvironment("Testing"))
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<SeedWikidataIdsSeeder>()
         .SeedAsync(CancellationToken.None);
+    // After the Q-ids above: the manual layer finds destinations by ExternalId.
+    await scope.ServiceProvider.GetRequiredService<ManualDestinationsSeeder>().SeedAsync(CancellationToken.None);
     await scope.ServiceProvider.GetRequiredService<ManualPlacesSeeder>().SeedAsync(CancellationToken.None);
 }
 

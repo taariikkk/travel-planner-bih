@@ -43,6 +43,95 @@ public sealed class DestinationImportServiceTests
     }
 
     [Fact]
+    public async Task Entity_that_is_not_a_destination_is_stored_but_excluded_from_recommendations()
+    {
+        var repository = new ImportRepository();
+        var service = CreateService(repository, Data(name: "Gradski stadion") with { Type = "ostalo", IsDestination = false });
+
+        await service.ImportAsync("Q621027", default);
+
+        Assert.False(Assert.Single(repository.Items).IsRecommendationEligible);
+    }
+
+    [Fact]
+    public async Task Refresh_excludes_an_eligible_record_that_is_no_longer_a_destination()
+    {
+        var existing = ExistingDestination("Q1430945", "medjunarodni-aerodrom-banja-luka");
+        existing.ImportedAt = Now.AddDays(-30);
+        existing.IsRecommendationEligible = true;
+        var repository = new ImportRepository([existing]);
+        var service = CreateService(repository, Data() with { Type = "ostalo", IsDestination = false });
+
+        await service.ImportAsync("Q1430945", default);
+
+        Assert.False(existing.IsRecommendationEligible);
+    }
+
+    [Fact]
+    public async Task Refresh_keeps_a_manual_eligibility_of_a_non_destination()
+    {
+        var existing = ExistingDestination("Q700", "rucno-odobreno");
+        existing.ImportedAt = Now.AddDays(-30);
+        existing.IsRecommendationEligible = true;
+        existing.ManualOverrideFields = [nameof(Destination.IsRecommendationEligible)];
+        var repository = new ImportRepository([existing]);
+        var service = CreateService(repository, Data() with { IsDestination = false });
+
+        await service.ImportAsync("Q700", default);
+
+        Assert.True(existing.IsRecommendationEligible);
+    }
+
+    [Fact]
+    public async Task Refresh_never_excludes_a_curated_destination()
+    {
+        // Curated rows come from DestinationSeedData without per-field flags: the whole record is editorial.
+        var existing = ExistingDestination("Q258429", "jajce");
+        existing.Source = "manual";
+        existing.ImportedAt = Now.AddDays(-30);
+        existing.IsRecommendationEligible = true;
+        var repository = new ImportRepository([existing]);
+        var service = CreateService(repository, Data() with { IsDestination = false });
+
+        await service.ImportAsync("Q258429", default);
+
+        Assert.True(existing.IsRecommendationEligible);
+    }
+
+    [Fact]
+    public async Task Import_applies_the_manual_layer_for_the_qid_and_marks_its_fields_manual()
+    {
+        // Real case: Konjic (Q974745) is only a "human settlement" on Wikidata, a class villages share.
+        var repository = new ImportRepository();
+        var overrides = new FixedOverrides(new ManualDestinationOverride("Q974745", "grad", ["grad", "kultura"], null));
+        var service = CreateService(repository, Data(name: "Konjic") with { Type = "ostalo" }, overrides: overrides);
+
+        await service.ImportAsync("Q974745", default);
+
+        var destination = Assert.Single(repository.Items);
+        Assert.Equal("grad", destination.Type);
+        Assert.Equal(["grad", "kultura"], destination.Tags);
+        Assert.True(destination.IsRecommendationEligible);
+        Assert.Equal("wikidata", destination.Source);
+        Assert.Equal([nameof(Destination.Type), nameof(Destination.Tags)], destination.ManualOverrideFields);
+    }
+
+    [Fact]
+    public async Task Manual_layer_can_exclude_an_imported_destination_from_recommendations()
+    {
+        var repository = new ImportRepository();
+        var overrides = new FixedOverrides(new ManualDestinationOverride("Q1270190", null, null, false));
+        var service = CreateService(repository, Data(name: "Centar"), overrides: overrides);
+
+        await service.ImportAsync("Q1270190", default);
+
+        var destination = Assert.Single(repository.Items);
+        Assert.False(destination.IsRecommendationEligible);
+        Assert.Equal("grad", destination.Type);
+        Assert.Equal([nameof(Destination.IsRecommendationEligible)], destination.ManualOverrideFields);
+    }
+
+    [Fact]
     public async Task Slug_collision_uses_region_then_qid_and_existing_slug_is_stable()
     {
         var repository = new ImportRepository(
@@ -242,7 +331,7 @@ public sealed class DestinationImportServiceTests
     {
         var repository = new ImportRepository();
         var service = new DestinationImportService(
-            new DestinationProvider(Data()), new SummaryProvider(true), new UnavailableImageProvider(), repository,
+            new DestinationProvider(Data()), new SummaryProvider(true), new UnavailableImageProvider(), repository, new FixedOverrides(),
             new DestinationImportOptions { TtlHours = 24, DefaultBudgetTier = "standard", DefaultSuggestedStayMinDays = 1, DefaultSuggestedStayMaxDays = 3 },
             new FixedTimeProvider(Now));
 
@@ -259,7 +348,7 @@ public sealed class DestinationImportServiceTests
     {
         var repository = new ImportRepository();
         var service = new DestinationImportService(
-            new DestinationProvider(Data()), new UnavailableSummaryProvider(), new ImageProvider(), repository,
+            new DestinationProvider(Data()), new UnavailableSummaryProvider(), new ImageProvider(), repository, new FixedOverrides(),
             new DestinationImportOptions { TtlHours = 24, DefaultBudgetTier = "standard", DefaultSuggestedStayMinDays = 1, DefaultSuggestedStayMaxDays = 3 },
             new FixedTimeProvider(Now));
 
@@ -305,11 +394,13 @@ public sealed class DestinationImportServiceTests
         ImportRepository repository,
         DestinationData? data = null,
         DestinationProvider? wikidata = null,
-        SummaryProvider? wikipedia = null) => new(
+        SummaryProvider? wikipedia = null,
+        IManualDestinationOverrides? overrides = null) => new(
             wikidata ?? new DestinationProvider(data ?? Data()),
             wikipedia ?? new SummaryProvider(true),
             new ImageProvider(),
             repository,
+            overrides ?? new FixedOverrides(),
             new DestinationImportOptions
             {
                 TtlHours = 24,
@@ -400,6 +491,13 @@ public sealed class DestinationImportServiceTests
         }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class FixedOverrides(params ManualDestinationOverride[] items) : IManualDestinationOverrides
+    {
+        public IReadOnlyCollection<ManualDestinationOverride> All => items;
+        public ManualDestinationOverride? Find(string externalId) =>
+            items.SingleOrDefault(item => item.ExternalId.Equals(externalId, StringComparison.OrdinalIgnoreCase));
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

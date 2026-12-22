@@ -13,6 +13,7 @@ public sealed partial class DestinationImportService(
     IWikipediaSummaryProvider wikipedia,
     IImageProvider images,
     IDestinationImportRepository destinations,
+    IManualDestinationOverrides manualOverrides,
     DestinationImportOptions options,
     TimeProvider timeProvider) : IDestinationImportService
 {
@@ -67,6 +68,9 @@ public sealed partial class DestinationImportService(
                 ApplyMissingImportedData(destination, data, summaries,
                     imageResult.IsSuccess ? imageResult.Image : null, now);
             }
+
+            // The manual layer is applied last, so it wins over the import on the first import too.
+            manualOverrides.Find(normalizedQid)?.ApplyTo(destination);
 
             if (existing is null)
                 destination = await destinations.AddAsync(destination, cancellationToken);
@@ -142,7 +146,8 @@ public sealed partial class DestinationImportService(
             var hasSufficientBosnianDescription = IsManual(destination, nameof(Destination.Description))
                 ? !string.IsNullOrWhiteSpace(destination.Description)
                 : summaries.Bosnian?.IsSufficient == true;
-            destination.IsRecommendationEligible = (!options.RequireBosnianDescriptionForRecommendation || hasSufficientBosnianDescription)
+            destination.IsRecommendationEligible = data.IsDestination
+                && (!options.RequireBosnianDescriptionForRecommendation || hasSufficientBosnianDescription)
                 && (!options.RequireCoordinatesForRecommendation || data is { Latitude: not null, Longitude: not null });
         }
         destination.ImportedAt = importedAt;
@@ -182,6 +187,11 @@ public sealed partial class DestinationImportService(
             destination.ImageSourceUrl = image?.SourceUrl;
         }
 
+        // A refresh only fills gaps, but an imported record that is not a destination must leave
+        // recommendations. A curated (manual) record is editorial as a whole and keeps its eligibility.
+        if (!data.IsDestination && !IsCurated(destination) && !IsManual(destination, nameof(Destination.IsRecommendationEligible)))
+            destination.IsRecommendationEligible = false;
+
         destination.ImportedAt = importedAt;
     }
 
@@ -214,6 +224,9 @@ public sealed partial class DestinationImportService(
 
         return MultipleHyphensPattern().Replace(builder.ToString(), "-").Trim('-');
     }
+
+    private static bool IsCurated(Destination destination) =>
+        string.Equals(destination.Source, "manual", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsManual(Destination destination, string field) =>
         destination.ManualOverrideFields.Contains(field, StringComparer.OrdinalIgnoreCase);

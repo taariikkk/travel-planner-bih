@@ -13,7 +13,9 @@ public sealed record DestinationData(
     string? BosnianWikipediaArticle,
     string? EnglishWikipediaArticle,
     // Canonical entity name from configuration (Wikidata:Regions), not a Wikidata label.
-    string? Region);
+    string? Region,
+    // False for a stadium, an airport, a municipality or a craft: data about BiH, but not a place to travel to.
+    bool IsDestination = true);
 
 public sealed record DestinationDataResult(bool IsSuccess, DestinationData? Data, string? Error)
 {

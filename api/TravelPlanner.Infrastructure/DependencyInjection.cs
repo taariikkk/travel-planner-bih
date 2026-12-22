@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using TravelPlanner.Application.Interfaces;
 using TravelPlanner.Application.Services;
@@ -134,6 +135,8 @@ public static class DependencyInjection
         services.AddScoped<IWeatherSnapshotRepository, WeatherSnapshotRepository>();
         services.AddScoped<IDestinationImportRepository, DestinationImportRepository>();
         services.AddScoped<SeedWikidataIdsSeeder>();
+        services.AddSingleton<IManualDestinationOverrides>(provider => ManualDestinations.Load(provider.GetRequiredService<IHostEnvironment>()));
+        services.AddScoped<ManualDestinationsSeeder>();
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
 

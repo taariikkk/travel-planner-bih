@@ -273,7 +273,7 @@ namespace TravelPlanner.Api.Migrations
                             SuggestedStayMaxDays = 5,
                             SuggestedStayMinDays = 3,
                             Tags = new List<string> { "more", "porodica", "wellness" },
-                            Type = "ostalo"
+                            Type = "grad"
                         },
                         new
                         {
