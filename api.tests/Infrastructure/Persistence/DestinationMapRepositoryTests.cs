@@ -19,7 +19,7 @@ public sealed class DestinationMapRepositoryTests
             CREATE TEMP TABLE "Place" (LIKE public."Place" INCLUDING ALL) ON COMMIT DROP;
             CREATE TEMP TABLE "DestinationPlace" (LIKE public."DestinationPlace" INCLUDING ALL) ON COMMIT DROP
             """);
-        var destination = await context.Destinations.FirstAsync();
+        var destination = await SeededDestinationAsync(context);
         var prefix = $"Map cluster test {Guid.NewGuid():N}";
         var places = Enumerable.Range(0, 80).Select(index => new Place
         {
@@ -84,7 +84,7 @@ public sealed class DestinationMapRepositoryTests
             CREATE TEMP TABLE "Place" (LIKE public."Place" INCLUDING ALL) ON COMMIT DROP;
             CREATE TEMP TABLE "DestinationPlace" (LIKE public."DestinationPlace" INCLUDING ALL) ON COMMIT DROP
             """);
-        var destination = await context.Destinations.FirstAsync();
+        var destination = await SeededDestinationAsync(context);
         var repository = new DestinationMapRepository(context);
 
         var empty = await repository.GetPlacesBySlugAsync(destination.Slug, default);
@@ -95,6 +95,11 @@ public sealed class DestinationMapRepositoryTests
         Assert.Null(missing);
         await transaction.RollbackAsync();
     }
+
+    // A fixed seeded destination, not an arbitrary row: other test classes commit and delete
+    // temporary destinations, and an unordered First() can return one of them mid-delete.
+    private static Task<Destination> SeededDestinationAsync(ApplicationDbContext context) =>
+        context.Destinations.SingleAsync(destination => destination.Slug == "sarajevo");
 
     private static ApplicationDbContext CreateContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()
         .UseNpgsql(Environment.GetEnvironmentVariable("TEST_POSTGIS_CONNECTION"), options => options.UseNetTopologySuite()).Options);
