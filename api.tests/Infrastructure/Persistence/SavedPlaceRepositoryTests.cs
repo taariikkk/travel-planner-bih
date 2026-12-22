@@ -13,7 +13,7 @@ public sealed class SavedPlaceRepositoryTests
     {
         await using var context = CreateContext();
         var user = await AddUserAsync(context);
-        var destinationId = await context.Destinations.Select(destination => destination.Id).FirstAsync();
+        var destinationId = await SeededDestinationIdAsync(context, "sarajevo");
         var repository = new SavedPlaceRepository(context);
 
         var first = await repository.AddAsync(new SavedPlace(user.Id, destinationId, null), default);
@@ -33,7 +33,7 @@ public sealed class SavedPlaceRepositoryTests
         await using var context = CreateContext();
         var owner = await AddUserAsync(context);
         var otherUser = await AddUserAsync(context);
-        var destinationId = await context.Destinations.Select(destination => destination.Id).FirstAsync();
+        var destinationId = await SeededDestinationIdAsync(context, "sarajevo");
         var repository = new SavedPlaceRepository(context);
         var savedPlace = await repository.AddAsync(new SavedPlace(owner.Id, destinationId, null), default);
 
@@ -61,7 +61,7 @@ public sealed class SavedPlaceRepositoryTests
         await using var context = CreateContext();
         var firstUser = await AddUserAsync(context);
         var secondUser = await AddUserAsync(context);
-        var destinations = await context.Destinations.Select(destination => destination.Id).Take(2).ToListAsync();
+        Guid[] destinations = [await SeededDestinationIdAsync(context, "sarajevo"), await SeededDestinationIdAsync(context, "mostar")];
         var repository = new SavedPlaceRepository(context);
         Assert.NotNull(await repository.AddAsync(new SavedPlace(firstUser.Id, destinations[0], null), default));
         Assert.NotNull(await repository.AddAsync(new SavedPlace(secondUser.Id, destinations[1], null), default));
@@ -79,7 +79,7 @@ public sealed class SavedPlaceRepositoryTests
     {
         await using var context = CreateContext();
         var user = await AddUserAsync(context);
-        var destinationId = await context.Destinations.Select(destination => destination.Id).FirstAsync();
+        var destinationId = await SeededDestinationIdAsync(context, "sarajevo");
         var place = new Place
         {
             Id = Guid.NewGuid(), DestinationLinks = [new() { DestinationId = destinationId, IsManual = true }], Name = "Saved place constraint test", Category = "attraction",
@@ -112,6 +112,11 @@ public sealed class SavedPlaceRepositoryTests
 
     private static ApplicationDbContext CreateContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()
         .UseNpgsql(Environment.GetEnvironmentVariable("TEST_POSTGIS_CONNECTION"), options => options.UseNetTopologySuite()).Options);
+
+    // A fixed seeded destination, not an arbitrary row: other test classes commit and delete
+    // temporary destinations, and an unordered First() can return one of them mid-delete.
+    private static Task<Guid> SeededDestinationIdAsync(ApplicationDbContext context, string slug) =>
+        context.Destinations.Where(destination => destination.Slug == slug).Select(destination => destination.Id).SingleAsync();
 
     private static async Task<User> AddUserAsync(ApplicationDbContext context)
     {
