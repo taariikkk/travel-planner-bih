@@ -26,6 +26,54 @@ export function formatLocation(region: string | null | undefined, language: Lang
   return `${country}, ${formatRegion(trimmed, language)}`;
 }
 
+/** What a curated daily budget leaves out (the API sends these keys). */
+const budgetExclusions: Record<Language, Record<string, string>> = {
+  bs: { accommodation: "smještaj", transport: "prijevoz", activities: "ture" },
+  en: { accommodation: "accommodation", transport: "transport", activities: "tours" },
+};
+
+const monthNames: Record<Language, readonly string[]> = {
+  bs: ["januar", "februar", "mart", "april", "maj", "jun", "jul", "august", "septembar", "oktobar", "novembar", "decembar"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+
+/**
+ * Best months (1 = January) as ranges of neighbouring months, a range may run across the new year:
+ * [4, 5, 9, 10] → "april–maj i septembar–oktobar". Null when there are no valid months.
+ */
+export function formatMonths(months: readonly number[] | null | undefined, language: Language): string | null {
+  const set = new Set((months ?? []).filter((month) => Number.isInteger(month) && month >= 1 && month <= 12));
+  if (set.size === 0) return null;
+  if (set.size === 12) return text[language].destinationPage.story.allYear;
+  const next = (month: number) => (month % 12) + 1;
+  const previous = (month: number) => ((month + 10) % 12) + 1;
+  const ranges: { start: number; end: number }[] = [];
+  // A range starts at a month whose previous month is not a best month.
+  for (let start = 1; start <= 12; start++) {
+    if (!set.has(start) || set.has(previous(start))) continue;
+    let end = start;
+    while (set.has(next(end))) end = next(end);
+    ranges.push({ start, end });
+  }
+  // In the order of the year: a range across the new year holds January, so it comes first.
+  const firstMonth = ({ start, end }: { start: number; end: number }) => (start > end ? 1 : start);
+  const names = monthNames[language];
+  const labels = ranges.sort((left, right) => firstMonth(left) - firstMonth(right))
+    .map(({ start, end }) => (start === end ? names[start - 1] : `${names[start - 1]}–${names[end - 1]}`));
+  return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(labels);
+}
+
+/** A KM (BAM) range per the language: "45–80 KM" in Bosnian, "45–80 BAM" in English. */
+export function formatKmRange(range: { min: number; max: number }, language: Language): string {
+  const number = new Intl.NumberFormat(language === "bs" ? "bs-BA" : "en-GB", { maximumFractionDigits: 2 });
+  const amount = range.min === range.max ? number.format(range.max) : `${number.format(range.min)}–${number.format(range.max)}`;
+  return `${amount} ${text[language].destinationPage.story.currency}`;
+}
+
+export function formatRecommendedStay(days: number, language: Language): string {
+  return language === "bs" ? `idealno ${days} ${pluralBs(days, "dan", "dana", "dana")}` : `ideally ${days} ${days === 1 ? "day" : "days"}`;
+}
+
 export function formatStayRange(min: number, max: number, language: Language): string {
   const range = min === max ? `${max}` : `${min}–${max}`;
   const unit = language === "bs" ? pluralBs(max, "dan", "dana", "dana") : max === 1 ? "day" : "days";
@@ -201,6 +249,12 @@ export const text = {
         readLess: "Prikaži manje",
         whenToGo: "Kada doći",
         howLong: "Koliko ostati",
+        allYear: "cijele godine",
+        budget: "Dnevni trošak",
+        budgetNote: "Po osobi, okvirno.",
+        budgetParts: { mealsAndDrinks: "Hrana i piće", admissions: "Ulaznice" },
+        budgetExcludes: (items: readonly string[]) => `Ne uključuje ${new Intl.ListFormat("bs", { type: "conjunction" }).format(items.map((item) => budgetExclusions.bs[item] ?? item))}.`,
+        currency: "KM",
         tags: "Oznake",
         empty: "Opis za ovu destinaciju još nije dostupan.",
         languageNote: { bs: "Opis je dostupan samo na bosanskom.", en: "Opis je dostupan samo na engleskom." },
@@ -465,6 +519,12 @@ export const text = {
         readLess: "Show less",
         whenToGo: "When to go",
         howLong: "How long to stay",
+        allYear: "all year",
+        budget: "Daily spend",
+        budgetNote: "Per person, approximate.",
+        budgetParts: { mealsAndDrinks: "Food and drink", admissions: "Admissions" },
+        budgetExcludes: (items: readonly string[]) => `Excludes ${new Intl.ListFormat("en", { type: "conjunction" }).format(items.map((item) => budgetExclusions.en[item] ?? item))}.`,
+        currency: "BAM",
         tags: "Tags",
         empty: "A description for this destination isn't available yet.",
         languageNote: { bs: "This description is only available in Bosnian.", en: "This description is only available in English." },

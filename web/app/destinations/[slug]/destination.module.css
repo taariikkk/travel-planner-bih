@@ -54,6 +54,8 @@
 .plateCaption > span { color: var(--stone); font-size: 13px; }
 .plateCaption .plateCredit { margin-top: 6px; color: rgb(236 230 218 / 46%); font-size: 11px; transition: color .3s var(--ease-out); }
 .plateCaption .plateCredit:hover, .plateCaption .plateCredit:focus-visible { color: var(--limestone); }
+.plateCaption .plateCredit a { color: inherit; text-decoration: none; }
+.plateCaption .plateCredit a:hover, .plateCaption .plateCredit a:focus-visible { color: var(--limestone); }
 
 .closingCopy { display: grid; justify-items: start; gap: 28px; }
 .closingHead { display: grid; gap: 18px; }

@@ -22,3 +22,10 @@ test("creditHtml escapes every value it puts into the map attribution", () => {
     '<a href="https://example.org/?a=1&amp;b=&#39;2&#39;" target="_blank" rel="noreferrer">Foto: &lt;b&gt;Ana&lt;/b&gt; &amp; Co, CC &quot;BY&quot;</a>',
   );
 });
+
+test("creditedPhoto keeps an https licence link and drops any other", () => {
+  const credit = { ...full, licenseUrl: "https://unsplash.com/license" };
+  assert.equal(creditedPhoto("https://images.unsplash.com/photo-1", credit).credit.licenseUrl, "https://unsplash.com/license");
+  assert.equal(creditedPhoto("https://images.unsplash.com/photo-1", { ...full, licenseUrl: "javascript:alert(1)" }).credit.licenseUrl, undefined);
+  assert.equal(creditedPhoto("https://images.unsplash.com/photo-1", { ...full, licenseUrl: null }).credit.licenseUrl, undefined);
+});

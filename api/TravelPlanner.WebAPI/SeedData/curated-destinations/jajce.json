@@ -1,0 +1,23 @@
+{
+  "slug": "jajce",
+  "name": "Jajce",
+  "type": "grad",
+  "region": "Federacija BiH",
+  "location": {
+    "latitude": 44.338,
+    "longitude": 17.27
+  },
+  "descriptionBs": "Jajce je jedini grad na svijetu sa vodopadom usred samog centra — Pliva se sa oko 20 metara visine uliva u Vrbas, tik ispod srednjovjekovne tvrđave koja je nekad bila posljednje uporište nezavisnog Bosanskog kraljevstva. U gradu je 1943. održano drugo zasjedanje AVNOJ-a, kojim je postavljen temelj socijalističke Jugoslavije. Nekoliko kilometara uzvodno, stara vodenice na Plivskim jezerima (\"mlinčići\") dodatno svjedoče o dugoj istoriji ovog malog, ali slojevitog grada.",
+  "descriptionEn": "Jajce is the only town in the world with a waterfall right at its center — the Pliva plunges roughly 20 meters into the Vrbas, just below the medieval fortress that was once the last stronghold of the independent Bosnian Kingdom. In 1943 the town hosted the second AVNOJ session, which laid the foundation for socialist Yugoslavia. A few kilometers upstream, old watermills on the Pliva Lakes (\"mlinčići\") add another layer to this small but historically rich town.",
+  "bestTimeToVisitBs": "maj-oktobar",
+  "bestTimeToVisitEn": "May-October",
+  "bestSeasons": ["spring", "summer", "autumn"],
+  "tags": ["historija", "priroda", "rijeka"],
+  "typicalStayDays": {
+    "min": 2,
+    "max": 3
+  },
+  "budget": {
+    "level": "standard"
+  }
+}

@@ -1,4 +1,12 @@
-export type ImageAttribution = { author: string; license: string; url: string };
+/** `licenseUrl` is set for curated photos only. */
+export type ImageAttribution = { author: string; license: string; url: string; licenseUrl?: string | null };
+/** KM (BAM) per person per day; `excludes` holds keys: accommodation, transport, activities. */
+export type DailyBudget = {
+  total: { min: number; max: number };
+  mealsAndDrinks: { min: number; max: number } | null;
+  admissions: { min: number; max: number } | null;
+  excludes: string[];
+};
 export type TextAttribution = { license: string; url: string };
 export type Place = { id: string; name: string; category: string; latitude: number; longitude: number; imageUrl?: string | null; imageAttribution?: ImageAttribution | null;
   metadata?: { descriptionBs: string | null; descriptionEn: string | null; description: string | null;
@@ -15,6 +23,9 @@ export type Destination = {
   population?: number | null; imageUrl?: string | null; imageAttribution?: ImageAttribution | null;
   descriptionAttribution?: TextAttribution | null; descriptionLanguage?: "bs" | "en" | null;
   type?: string; bestSeasons?: string[]; bestTimeToVisitLanguage?: "bs" | "en" | null;
+  /** Curated best months (1 = January); empty or missing when only seasons are known. */
+  bestMonths?: number[] | null; suggestedStayRecommendedDays?: number | null;
+  dailyBudget?: DailyBudget | null; imageAlt?: string | null;
 };
 
 export type WeatherForecastDay = {

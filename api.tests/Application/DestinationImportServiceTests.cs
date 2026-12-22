@@ -85,7 +85,7 @@ public sealed class DestinationImportServiceTests
     [Fact]
     public async Task Refresh_never_excludes_a_curated_destination()
     {
-        // Curated rows come from DestinationSeedData without per-field flags: the whole record is editorial.
+        // A curated row is editorial as a whole, even one without per-field flags (written before the curated JSON layer).
         var existing = ExistingDestination("Q258429", "jajce");
         existing.Source = "manual";
         existing.ImportedAt = Now.AddDays(-30);

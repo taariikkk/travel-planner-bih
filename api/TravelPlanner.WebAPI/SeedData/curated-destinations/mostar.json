@@ -1,0 +1,37 @@
+{
+  "slug": "mostar",
+  "name": "Mostar",
+  "type": "grad",
+  "region": "Federacija BiH",
+  "location": {
+    "latitude": 43.3373,
+    "longitude": 17.815
+  },
+  "descriptionBs": "Iz Kujundžiluka pređi Stari most i prati Radobolju do Krive ćuprije. Na povratku preko Lučkog mosta vidi se cijeli kameni luk iznad Neretve. Drugi dan ostavi za avliju Muslibegovića kuće, šetnju od Musale do Španskog trga i pogled na grad s Fortice.",
+  "descriptionEn": "Walk through Kujundžiluk, cross the Old Bridge and follow the Radobolja to the Crooked Bridge. On the way back, Lučki Bridge frames the entire stone arch above the Neretva. Save a second day for the courtyard of Muslibegović House, a walk from Musala to Spanish Square and the view from Fortica.",
+  "bestMonths": [4, 5, 9, 10],
+  "tags": ["historija", "grad", "hrana", "priroda"],
+  "typicalStayDays": {
+    "min": 1,
+    "max": 2,
+    "recommended": 2
+  },
+  "budget": {
+    "level": "standard",
+    "perPersonPerDayKm": {
+      "mealsAndDrinks": [35, 55],
+      "admissions": [10, 25],
+      "total": [45, 80]
+    },
+    "excludes": ["accommodation", "transport", "activities"]
+  },
+  "image": {
+    "url": "https://images.unsplash.com/photo-1569086038412-d20a387dffc1?w=2560&q=80&fm=jpg&fit=max",
+    "author": "Kenneth Sonntag",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "sourceUrl": "https://unsplash.com/photos/XVv47YyUBXM",
+    "altBs": "Stari most nad Neretvom odozgo, u kasnopopodnevnom svjetlu: kamene kuće i kule na obje obale, a iza grada strma planina.",
+    "altEn": "The Old Bridge over the Neretva seen from above in late-afternoon light, with stone houses and towers on both banks and a steep mountain behind the town."
+  }
+}

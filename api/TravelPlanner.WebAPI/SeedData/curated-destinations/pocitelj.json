@@ -1,0 +1,23 @@
+{
+  "slug": "pocitelj",
+  "name": "Počitelj",
+  "type": "grad",
+  "region": "Federacija BiH",
+  "location": {
+    "latitude": 43.134,
+    "longitude": 17.732
+  },
+  "descriptionBs": "Počitelj je izuzetno dobro očuvano srednjovjekovno i osmansko naselje na strmoj obali Neretve, sa kamenom kulom, Hadži-Alijinom džamijom iz 16. stoljeća i uskim stepeništima koja se penju kroz staro jezgro. Od 1960-ih grad je poznat i kao umjetnička kolonija, koja mu je donijela dodatni sloj kulturnog života uz srednjovjekovnu arhitekturu.",
+  "descriptionEn": "Počitelj is an exceptionally well-preserved medieval and Ottoman-era settlement perched above the Neretva River, with a stone tower, the 16th-century Hadži-Alija Mosque, and narrow stepped lanes climbing through the old core. Since the 1960s the town has also been known as an artists' colony, adding a layer of living culture to its medieval architecture.",
+  "bestTimeToVisitBs": "april-oktobar",
+  "bestTimeToVisitEn": "April-October",
+  "bestSeasons": ["spring", "summer", "autumn"],
+  "tags": ["historija", "kultura", "rijeka"],
+  "typicalStayDays": {
+    "min": 1,
+    "max": 2
+  },
+  "budget": {
+    "level": "budget"
+  }
+}

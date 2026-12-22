@@ -57,10 +57,20 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             ConfigureStringList(entity.Property(destination => destination.BestSeasons));
             ConfigureStringList(entity.Property(destination => destination.Tags));
             ConfigureStringList(entity.Property(destination => destination.ManualOverrideFields));
+            ConfigureStringList(entity.Property(destination => destination.DailyBudgetExcludes));
+            entity.Property(destination => destination.BestMonths).HasColumnType("integer[]")
+                .Metadata.SetValueComparer(new ValueComparer<List<int>>(
+                    (left, right) => left!.SequenceEqual(right!),
+                    values => values.Aggregate(0, HashCode.Combine),
+                    values => values.ToList()));
+            foreach (var amount in new[] { nameof(Destination.DailyBudgetMinKm), nameof(Destination.DailyBudgetMaxKm),
+                         nameof(Destination.DailyMealsMinKm), nameof(Destination.DailyMealsMaxKm),
+                         nameof(Destination.DailyAdmissionsMinKm), nameof(Destination.DailyAdmissionsMaxKm) })
+                entity.Property(amount).HasPrecision(8, 2);
             entity.HasIndex(destination => destination.ExternalId).IsUnique().HasFilter("\"ExternalId\" IS NOT NULL");
             entity.HasIndex(destination => destination.Slug).IsUnique();
             entity.HasIndex(destination => destination.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
-            entity.HasData(DestinationSeedData.Destinations);
+            // Curated content is not seeded here: CuratedDestinationsSeeder writes it from SeedData/curated-destinations.
         });
 
         modelBuilder.Entity<DestinationTranslation>(entity =>
@@ -72,7 +82,6 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.HasIndex(translation => new { translation.DestinationId, translation.LanguageCode }).IsUnique();
             entity.HasOne(translation => translation.Destination).WithMany(destination => destination.Translations)
                 .HasForeignKey(translation => translation.DestinationId).OnDelete(DeleteBehavior.Cascade);
-            entity.HasData(DestinationSeedData.Translations);
         });
 
         modelBuilder.Entity<Place>(entity =>

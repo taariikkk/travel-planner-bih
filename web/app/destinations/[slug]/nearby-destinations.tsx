@@ -3,6 +3,7 @@
 import { useInView } from "motion/react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { PhotoCredit } from "../../components/tok/photo-credit";
 import tok from "../../components/tok/tok.module.css";
 import { CardPlaceholder } from "../../explore/card-placeholder";
 import { apiFetch, type NearbyDestination } from "../../lib/api";
@@ -97,7 +98,7 @@ export function NearbyDestinations({ slug, language }: { slug: string; language:
             </span>
           </Link>
           {photo ? <p className={styles.credit}>
-            <a href={photo.credit.url} target="_blank" rel="noreferrer">{photoLabel}: {photo.credit.author}, {photo.credit.license}</a>
+            <PhotoCredit label={photoLabel} credit={photo.credit} />
           </p> : null}
         </li>;
       })}

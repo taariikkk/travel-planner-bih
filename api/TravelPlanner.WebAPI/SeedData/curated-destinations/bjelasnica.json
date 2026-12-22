@@ -1,0 +1,23 @@
+{
+  "slug": "bjelasnica",
+  "name": "Bjelašnica",
+  "type": "planina",
+  "region": "Federacija BiH",
+  "location": {
+    "latitude": 43.715,
+    "longitude": 18.288
+  },
+  "descriptionBs": "Domaćin muških alpskih disciplina na Olimpijadi 1984, Bjelašnica danas spaja moderne skijaške staze sa autentičnim planinskim selom Lukomirom — najvišim i najizolovanijim naseljenim mjestom u BiH, gdje se i dalje čuvaju stari stećci i pastirski način života. Ljeti je planina omiljena među planinarima i biciklistima zbog netaknute prirode i pogleda na okolne vrhove.",
+  "descriptionEn": "Host of the men's alpine skiing events at the 1984 Olympics, Bjelašnica today pairs modern ski slopes with the authentic mountain village of Lukomir — the highest and most isolated inhabited settlement in Bosnia, where medieval stećci tombstones and a traditional shepherding life endure. In summer the mountain draws hikers and cyclists for its untouched landscape and panoramic views.",
+  "bestTimeToVisitBs": "decembar-mart (zima), jun-septembar (planinarenje)",
+  "bestTimeToVisitEn": "December-March (skiing), June-September (hiking)",
+  "bestSeasons": ["winter", "summer"],
+  "tags": ["planina", "zima", "avantura", "priroda"],
+  "typicalStayDays": {
+    "min": 2,
+    "max": 3
+  },
+  "budget": {
+    "level": "standard"
+  }
+}

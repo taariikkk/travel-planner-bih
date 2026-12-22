@@ -119,6 +119,9 @@
 }
 .credit { flex-basis: 100%; color: rgb(236 230 218 / 58%); font-size: 11px; text-align: right; text-decoration: none; }
 .credit:hover { color: var(--limestone); }
+/* A credit with a licence link is a line with two links (PhotoCredit); they keep the line's look. */
+.credit a { color: inherit; text-decoration: none; }
+.credit a:hover, .credit a:focus-visible { color: var(--limestone); }
 
 @media (max-width: 719px) {
   .platePlaced {

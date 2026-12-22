@@ -1,0 +1,23 @@
+{
+  "slug": "visegrad",
+  "name": "Višegrad",
+  "type": "grad",
+  "region": "Republika Srpska",
+  "location": {
+    "latitude": 43.782,
+    "longitude": 19.293
+  },
+  "descriptionBs": "Višegrad je nosilac Mehmed-paša Sokolović mosta iz 1577. godine, remek-djela osmanske arhitekture pod zaštitom UNESCO-a, koji je Ivo Andrić ovjekovječio u romanu \"Na Drini ćuprija\" za koji je dobio Nobelovu nagradu. U blizini se nalazi i Andrićgrad, kamena gradska četvrt posvećena piščevom djelu, koju je podigao reditelj Emir Kusturica.",
+  "descriptionEn": "Višegrad is home to the 1577 Mehmed Paša Sokolović Bridge, a masterpiece of Ottoman architecture and a UNESCO World Heritage Site, immortalized by Ivo Andrić in his Nobel Prize-winning novel \"The Bridge on the Drina.\" Nearby stands Andrićgrad, a stone town quarter built by director Emir Kusturica in tribute to the writer's work.",
+  "bestTimeToVisitBs": "maj-oktobar",
+  "bestTimeToVisitEn": "May-October",
+  "bestSeasons": ["spring", "summer", "autumn"],
+  "tags": ["historija", "kultura", "rijeka"],
+  "typicalStayDays": {
+    "min": 1,
+    "max": 2
+  },
+  "budget": {
+    "level": "budget"
+  }
+}

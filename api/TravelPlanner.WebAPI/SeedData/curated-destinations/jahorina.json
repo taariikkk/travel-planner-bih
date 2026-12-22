@@ -1,0 +1,23 @@
+{
+  "slug": "jahorina",
+  "name": "Jahorina",
+  "type": "planina",
+  "region": "Republika Srpska",
+  "location": {
+    "latitude": 43.735,
+    "longitude": 18.569
+  },
+  "descriptionBs": "Jahorina je bila domaćin ženskih alpskih disciplina na Zimskim olimpijskim igrama 1984. godine i od tada je najpoznatije skijalište u BiH, sa vrhom Ogorjelica na oko 1916 metara nadmorske visine. Van sezone skijanja, planina nudi staze za planinarenje i biciklizam okružene bukovom šumom, uz čist planinski vazduh svega pola sata vožnje od Sarajeva.",
+  "descriptionEn": "Jahorina hosted the women's alpine skiing events at the 1984 Winter Olympics and remains Bosnia's best-known ski resort, with its Ogorjelica peak reaching around 1,916 meters. Outside ski season, the mountain offers hiking and biking trails through beech forest, with clean mountain air just half an hour from Sarajevo.",
+  "bestTimeToVisitBs": "decembar-mart (zima), jun-septembar (planinarenje)",
+  "bestTimeToVisitEn": "December-March (skiing), June-September (hiking)",
+  "bestSeasons": ["winter", "summer"],
+  "tags": ["planina", "zima", "avantura"],
+  "typicalStayDays": {
+    "min": 2,
+    "max": 4
+  },
+  "budget": {
+    "level": "premium"
+  }
+}

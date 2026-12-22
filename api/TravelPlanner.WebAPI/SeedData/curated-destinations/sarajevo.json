@@ -1,0 +1,23 @@
+{
+  "slug": "sarajevo",
+  "name": "Sarajevo",
+  "type": "grad",
+  "region": "Federacija BiH",
+  "location": {
+    "latitude": 43.859,
+    "longitude": 18.429
+  },
+  "descriptionBs": "Grad koji je Isa-beg Isaković osnovao 1462. godine oko trgovačke čaršije, danas poznate kao Baščaršija — lavirint kaldrmisanih uličica, Sebilj fontane i Vijećnice čija je obnovljena kupola simbol grada. Sarajevo nosi tragove i osmanskog, i austrougarskog, i socijalističkog nasljeđa: od Latinske ćuprije gdje je počeo Prvi svjetski rat, preko olimpijskog duha 1984. godine, do Tunela spasa koji je grad održao u životu tokom opsade. Uz sve to, čaršijska kafa, ćevapi i burek čine Sarajevo gradom koji se jednako doživljava svim čulima.",
+  "descriptionEn": "Founded in 1462 by Isa-beg Isaković around a trading bazaar now known as Baščaršija — a maze of cobbled lanes, the Sebilj fountain, and the City Hall (Vijećnica) whose rebuilt dome has become a city symbol. Sarajevo carries layers of Ottoman, Austro-Hungarian, and socialist heritage: from the Latin Bridge where World War I began, through the Olympic spirit of 1984, to the Tunnel of Hope that kept the city alive during the siege. Strong coffee, ćevapi, and burek round out a city best experienced with every sense.",
+  "bestTimeToVisitBs": "april-oktobar",
+  "bestTimeToVisitEn": "April-October",
+  "bestSeasons": ["spring", "summer", "autumn"],
+  "tags": ["historija", "kultura", "grad", "hrana"],
+  "typicalStayDays": {
+    "min": 2,
+    "max": 4
+  },
+  "budget": {
+    "level": "standard"
+  }
+}

@@ -116,7 +116,21 @@ destinacijama se **ne piše u kod**. Ide u bazu na jedan od dva načina:
   samo za stvarne rute (itinerer).
 - **Ručni podaci** (mjesta, smještaj) žive u JSON fajlovima u repou koje učitava
   idempotentan seeder (`Source = manual`), ne u C# kodu. Ručni zapis povezan sa OSM
-  zapisom preko `ExternalId` nadjačava uvezeni, bez duplikata.
+  zapisom preko `ExternalId` nadjačava uvezeni, bez duplikata. Ručna mjesta su u
+  `SeedData/manual-places/{slug}.json`, jedan fajl po destinaciji; `key` i
+  `externalId` su jedinstveni preko svih fajlova. Kategoriju birati najužu
+  (`museum`, `viewpoint`, `historic`...), ne `attraction` za sve, jer po njoj
+  rade filteri na stranici destinacije.
+- **Kurirane destinacije** (Sarajevo, Mostar...) su u
+  `SeedData/curated-destinations/{slug}.json`, jedan fajl po destinaciji, ne u
+  C# kodu. `CuratedDestinationsSeeder` ih na startu upisuje po slugu (prvi u nizu
+  seedera), a svako polje koje fajl postavi ide u `ManualOverrideFields`, pa ga
+  uvoz ne prepisuje. Fotografija je izuzetak: bez bloka `image` daje je uvoz.
+  `bestMonths` (iz kojih se izvode sezone: sezona važi kad su dva od njena tri
+  mjeseca najbolja) ili `bestSeasons` uz tekst `bestTimeToVisitBs/En`, nikad
+  oboje. Dnevni budžet je u KM po osobi (`budget.perPersonPerDayKm`), okvirno;
+  `excludes` su ključevi `accommodation`, `transport`, `activities`. Seeder
+  nikad ne briše destinaciju čiji je fajl uklonjen.
 - **Šta nije destinacija**: tip dolazi iz `Wikidata:ClassTypeMappings` (P31), a
   `Wikidata:ExcludedClasses` (stadion, aerodrom, stanica, općina, zanat,
   nematerijalna baština) isključuje zapis iz Wikidata pretrage i preporuka, osim
@@ -221,7 +235,8 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Prijava i registracija (`app/components/auth-form.tsx`): Stari most (Yu Siang Teo, Unsplash) u luku pored forme, obrađen `grade-photo.mjs`; polja su pill kao pretraga na "Istraži", a kredit ostaje vidljiv ispod luka.
 - Stranica destinacije (`app/destinations/[slug]/`): fotografija nije u luku, nego se na skrol zatvara u leću na stvarnoj lokaciji na obrisu BiH (geometrija u `arrival-geometry.ts`). Mjesta su na mapi u samoj stranici (`places-map-preview.tsx`, kooperativni gestovi da skrol stranice ne zumira mapu), a kompas (`places-compass-dial.tsx`) je ruža vjetrova u uglu mape: sjever gore, svako mjesto po stvarnom smjeru i udaljenosti, i ono van prikaza mape. Hover se dijeli između kompasa, mape i izdvojenih mjesta; klik otvara explorer preko cijele stranice. Mapa na stranici učitava Mapbox tek kad se približi ekranu. Explorer učitava svoju mapu najviše jednom po posjeti. Raspored sekcije mjesta ide po linijama grida, bez `grid-area`.
 - Mapa destinacije je noćni Mapbox Standard u Tok paleti, a satelit je na zahtjev. Oporavak od 429 i grešaka tokena je u `map-recovery.ts`: satelit tiho pada na noćnu mapu, a prekidač odbrojava. Nema bannera.
-- Commons slike se traže samo u standardnim širinama (120, 250, 330, 500, 960, 1280, 1920, 3840) kroz `web/app/lib/commons-image.ts`. Nestandardne širine Wikimedia ograničava (429).
+- Commons slike se traže samo u standardnim širinama (120, 250, 330, 500, 960, 1280, 1920, 3840) kroz `web/app/lib/commons-image.ts`. Nestandardne širine Wikimedia ograničava (429). Unsplash slike destinacija (`images.unsplash.com`) idu kroz isti `photoThumbnail`/`photoLoader` sa parametrom `w` u istim koracima.
+- Kurirana fotografija destinacije ima alt tekst na oba jezika i link licence (`licenseUrl`); kredit tada ima dva linka (autor → izvor, licenca → tekst licence) kroz `components/tok/photo-credit.tsx`. Mostar: Kenneth Sonntag, Unsplash (`XVv47YyUBXM`).
 
 Ostali ekrani će se prebacivati na novi stil postepeno; dok se to ne desi, ne
 miješati stari krem/zeleni stil sa novim unutar istog ekrana.

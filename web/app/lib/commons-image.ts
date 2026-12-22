@@ -25,3 +25,26 @@ export function commonsThumbnail(url: string, requested: number): string | null 
 export function commonsLoader({ src, width }: { src: string; width: number; quality?: number }): string {
   return commonsThumbnail(src, width) ?? src;
 }
+
+/**
+ * A sized copy of a destination photo: a Commons thumbnail, or an Unsplash photo with its `w` parameter set
+ * (Unsplash resizes on its CDN; the same steps as Commons keep the browser cache small). Null for any other source.
+ */
+export function photoThumbnail(url: string, requested: number): string | null {
+  const commons = commonsThumbnail(url, requested);
+  if (commons) return commons;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "images.unsplash.com") return null;
+  parsed.searchParams.set("w", String(commonsWidth(requested)));
+  return parsed.toString();
+}
+
+/** `next/image` loader for destination photos: Commons and Unsplash in a sized copy, anything else as it is. */
+export function photoLoader({ src, width }: { src: string; width: number; quality?: number }): string {
+  return photoThumbnail(src, width) ?? src;
+}

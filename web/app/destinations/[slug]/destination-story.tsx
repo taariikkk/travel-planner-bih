@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
-import { formatStayRange, formatTag, type Language, text } from "../../lib/i18n";
+import { formatKmRange, formatMonths, formatRecommendedStay, formatStayRange, formatTag, type Language, text } from "../../lib/i18n";
 import { foldStory, type Season, seasonStates, splitLede } from "./story-text";
 import type { Destination } from "./types";
 import styles from "./story.module.css";
@@ -31,8 +31,15 @@ export function DestinationStory({ destination, language, currentMonth }: Props)
   const seasonWords = activeSeasons.length
     ? new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(activeSeasons)
     : null;
-  const bestTime = destination.bestTimeToVisitLanguage === language && destination.bestTimeToVisit.trim()
-    ? destination.bestTimeToVisit.trim() : null;
+  // Curated best months are formatted per language; otherwise the stored text, when it is in this language.
+  const bestTime = formatMonths(destination.bestMonths, language)
+    ?? (destination.bestTimeToVisitLanguage === language && destination.bestTimeToVisit.trim() ? destination.bestTimeToVisit.trim() : null);
+  const recommended = destination.suggestedStayRecommendedDays;
+  const budget = destination.dailyBudget;
+  const budgetParts = budget
+    ? ([["mealsAndDrinks", budget.mealsAndDrinks], ["admissions", budget.admissions]] as const)
+      .flatMap(([key, range]) => (range ? [{ key, label: labels.budgetParts[key], value: formatKmRange(range, language) }] : []))
+    : [];
   const showWhen = Boolean(seasonWords || bestTime);
 
   return (
@@ -103,8 +110,27 @@ export function DestinationStory({ destination, language, currentMonth }: Props)
         )}
         <div className={styles.fact}>
           <dt>{labels.howLong}</dt>
-          <dd className={styles.stay}>{formatStayRange(destination.suggestedStayMinDays, destination.suggestedStayMaxDays, language)}</dd>
+          <dd className={styles.stayText}>
+            <span className={styles.stay}>{formatStayRange(destination.suggestedStayMinDays, destination.suggestedStayMaxDays, language)}</span>
+            {recommended != null && <span className={styles.bestTime}>{formatRecommendedStay(recommended, language)}</span>}
+          </dd>
         </div>
+        {budget && (
+          <div className={styles.fact}>
+            <dt>{labels.budget}</dt>
+            <dd className={styles.budget}>
+              <span className={styles.stay}>{formatKmRange(budget.total, language)}</span>
+              {budgetParts.length > 0 && (
+                <ul className={styles.budgetParts}>
+                  {budgetParts.map((part) => <li key={part.key}><span>{part.label}</span><span>{part.value}</span></li>)}
+                </ul>
+              )}
+              <span className={styles.budgetNote}>
+                {labels.budgetNote}{budget.excludes.length > 0 && <> {labels.budgetExcludes(budget.excludes)}</>}
+              </span>
+            </dd>
+          </div>
+        )}
         {destination.tags.length > 0 && (
           <div className={styles.fact}>
             <dt>{labels.tags}</dt>

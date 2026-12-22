@@ -197,18 +197,21 @@ Mapbox rezultati geocodinga se ne pohranjuju u bazu.
       ako glavni endpoint ne odgovori — opciono, ne blokira MVP
 - [x] Povezivanje ručnog zapisa sa OSM zapisom preko `ExternalId`: ručni zapis
       nadjačava uvezeni, bez duplikata
-- [x] JSON seeder za ručne lokacije (`manual-places.json`): idempotentan, validira
+- [x] JSON seeder za ručne lokacije (`SeedData/manual-places/{slug}.json`): idempotentan, validira
       ulaz i učitava zapise sa `Source = manual`; podaci žive u JSON fajlu, ne u C# kodu
 
 ### Ručni sadržaj (radiš ti, ne AI agent)
 Ne radi se prije nego što Overpass uvoz radi i vidiš šta nedostaje.
 
-- [ ] Must-see lokacije i restorani (30-50 po prioritetnom gradu) u `manual-places.json`
+- [ ] Must-see lokacije i restorani (30-50 po prioritetnom gradu) u `manual-places/{slug}.json`
+      (urađeno: Sarajevo 30, Mostar 36)
       — opisi svojim riječima, koordinate iz OSM-a ili sa mape, bez kopiranja tekstova
       sa Google Mapsa, Bookinga ili TripAdvisora
 - [ ] Kratki opisi na BS i EN za kurirane destinacije tamo gdje je Wikipedia slaba
-- [ ] Izbor glavne slike za kurirane destinacije
+      (`curated-destinations/{slug}.json`; urađeno: Mostar)
+- [ ] Izbor glavne slike za kurirane destinacije (urađeno: Mostar)
 - [ ] Korekcija tagova, budžeta i tipičnog trajanja za kurirane destinacije
+      (urađeno: Mostar, uz dnevni budžet u KM i najbolje mjesece)
 - [ ] Pregled uvezenih opisa (ispravke ručnim vrijednostima)
 
 ### Open-Meteo integracija
@@ -383,8 +386,8 @@ Otvoreno:
       (.NET 8 van podrške od novembra 2026; projekat već cilja `net10.0`)
 - [ ] Wikidata fallback uvozi i administrativne jedinice ("Grad Konjic", "Regija Bijeljina")
       kao destinacije. Odlučiti da li ih filtrirati po tipu ili prepustiti kontroli kvaliteta
-- [ ] Kurirane destinacije su u C# (`DestinationSeedData.cs`, HasData), a pravilo traži JSON
-      seed za ručne podatke. Postojeće odstupanje, nije dio ove revizije
+- [x] Kurirane destinacije su prešle iz C# (`DestinationSeedData.cs`, HasData) u JSON seed
+      `SeedData/curated-destinations/{slug}.json` (`CuratedDestinationsSeeder`)
 - [ ] ForwardedHeaders, CSP, CORS i Mapbox URL restrikcije: vidi Deployment
 
 ## Poslije MVP-a (V2 i dalje — nije dio ovog roadmapa)

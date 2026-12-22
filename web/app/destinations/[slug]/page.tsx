@@ -49,6 +49,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
             longitude={longitude}
             imageUrl={destination.imageUrl}
             imageAttribution={destination.imageAttribution}
+            imageAlt={destination.imageAlt}
             facts={arrivalFacts(destination, language, text[language].destinationPage.arrival)}
             distanceFromSarajevoKm={destination.distanceFromSarajevoKm}
             weather={center ? (

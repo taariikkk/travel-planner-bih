@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Api.Infrastructure.Persistence;
 using TravelPlanner.Application.DTOs;
+using TravelPlanner.Application.Services;
 using TravelPlanner.Application.Interfaces;
 
 namespace TravelPlanner.Infrastructure.Repositories;
@@ -54,12 +55,7 @@ public sealed class DestinationSearchRepository(ApplicationDbContext context) : 
             ?? (usingEnglishImport
                 ? destination.DescriptionEn!
                 : destination.Description);
-        var imageAttribution = destination.ImageUrl is not null
-            && !string.IsNullOrWhiteSpace(destination.ImageAuthor)
-            && !string.IsNullOrWhiteSpace(destination.ImageLicense)
-            && !string.IsNullOrWhiteSpace(destination.ImageSourceUrl)
-                ? new ImageAttributionResponse(destination.ImageAuthor, destination.ImageLicense, destination.ImageSourceUrl)
-                : null;
+        var imageAttribution = DestinationPresentation.ImageAttribution(destination);
         var descriptionAttribution = destination.Source.Equals("wikidata", StringComparison.OrdinalIgnoreCase) && translation is null
             ? CreateTextAttribution(
                 usingEnglishImport ? destination.DescriptionEnLicense : destination.DescriptionLicense,

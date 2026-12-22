@@ -1,0 +1,636 @@
+[
+  {
+    "key": "mostar-stari-most-001",
+    "destinations": ["mostar"],
+    "externalId": "way/444333266",
+    "fields": {
+      "name": "Stari most",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.33727,
+        "longitude": 17.81509
+      },
+      "descriptionBs": "Kameni luk spaja dvije obale Neretve. Pređi most iz pravca Kujundžiluka, pa se spusti do rijeke da vidiš obje kule i puni raspon luka.",
+      "descriptionEn": "The stone arch spans the Neretva between two towers. Cross from Kujundžiluk, then walk down to the riverbank to see the whole arch framed by the towers.",
+      "address": "Stari most, 88000 Mostar",
+      "website": "https://whc.unesco.org/en/list/946/"
+    }
+  },
+  {
+    "key": "mostar-kujundziluk-002",
+    "destinations": ["mostar"],
+    "fields": {
+      "name": "Kujundžiluk",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.3378472,
+        "longitude": 17.8156066
+      },
+      "descriptionBs": "Kaldrmisana ulica vodi od Starog mosta prema Maloj Tepi. Među suvenirnicama potraži radnje s bakrenim posuđem i obrati pažnju na šare urezane u džezve.",
+      "descriptionEn": "Follow the cobbled lane from the Old Bridge towards Mala Tepa. Among the souvenir shops, look for copperware and the engraved patterns on traditional coffee pots.",
+      "address": "Kujundžiluk, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-kriva-cuprija-003",
+    "destinations": ["mostar"],
+    "externalId": "node/10092147522",
+    "fields": {
+      "name": "Kriva ćuprija",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.33685,
+        "longitude": 17.81313
+      },
+      "descriptionBs": "Jedan kameni luk premošćuje Radobolju među kućama i terasama restorana. Sa staze uz vodu najlakše je uporediti njegov oblik s lukom Starog mosta.",
+      "descriptionEn": "A single stone arch crosses the Radobolja between houses and restaurant terraces. From the waterside path, compare its shape with the arch of the Old Bridge.",
+      "address": "Kriva ćuprija, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-koski-mehmed-pasina-004",
+    "destinations": ["mostar"],
+    "externalId": "way/387178927",
+    "fields": {
+      "name": "Koski Mehmed-pašina džamija",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.33868,
+        "longitude": 17.81479
+      },
+      "descriptionBs": "Iz dvorišta džamije iz 17. stoljeća otvara se pogled prema Starom mostu. Ako je munara otvorena za posjete, uskim stepenicama možeš se popeti iznad krovova čaršije.",
+      "descriptionEn": "The courtyard of this 17th-century mosque overlooks the Old Bridge. When the minaret is open to visitors, a narrow staircase leads above the bazaar rooftops.",
+      "address": "Mala Tepa 16, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-muzej-stari-most-005",
+    "destinations": ["mostar"],
+    "externalId": "node/1350464721",
+    "fields": {
+      "name": "Muzej Stari most",
+      "category": "museum",
+      "location": {
+        "latitude": 43.33724,
+        "longitude": 17.8156
+      },
+      "descriptionBs": "U kompleksu kule Tara možeš pratiti kako se most obnavljao i šta su arheolozi pronašli uz njegove temelje. Nakon 1. novembra do početka aprila unaprijed dogovori organizovanu posjetu.",
+      "descriptionEn": "The exhibits at the Tara Tower trace the rebuilding of the bridge and the archaeological finds around its foundations. Outside the April to early November season, visits are by arrangement.",
+      "address": "Kujundžiluk bb, 88000 Mostar",
+      "website": "https://www.muzejhercegovine.com/muzej-stari-most/"
+    }
+  },
+  {
+    "key": "mostar-lucki-most-006",
+    "destinations": ["mostar"],
+    "externalId": "way/493996440",
+    "fields": {
+      "name": "Lučki most",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.33525,
+        "longitude": 17.81623
+      },
+      "descriptionBs": "S ovog mosta pogled uzvodno obuhvata Neretvu, Stari most i obje kule. Priđi mu kroz Luku ako želiš fotografisati staru jezgru s veće udaljenosti.",
+      "descriptionEn": "Look upstream for a view of the Neretva, the Old Bridge and both towers. Approach through Luka for a more distant perspective on the old town.",
+      "address": "Lučki most, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-park-alekse-santica-007",
+    "destinations": ["mostar"],
+    "externalId": "way/378467090",
+    "fields": {
+      "name": "Park Alekse Šantića",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.33604,
+        "longitude": 17.81646
+      },
+      "descriptionBs": "U parku blizu Lučkog mosta nalazi se spomenik mostarskom pjesniku Aleksi Šantiću. Za kratku književnu šetnju produži do obližnje Ćorovića kuće.",
+      "descriptionEn": "A monument to Mostar poet Aleksa Šantić stands in this small park near Lučki Bridge. Continue to the nearby Ćorović House for a short literary walk.",
+      "address": "Luka, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-tepa-008",
+    "destinations": ["mostar"],
+    "externalId": "way/385186921",
+    "fields": {
+      "name": "Tržnica Tepa",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.3391,
+        "longitude": 17.81438
+      },
+      "descriptionBs": "Na pijaci sjeverno od Starog mosta potraži sezonsko voće i povrće. Dođi ujutro i spoji obilazak tezgi sa šetnjom kroz Kujundžiluk.",
+      "descriptionEn": "Look for seasonal fruit and vegetables at the market north of the Old Bridge. Visit the stalls in the morning and continue through Kujundžiluk.",
+      "address": "Mala Tepa bb, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-bosnaseum-009",
+    "destinations": ["mostar"],
+    "fields": {
+      "name": "Bosnaseum",
+      "category": "museum",
+      "location": {
+        "latitude": 43.3386683,
+        "longitude": 17.8152858
+      },
+      "descriptionBs": "Makete i tematske cjeline prikazuju kako su ljudi u Bosni i Hercegovini živjeli u različitim periodima. Posebno se zadrži kod minijaturnih prikaza naselja.",
+      "descriptionEn": "Models and themed displays explore everyday life in Bosnia and Herzegovina across different periods. Allow time to look closely at the miniature settlements.",
+      "address": "Mala Tepa, 88000 Mostar",
+      "phone": "+387 67 11 49 968"
+    }
+  },
+  {
+    "key": "mostar-karadoz-begova-010",
+    "destinations": ["mostar"],
+    "externalId": "way/384909488",
+    "fields": {
+      "name": "Karađoz-begova džamija",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.34125,
+        "longitude": 17.81385
+      },
+      "descriptionBs": "Kupola, munara i trijem ove džamije iz 16. stoljeća izdvajaju se među radnjama u Fejićevoj ulici. Za razgledanje unutrašnjosti odaberi vrijeme između namaza.",
+      "descriptionEn": "The dome, minaret and portico of this 16th-century mosque stand out among the shops on Fejića Street. Plan an interior visit between prayers.",
+      "address": "Braće Fejića, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-muslibegovica-kuca-011",
+    "destinations": ["mostar"],
+    "externalId": "node/3726801474",
+    "fields": {
+      "name": "Muslibegovića kuća",
+      "category": "museum",
+      "location": {
+        "latitude": 43.3418,
+        "longitude": 17.81617
+      },
+      "descriptionBs": "Iza visokog zida nalazi se avlija porodične kuće iz osmanskog perioda. Raspored soba, drveni detalji i namještaj dočaravaju nekadašnji život u Mostaru.",
+      "descriptionEn": "Behind a high wall lies the courtyard of an Ottoman-era family home. The layout of the rooms, woodwork and furnishings offer a glimpse of domestic life in Mostar.",
+      "address": "Osmana Đikića 41, 88000 Mostar",
+      "phone": "+387 36 551 379"
+    }
+  },
+  {
+    "key": "mostar-muzej-hercegovine-012",
+    "destinations": ["mostar"],
+    "externalId": "node/1462925327",
+    "fields": {
+      "name": "Muzej Hercegovine – Spomen-kuća Džemala Bijedića",
+      "category": "museum",
+      "location": {
+        "latitude": 43.33902,
+        "longitude": 17.81605
+      },
+      "descriptionBs": "U kući u kojoj je živio Džemal Bijedić sačuvani su predmeti iz svakodnevnog života i dokumenti o Mostaru. Ovaj odjel je u Bajatovoj ulici, odvojeno od muzeja u kuli Tara.",
+      "descriptionEn": "Objects from daily life and documents about Mostar are displayed in Džemal Bijedić’s former home. This branch on Bajatova Street is separate from the museum in the Tara Tower.",
+      "address": "Bajatova 4, 88000 Mostar",
+      "website": "https://www.muzejhercegovine.com/",
+      "phone": "+387 36 551 602",
+      "email": "info@muzejhercegovine.com"
+    }
+  },
+  {
+    "key": "mostar-war-photo-013",
+    "destinations": ["mostar"],
+    "externalId": "node/6466459086",
+    "fields": {
+      "name": "War Photo Museum Mostar 1992–1995",
+      "category": "museum",
+      "location": {
+        "latitude": 43.33756,
+        "longitude": 17.81376
+      },
+      "descriptionBs": "Ratne fotografije i priče stanovnika prikazuju Mostar pod opsadom. Višejezični audiovodič pomaže da prizore povežeš s ljudima i mjestima u gradu.",
+      "descriptionEn": "Wartime photographs and residents’ stories document Mostar under siege. A multilingual audio guide connects the images to people and places in the city.",
+      "address": "Rade Bitange bb, 88000 Mostar",
+      "website": "https://warphotomuseum.org/visit.html",
+      "phone": "+387 36 580 718",
+      "email": "info@warphotomuseum.ba"
+    }
+  },
+  {
+    "key": "mostar-muzej-zrtava-rata-014",
+    "destinations": ["mostar"],
+    "fields": {
+      "name": "Muzej žrtava rata i genocida 1992–1995",
+      "category": "museum",
+      "location": {
+        "latitude": 43.3392788,
+        "longitude": 17.8152413
+      },
+      "descriptionBs": "Lični predmeti, snimci i svjedočenja preživjelih govore o ratnim iskustvima u Bosni i Hercegovini. Dio postavke sadrži potresne prizore.",
+      "descriptionEn": "Personal belongings, footage and survivor testimony document wartime experiences across Bosnia and Herzegovina. Some exhibits contain distressing material.",
+      "address": "Maršala Tita 130, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-franjevacka-crkva-015",
+    "destinations": ["mostar"],
+    "externalId": "way/254389544",
+    "fields": {
+      "name": "Franjevačka crkva sv. Petra i Pavla",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.33779,
+        "longitude": 17.80897
+      },
+      "descriptionBs": "Visoki zvonik crkve i franjevački samostan lako je prepoznati na zapadnoj strani grada. Od Krive ćuprije do kompleksa možeš nastaviti pješice.",
+      "descriptionEn": "The tall bell tower marks the church and Franciscan monastery on the western side of the city. The complex is a short walk from the Crooked Bridge.",
+      "address": "Franjevačka 1, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-most-musala-016",
+    "destinations": ["mostar"],
+    "externalId": "way/1245773372",
+    "fields": {
+      "name": "Most Musala",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.34398,
+        "longitude": 17.81047
+      },
+      "descriptionBs": "Titov most, poznat i kao Most Musala, povezuje obale Neretve sjeverno od stare jezgre. Pređi ga u pravcu Španskog trga da povežeš dva dijela centra.",
+      "descriptionEn": "Also called Tito’s Bridge, this crossing spans the Neretva north of the old town. Walk across towards Spanish Square to connect the two sides of the city centre.",
+      "address": "Musala, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-spanski-trg-017",
+    "destinations": ["mostar"],
+    "fields": {
+      "name": "Španski trg",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.3433553,
+        "longitude": 17.8071164
+      },
+      "descriptionBs": "Na trgu uz Gimnaziju nalazi se spomenik španskim vojnicima poginulim u mirovnoj misiji. Odavde se šetnja može nastaviti do parka Zrinjevac.",
+      "descriptionEn": "A memorial beside the Gymnasium honours the Spanish soldiers who died on peacekeeping duty. From the square, continue on foot to Zrinjevac Park.",
+      "address": "Španski trg, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-gimnazija-018",
+    "destinations": ["mostar"],
+    "externalId": "way/601316393",
+    "fields": {
+      "name": "Gimnazija Mostar",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.34287,
+        "longitude": 17.80715
+      },
+      "descriptionBs": "Na fasadi Gimnazije potraži prugaste zidove, lukove i ukrase oko prozora. Zgradu aktivne škole najbolje je razgledati izvana, sa Španskog trga.",
+      "descriptionEn": "Look for the striped façade, arches and decorative window surrounds of Mostar Gymnasium. View the working school from outside on Spanish Square.",
+      "address": "Španski trg, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-zrinjevac-019",
+    "destinations": ["mostar"],
+    "externalId": "way/601316392",
+    "fields": {
+      "name": "Park Zrinjevac",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.34311,
+        "longitude": 17.80451
+      },
+      "descriptionBs": "Staze među stablima povezuju prostor između Španskog trga i Kosače. Ovdje je zgodno napraviti pauzu prije nastavka obilaska zapadnog dijela Mostara.",
+      "descriptionEn": "Tree-lined paths run between Spanish Square and Kosača. This is a convenient spot to pause before exploring the western part of Mostar.",
+      "address": "Zrinjevac, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-kosaca-020",
+    "destinations": ["mostar"],
+    "externalId": "way/601316394",
+    "fields": {
+      "name": "Hrvatski dom hercega Stjepana Kosače",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.34249,
+        "longitude": 17.8024
+      },
+      "descriptionBs": "Kulturni centar uz Zrinjevac domaćin je izložbi, koncerata i pozorišnih predstava. Pogledaj program za datum posjete ako želiš provesti večer u ovom dijelu grada.",
+      "descriptionEn": "This cultural centre beside Zrinjevac hosts exhibitions, concerts and theatre performances. Check the programme for your dates to plan an evening here.",
+      "address": "Trg hrvatskih velikana bb, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-partizansko-groblje-021",
+    "destinations": ["mostar"],
+    "externalId": "way/442753858",
+    "fields": {
+      "name": "Partizansko spomen-groblje",
+      "category": "historic",
+      "location": {
+        "latitude": 43.34185,
+        "longitude": 17.79696
+      },
+      "descriptionBs": "Kamene terase i staze memorijalnog kompleksa Bogdana Bogdanovića posvećene su poginulim partizanima. Poštuj obilježja i prije dolaska provjeri stanje i pristup lokalitetu.",
+      "descriptionEn": "Bogdan Bogdanović designed this terraced stone memorial to fallen Partisans. Respect the memorials and check current access and site conditions before visiting.",
+      "address": "Bijeli Brijeg, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-carinski-most-022",
+    "destinations": ["mostar"],
+    "externalId": "way/816031753",
+    "fields": {
+      "name": "Carinski most",
+      "category": "attraction",
+      "location": {
+        "latitude": 43.34821,
+        "longitude": 17.81068
+      },
+      "descriptionBs": "Na sjevernom dijelu šetnje uz Neretvu zastani na Carinskom mostu. Prvobitni most služio je i cestovnom i željezničkom saobraćaju.",
+      "descriptionEn": "Pause on Carinski Bridge on a walk north along the Neretva. The original crossing carried both road traffic and trains.",
+      "address": "Carinski most, 88000 Mostar"
+    }
+  },
+  {
+    "key": "mostar-fortica-023",
+    "destinations": ["mostar"],
+    "externalId": "way/1039725514",
+    "fields": {
+      "name": "Sportsko-avanturistički park Fortica",
+      "category": "viewpoint",
+      "location": {
+        "latitude": 43.34991,
+        "longitude": 17.83062
+      },
+      "descriptionBs": "S vidikovca iznad Mostara možeš pratiti tok Neretve kroz grad. Za staklenu šetnicu i zipline provjeri vremenske uslove i termine prije polaska.",
+      "descriptionEn": "From the hillside viewpoint, follow the course of the Neretva through Mostar. Check the weather and opening times for the glass walkway and zip line before setting out.",
+      "address": "Fortica, 88000 Mostar",
+      "website": "https://zipline.ba/o-nama/park-fortica/",
+      "phone": "+387 62 115 100",
+      "email": "info@zipline.ba"
+    }
+  },
+  {
+    "key": "mostar-tima-irma-024",
+    "destinations": ["mostar"],
+    "externalId": "node/4383565798",
+    "fields": {
+      "name": "Ćevabdžinica Tima – Irma",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.33714,
+        "longitude": 17.81399
+      },
+      "descriptionBs": "Na zapadnom prilazu Starom mostu ova porodična ćevabdžinica poslužuje ćevape, sudžukice i pljeskavice. Praktično je mjesto za ručak između obilaska dva mosta.",
+      "descriptionEn": "This family-run grill on the western approach to the Old Bridge serves ćevapi, spiced sausages and grilled patties. Stop for lunch on the walk between the two stone bridges.",
+      "address": "Onešćukova bb, 88000 Mostar",
+      "cuisine": "bosanska, roštilj",
+      "priceLevel": "budget",
+      "website": "https://www.cevabdzinica-tima.com/",
+      "phone": "+387 66 905 070",
+      "email": "info@cevabdzinica-tima.com"
+    }
+  },
+  {
+    "key": "mostar-sadrvan-025",
+    "destinations": ["mostar"],
+    "externalId": "node/4124001493",
+    "fields": {
+      "name": "Restoran Šadrvan",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.33711,
+        "longitude": 17.8142
+      },
+      "descriptionBs": "U Jusovini, nekoliko koraka od Starog mosta, Šadrvan služi domaća jela poput japraka i dolme. Dobar je izbor ako želiš probati nekoliko vrsta punjenog povrća.",
+      "descriptionEn": "Just off the Old Bridge in Jusovina, Šadrvan serves traditional dishes such as japrak and dolma. Try the stuffed vine leaves alongside other filled vegetables.",
+      "address": "Jusovina 11, 88000 Mostar",
+      "cuisine": "bosanska, hercegovačka",
+      "priceLevel": "standard",
+      "phone": "+387 61 891 189",
+      "email": "restoran_sadrvan@hotmail.com"
+    }
+  },
+  {
+    "key": "mostar-hindin-han-026",
+    "destinations": ["mostar"],
+    "externalId": "way/303381399",
+    "fields": {
+      "name": "Hindin Han",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.33676,
+        "longitude": 17.81381
+      },
+      "descriptionBs": "Restoran je uz Radobolju, blizu njenog ušća u Neretvu. Uz pastrmku ili jela sa žara ovdje možeš predahnuti poslije obilaska Krive ćuprije.",
+      "descriptionEn": "Near the point where the Radobolja flows into the Neretva, Hindin Han serves trout and grilled dishes. It makes a convenient lunch stop after the Crooked Bridge.",
+      "address": "Jusovina bb, 88000 Mostar",
+      "cuisine": "hercegovačka, riba, roštilj",
+      "priceLevel": "standard",
+      "phone": "+387 36 581 054",
+      "email": "hindin.han@hotmail.com"
+    }
+  },
+  {
+    "key": "mostar-taurus-027",
+    "destinations": ["mostar"],
+    "externalId": "way/303575684",
+    "fields": {
+      "name": "Konoba Taurus",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.33675,
+        "longitude": 17.81294
+      },
+      "descriptionBs": "Uz Krivu ćupriju potraži ribu sa žara, salatu od hobotnice ili rižoto s morskim plodovima. Pitaj koju ribu imaju tog dana.",
+      "descriptionEn": "By the Crooked Bridge, the menu includes grilled fish, octopus salad and seafood risotto. Ask which fish are available that day.",
+      "address": "Kriva ćuprija, 88000 Mostar",
+      "cuisine": "mediteranska, riba, morski plodovi",
+      "priceLevel": "standard",
+      "phone": "+387 36 580 809"
+    }
+  },
+  {
+    "key": "mostar-food-house-028",
+    "destinations": ["mostar"],
+    "fields": {
+      "name": "Food House Mostar",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.3376323,
+        "longitude": 17.8137106
+      },
+      "descriptionBs": "U ulici Rade Bitange na istom jelovniku možeš naći tradicionalna bosanska jela, ćevape i vegetarijanske opcije. Zgodno za društvo s različitim ukusima.",
+      "descriptionEn": "On Rade Bitange Street, Food House pairs traditional Bosnian cooking and ćevapi with vegetarian options, making it a useful stop for a group with different tastes.",
+      "address": "Rade Bitange 12, 88104 Mostar",
+      "cuisine": "bosanska, vegetarijanska, roštilj",
+      "priceLevel": "standard",
+      "website": "https://foodhousemostar.com/",
+      "phone": "+387 61 209 388",
+      "email": "info@foodhousemostar.com"
+    }
+  },
+  {
+    "key": "mostar-balkan-ii-029",
+    "destinations": ["mostar"],
+    "externalId": "node/4253344089",
+    "fields": {
+      "name": "Aščinica Balkan II",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.33898,
+        "longitude": 17.81487
+      },
+      "descriptionBs": "U ovoj aščinici na Maloj Tepi pitaj šta je danas kuhano. Među jelima koja vrijedi potražiti su bosanski lonac, grah i punjeno povrće.",
+      "descriptionEn": "Ask what is simmering today at this small eatery on Mala Tepa. Look for Bosnian meat and vegetable stew, slow-cooked beans or stuffed vegetables.",
+      "address": "Mala Tepa 12, 88000 Mostar",
+      "cuisine": "bosanska, kuhana jela",
+      "priceLevel": "budget",
+      "phone": "+387 65 926 838"
+    }
+  },
+  {
+    "key": "mostar-urban-030",
+    "destinations": ["mostar"],
+    "externalId": "node/4471199990",
+    "fields": {
+      "name": "URBAN Taste of Orient",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.33852,
+        "longitude": 17.81505
+      },
+      "descriptionBs": "Restoran uz Koski Mehmed-pašinu džamiju spaja jela sa žara i pogled na Neretvu. Za pogled prema Starom mostu raspitaj se za sto uz rub terase.",
+      "descriptionEn": "Next to the Koski Mehmed Pasha Mosque, URBAN serves grilled dishes overlooking the Neretva. Ask for a table by the edge of the terrace for a view towards the Old Bridge.",
+      "address": "Mala Tepa 22, 88000 Mostar",
+      "cuisine": "orijentalna, roštilj",
+      "priceLevel": "standard",
+      "website": "https://www.urban-mostar.com/contact.php",
+      "phone": "+387 36 552 235",
+      "email": "info@urban-mostar.com"
+    }
+  },
+  {
+    "key": "mostar-porto-031",
+    "destinations": ["mostar"],
+    "externalId": "node/3818079776",
+    "fields": {
+      "name": "Porto Pizza Mostar",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.34032,
+        "longitude": 17.81525
+      },
+      "descriptionBs": "U Brkića ulici možeš svratiti na pizzu ili sendvič s travničkim sirom i kajmakom. Zgodna pauza između Fejićeve i stare čaršije.",
+      "descriptionEn": "Stop on Brkića Street for pizza or a sandwich with Travnik cheese and kajmak, a rich local dairy spread. It is a quick break between Fejića Street and the old bazaar.",
+      "address": "Brkića 1a, 88000 Mostar",
+      "cuisine": "pizza, sendviči",
+      "priceLevel": "budget",
+      "phone": "+387 36 551 222"
+    }
+  },
+  {
+    "key": "mostar-rota-carina-032",
+    "destinations": ["mostar"],
+    "fields": {
+      "name": "Ćevabdžinica ROTA – Carina",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.344709,
+        "longitude": 17.8122674
+      },
+      "descriptionBs": "Poslovnica na Carini nudi mostarske ćevape u nekoliko veličina porcija, sudžukice i šiš-ćevap. Nalazi se u ulici Mladena Balorde, sjeverno od Musale.",
+      "descriptionEn": "The Carina branch on Mladena Balorde Street, north of Musala, serves Mostar-style ćevapi in several portion sizes, alongside spiced sausages and šiš ćevap.",
+      "address": "Mladena Balorde, 88000 Mostar",
+      "cuisine": "bosanska, roštilj",
+      "priceLevel": "budget",
+      "website": "https://www.rota-mostar.com/",
+      "phone": "+387 36 550 714"
+    }
+  },
+  {
+    "key": "mostar-radobolja-033",
+    "destinations": ["mostar"],
+    "externalId": "node/7191405348",
+    "fields": {
+      "name": "Restoran Radobolja",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.33952,
+        "longitude": 17.80347
+      },
+      "descriptionBs": "Bašta uz rijeku Radobolju dobar je izbor za duži ručak izvan stare jezgre. Kuhinja kombinira ribu, jela s roštilja na drveni ugalj i sezonske priloge.",
+      "descriptionEn": "The riverside garden is a pleasant setting for a leisurely lunch outside the old town. The kitchen serves fish, charcoal-grilled dishes and seasonal sides.",
+      "address": "Kraljice Katarine 11a, 88000 Mostar",
+      "cuisine": "hercegovačka, mediteranska, roštilj",
+      "priceLevel": "standard",
+      "website": "https://www.radobolja.ba/",
+      "phone": "+387 36 831 741"
+    }
+  },
+  {
+    "key": "mostar-del-rio-034",
+    "destinations": ["mostar"],
+    "fields": {
+      "name": "Restoran Del Rio",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.348591,
+        "longitude": 17.8099745
+      },
+      "descriptionBs": "Uz Neretvu, blizu Carinskog mosta, Del Rio nudi ribu i plodove mora, italijanska jela i meso sa žara. Možeš ga povezati sa šetnjom sjevernim dijelom centra.",
+      "descriptionEn": "Near Carinski Bridge on the Neretva, Del Rio serves fish, seafood, Italian dishes and grilled meats. Pair a meal here with a walk through the northern part of the city centre.",
+      "address": "Kardinala Stepinca 12, 88000 Mostar",
+      "cuisine": "italijanska, morski plodovi, roštilj",
+      "priceLevel": "standard",
+      "phone": "+387 36 321 445",
+      "email": "delrio@edituscitygroup.com"
+    }
+  },
+  {
+    "key": "mostar-pablos-035",
+    "destinations": ["mostar"],
+    "externalId": "node/5640052922",
+    "fields": {
+      "name": "Pablo’s Restaurant & Club",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.34042,
+        "longitude": 17.80045
+      },
+      "descriptionBs": "U ulici Kneza Branimira Pablo’s spaja restoran i klupski prostor. Za večeru uz italijanska i mediteranska jela unaprijed provjeri ima li te večeri posebnog programa.",
+      "descriptionEn": "Pablo’s combines a restaurant with a club on Kneza Branimira Street. Check the evening programme when planning a dinner of Italian and Mediterranean dishes.",
+      "address": "Kneza Branimira 11, 88000 Mostar",
+      "cuisine": "italijanska, mediteranska",
+      "priceLevel": "standard",
+      "phone": "+387 63 764 764"
+    }
+  },
+  {
+    "key": "mostar-romanca-036",
+    "destinations": ["mostar"],
+    "externalId": "way/310262997",
+    "fields": {
+      "name": "Restoran Romanca",
+      "category": "restaurant",
+      "location": {
+        "latitude": 43.29859,
+        "longitude": 17.82924
+      },
+      "descriptionBs": "Među vinogradima i maslinama južno od centra, Romanca nudi hercegovačka jela i lokalna vina. Za obilazak podruma ili vođeno kušanje raspitaj se prije dolaska.",
+      "descriptionEn": "Set among vineyards and olive trees south of the centre, Romanca pairs Herzegovinian cooking with local wines. Enquire ahead about cellar visits or guided tastings.",
+      "address": "Konjusi bb, 88000 Mostar",
+      "cuisine": "hercegovačka, riba, roštilj",
+      "priceLevel": "standard",
+      "website": "https://restoranromanca.ba/",
+      "phone": "+387 36 350 331",
+      "email": "info@restoranromanca.ba"
+    }
+  }
+]

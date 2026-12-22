@@ -42,6 +42,13 @@
 .seasonWords { font-family: var(--font-editorial); font-size: 22px; line-height: 1.15; }
 .bestTime { color: var(--mist); font-size: 14px; line-height: 1.5; }
 .stay { font-family: var(--font-editorial); font-size: 22px; }
+.stayText { display: grid; gap: 6px; }
+/* Daily spend: the total in the editorial face, the parts as quiet rows, then what it leaves out. */
+.budget { display: grid; gap: 10px; }
+.budgetParts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.budgetParts li { display: flex; justify-content: space-between; gap: 16px; color: var(--mist); font-size: 14px; line-height: 1.5; }
+.budgetParts li span:last-child { color: var(--limestone); font-variant-numeric: tabular-nums; }
+.budgetNote { color: var(--stone); font-size: 13px; line-height: 1.5; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tags li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--hairline-strong); border-radius: 999px; font-size: 13px; }
 
