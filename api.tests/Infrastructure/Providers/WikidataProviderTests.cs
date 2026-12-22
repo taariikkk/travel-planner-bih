@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using TravelPlanner.Infrastructure.Providers;
 using Xunit;
@@ -50,6 +51,102 @@ public sealed class WikidataProviderTests
         Assert.Equal("Federacija BiH", result.Data!.Region);
         // The region's name comes from configuration, so neither the region nor the dead end is fetched.
         Assert.DoesNotContain(handler.RequestPaths, path => path.Contains("Q300", StringComparison.Ordinal) || path.Contains("Q520", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Entity_whose_classes_are_all_unmapped_or_excluded_is_not_a_destination()
+    {
+        // Real case: Gradski stadion Banja Luka (Q621027) is only "stadium" (Q483110).
+        var provider = CreateProvider(new Dictionary<string, string>
+        {
+            ["wiki/Special:EntityData/Q600.json"] = Entity("Q600", "Gradski stadion", "\"P17\": [" + Claim("Q225") + "], \"P31\": [" + Claim("Q483110") + "]")
+        });
+
+        var result = await provider.GetByQidAsync("Q600", default);
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Data!.IsDestination);
+        Assert.Equal("ostalo", result.Data.Type);
+    }
+
+    [Fact]
+    public async Task Mapped_class_wins_over_an_excluded_class()
+    {
+        // Real case: Banja Luka is both "municipality of the Republika Srpska" and "city" (Q515).
+        var provider = CreateProvider(new Dictionary<string, string>
+        {
+            ["wiki/Special:EntityData/Q610.json"] = Entity("Q610", "Test Grad", "\"P17\": [" + Claim("Q225") + "], \"P31\": [" + Claim("Q57315116") + ", " + Claim("Q515") + "]")
+        });
+
+        var result = await provider.GetByQidAsync("Q610", default);
+
+        Assert.True(result.Data!.IsDestination);
+        Assert.Equal("grad", result.Data.Type);
+    }
+
+    [Fact]
+    public async Task Unmapped_class_that_is_not_excluded_stays_a_destination_of_type_ostalo()
+    {
+        // A waterfall or a national park has no mapped type yet, but is still a place to visit.
+        var provider = CreateProvider(new Dictionary<string, string>
+        {
+            ["wiki/Special:EntityData/Q620.json"] = Entity("Q620", "Test vodopad", "\"P17\": [" + Claim("Q225") + "], \"P31\": [" + Claim("Q34038") + "]")
+        });
+
+        var result = await provider.GetByQidAsync("Q620", default);
+
+        Assert.True(result.Data!.IsDestination);
+        Assert.Equal("ostalo", result.Data.Type);
+    }
+
+    // P31 lists as Wikidata has them (checked on wikidata.org, December 2026), against the shipped configuration.
+    [Theory]
+    [InlineData("Gradski stadion Banja Luka", "Q483110", false, "ostalo")]
+    [InlineData("Međunarodni aerodrom Banja Luka", "Q644371 Q1248784 Q94993988", false, "ostalo")]
+    [InlineData("Glavna željeznička stanica u Sarajevu", "Q55488", false, "ostalo")]
+    [InlineData("Općina Centar", "Q17268368 Q15284", false, "ostalo")]
+    [InlineData("Konjičko drvorezbarstvo", "Q337907 Q2207288 Q877729 Q2424752", false, "ostalo")]
+    [InlineData("Konjic", "Q486972", true, "ostalo")]
+    [InlineData("Neum", "Q3257686 Q16085106 Q902814", true, "grad")]
+    [InlineData("Travnik", "Q3257686 Q16085106", true, "grad")]
+    [InlineData("Mostar", "Q3957", true, "grad")]
+    [InlineData("Banja Luka", "Q57315116 Q515 Q1549591", true, "grad")]
+    [InlineData("Jahorina", "Q46831", true, "planina")]
+    public async Task Shipped_configuration_classifies_real_entities(string name, string classes, bool isDestination, string type)
+    {
+        var claims = string.Join(", ", classes.Split(' ').Select(Claim));
+        var handler = new FixtureHandler(new Dictionary<string, string>
+        {
+            ["wiki/Special:EntityData/Q700.json"] = Entity("Q700", name, "\"P17\": [" + Claim("Q225") + "], \"P31\": [" + claims + "]")
+        });
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
+            .Build();
+        var options = configuration.GetSection(WikidataOptions.SectionName).Get<WikidataOptions>()!;
+        var provider = new WikidataProvider(new FixtureHttpClientFactory(new HttpClient(handler) { BaseAddress = new Uri("https://www.wikidata.org/") }),
+            Options.Create(options), new WikidataSearchCache());
+
+        var result = await provider.GetByQidAsync("Q700", default);
+
+        Assert.Equal(isDestination, result.Data!.IsDestination);
+        Assert.Equal(type, result.Data.Type);
+    }
+
+    [Fact]
+    public async Task Search_leaves_out_entities_that_are_not_destinations()
+    {
+        var provider = CreateProvider(new Dictionary<string, string>
+        {
+            ["w/api.php?action=wbsearchentities&format=json&language=bs&limit=10&search=Banja"] =
+                """{ "search": [ { "id": "Q600" }, { "id": "Q610" } ] }""",
+            ["wiki/Special:EntityData/Q600.json"] = Entity("Q600", "Gradski stadion", "\"P17\": [" + Claim("Q225") + "], \"P31\": [" + Claim("Q483110") + "]"),
+            ["wiki/Special:EntityData/Q610.json"] = Entity("Q610", "Test Grad", "\"P17\": [" + Claim("Q225") + "], \"P31\": [" + Claim("Q515") + "]")
+        });
+
+        var result = await provider.SearchAsync("Banja", default);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Q610", Assert.Single(result.Destinations).Qid);
     }
 
     [Fact]
@@ -144,6 +241,10 @@ public sealed class WikidataProviderTests
         var options = Options.Create(new WikidataOptions
         {
             ClassTypeMappings = new Dictionary<string, string> { ["Q515"] = "grad" },
+            ExcludedClasses = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Q483110"] = "stadium", ["Q57315116"] = "municipality of the Republika Srpska"
+            },
             Regions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Q300"] = "Federacija BiH" }
         });
         return new WikidataProvider(factory, options, cache ?? new WikidataSearchCache());

@@ -1,0 +1,32 @@
+[
+  {
+    "externalId": "Q974745",
+    "note": "Konjic: Wikidata P31 is only 'human settlement' (Q486972), a class villages such as Blagaj share, so the import cannot tell it is a town.",
+    "fields": { "type": "grad", "tags": ["grad", "kultura"] }
+  },
+  {
+    "externalId": "Q621027",
+    "note": "Gradski stadion Banja Luka: a stadium (Q483110), imported before Wikidata:ExcludedClasses.",
+    "fields": { "isRecommendationEligible": false }
+  },
+  {
+    "externalId": "Q1430945",
+    "note": "Međunarodni aerodrom Banja Luka: an international airport (Q644371), imported before Wikidata:ExcludedClasses.",
+    "fields": { "isRecommendationEligible": false }
+  },
+  {
+    "externalId": "Q9333848",
+    "note": "Glavna željeznička stanica u Sarajevu: a railway station (Q55488), imported before Wikidata:ExcludedClasses.",
+    "fields": { "isRecommendationEligible": false }
+  },
+  {
+    "externalId": "Q1270190",
+    "note": "Općina Centar (Sarajevo): a municipality (Q17268368), imported before Wikidata:ExcludedClasses.",
+    "fields": { "isRecommendationEligible": false }
+  },
+  {
+    "externalId": "Q55851203",
+    "note": "Konjičko drvorezbarstvo: a craft and intangible heritage (Q2207288, Q877729), imported before Wikidata:ExcludedClasses.",
+    "fields": { "isRecommendationEligible": false }
+  }
+]

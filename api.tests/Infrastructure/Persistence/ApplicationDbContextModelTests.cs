@@ -26,6 +26,18 @@ public sealed class ApplicationDbContextModelTests
     }
 
     [Fact]
+    public void Curated_Neum_is_seeded_as_a_town()
+    {
+        using var context = CreateContext();
+        var seeds = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Destination))!.GetSeedData();
+
+        var neum = Assert.Single(seeds, seed => (string)seed[nameof(Destination.Slug)]! == "neum");
+
+        // Neum is a town on the coast (Wikidata P31 "border city"); the sea is in its tags, not its type.
+        Assert.Equal("grad", neum[nameof(Destination.Type)]);
+    }
+
+    [Fact]
     public void Model_maps_all_travel_entities_to_their_database_tables()
     {
         using var context = CreateContext();

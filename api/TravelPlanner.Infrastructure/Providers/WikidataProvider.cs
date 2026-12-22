@@ -124,7 +124,8 @@ public sealed partial class WikidataProvider(
             if (entity is null)
                 continue;
             var data = await MapEntityAsync(id.GetString()!, entity.Value, entityCache, cancellationToken);
-            if (data is not null)
+            // Search finds places to import, so a stadium or an airport is never offered.
+            if (data is { IsDestination: true })
                 results.Add(data);
         }
 
@@ -160,8 +161,10 @@ public sealed partial class WikidataProvider(
         var coordinate = GetFirstDataValue(entity, "P625");
         var latitude = coordinate is { ValueKind: JsonValueKind.Object } && coordinate.Value.TryGetProperty("latitude", out var lat) ? (double?)lat.GetDouble() : null;
         var longitude = coordinate is { ValueKind: JsonValueKind.Object } && coordinate.Value.TryGetProperty("longitude", out var lon) ? (double?)lon.GetDouble() : null;
-        var classes = GetEntityIds(entity, "P31");
-        var type = classes.Select(classId => options.ClassTypeMappings.GetValueOrDefault(classId)).FirstOrDefault(mapped => !string.IsNullOrWhiteSpace(mapped)) ?? "ostalo";
+        var classes = GetEntityIds(entity, "P31").ToList();
+        var mappedType = classes.Select(classId => options.ClassTypeMappings.GetValueOrDefault(classId)).FirstOrDefault(mapped => !string.IsNullOrWhiteSpace(mapped));
+        // A mapped class wins: Banja Luka is a "city" and also a "municipality of the Republika Srpska".
+        var isDestination = mappedType is not null || !classes.Any(options.ExcludedClasses.ContainsKey);
 
         return new DestinationData(
             qid,
@@ -169,13 +172,14 @@ public sealed partial class WikidataProvider(
             GetLocalizedValue(entity, "labels", "en"),
             latitude,
             longitude,
-            type,
+            mappedType ?? "ostalo",
             GetNumber(entity, "P2044"),
             GetInteger(entity, "P1082"),
             GetString(entity, "P18"),
             GetSitelinkTitle(entity, "bswiki"),
             GetSitelinkTitle(entity, "enwiki"),
-            region);
+            region,
+            isDestination);
     }
 
     /// <summary>

@@ -117,6 +117,14 @@ destinacijama se **ne piše u kod**. Ide u bazu na jedan od dva načina:
 - **Ručni podaci** (mjesta, smještaj) žive u JSON fajlovima u repou koje učitava
   idempotentan seeder (`Source = manual`), ne u C# kodu. Ručni zapis povezan sa OSM
   zapisom preko `ExternalId` nadjačava uvezeni, bez duplikata.
+- **Šta nije destinacija**: tip dolazi iz `Wikidata:ClassTypeMappings` (P31), a
+  `Wikidata:ExcludedClasses` (stadion, aerodrom, stanica, općina, zanat,
+  nematerijalna baština) isključuje zapis iz Wikidata pretrage i preporuka, osim
+  kad entitet ima i mapiranu klasu (Banja Luka je i "city" i općina). Ručne
+  ispravke uvezenih destinacija (tip, tagovi, `isRecommendationEligible`) idu u
+  `SeedData/manual-destinations.json` po Q-id; seeder ih primjenjuje na start,
+  a uvoz na prvi uvoz. `Source` ostaje `wikidata` (atribucija), a polja idu u
+  `ManualOverrideFields`.
 - **Uvezene destinacije i preporuke**: tagovi se izvode iz tipa mjesta, a budžet,
   tipično trajanje i sezona dobijaju podrazumijevane vrijednosti (konfiguracija)
   uz ručnu korekciju. Destinacija bez dovoljno podataka ne učestvuje u preporukama.
