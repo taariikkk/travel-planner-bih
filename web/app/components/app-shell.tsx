@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { getAuthModeHref } from "../lib/auth-return-to";
 import { isNightRoute, isProtectedPath } from "../lib/navigation";
 import { text } from "../lib/i18n";
 import { useAuth } from "./auth-provider";
@@ -38,8 +39,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
-    if (status === "guest" && protectedPage) router.replace("/login");
-  }, [protectedPage, router, status]);
+    if (status === "guest" && protectedPage) router.replace(getAuthModeHref("/login", pathname));
+  }, [pathname, protectedPage, router, status]);
 
   if (shouldRenderNeutralShell(hydrated, status, protectedPage)) {
     return <div className={styles.neutral} data-theme={theme}>

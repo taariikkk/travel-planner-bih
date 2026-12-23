@@ -37,6 +37,45 @@ const monthNames: Record<Language, readonly string[]> = {
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
 };
 
+const weekdayNames: Record<Language, readonly string[]> = {
+  bs: ["ned", "pon", "uto", "sri", "čet", "pet", "sub"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+
+/** Splits a "YYYY-MM-DD" date; the weekday is read in UTC, so the viewer's time zone cannot shift it. */
+function dateParts(date: string, language: Language) {
+  const [year, month, day] = date.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return { year, day, month: monthNames[language][month - 1], weekday: weekdayNames[language][weekday] };
+}
+
+/** "12.–14. maj 2027", or "3 dana · bez datuma" for a trip that has no dates yet. */
+export function formatTripDates(startDate: string | null, endDate: string | null, dayCount: number, language: Language): string {
+  if (!startDate || !endDate) {
+    return language === "bs"
+      ? `${dayCount} ${pluralBs(dayCount, "dan", "dana", "dana")} · bez datuma`
+      : `${dayCount} ${dayCount === 1 ? "day" : "days"} · no dates`;
+  }
+  const start = dateParts(startDate, language);
+  const end = dateParts(endDate, language);
+  const dayMonth = (part: typeof start) => (language === "bs" ? `${part.day}. ${part.month}` : `${part.month} ${part.day}`);
+  const full = (part: typeof start) => (language === "bs" ? `${dayMonth(part)} ${part.year}` : `${dayMonth(part)}, ${part.year}`);
+  if (startDate === endDate) return full(end);
+  if (start.year !== end.year) return `${full(start)} – ${full(end)}`;
+  if (start.month !== end.month) return `${dayMonth(start)} – ${full(end)}`;
+  return language === "bs"
+    ? `${start.day}.–${end.day}. ${end.month} ${end.year}`
+    : `${end.month} ${start.day}–${end.day}, ${end.year}`;
+}
+
+/** "Dan 1 · pet, 14. maj", or just "Dan 1" without dates. */
+export function formatTripDay(dayNumber: number, date: string | null, language: Language): string {
+  const label = `${language === "bs" ? "Dan" : "Day"} ${dayNumber}`;
+  if (!date) return label;
+  const { day, month, weekday } = dateParts(date, language);
+  return language === "bs" ? `${label} · ${weekday}, ${day}. ${month}` : `${label} · ${weekday}, ${month} ${day}`;
+}
+
 /**
  * Best months (1 = January) as ranges of neighbouring months, a range may run across the new year:
  * [4, 5, 9, 10] → "april–maj i septembar–oktobar". Null when there are no valid months.
@@ -98,8 +137,103 @@ export const text = {
   bs: {
     navigation: { how: "Kako funkcioniše", publicExplore: "Istraži", explore: "Istraži", login: "Prijava", register: "Kreiraj račun", dashboard: "Pregled", recommendations: "Preporuke", trips: "Putovanja", budget: "Budžet", settings: "Postavke", main: "Glavna navigacija", menu: "Otvori navigaciju", closeMenu: "Zatvori navigaciju", logout: "Odjavi se", loading: "Provjeravamo prijavu…", home: "Početna", menuLabel: "Meni", account: "Meni računa" },
     site: { data: "Podaci: Wikidata, Wikipedia i OpenStreetMap", photos: "Fotografije: Unsplash i Wikimedia Commons" },
-    pages: { dashboard: { number: "01 — PREGLED", title: ["Tvoja putovanja,", "na jednom mjestu."], description: "Ovdje ćeš uskoro vidjeti nadolazeća putovanja, itinerer i sačuvana mjesta.", action: "Pronađi preporuke" }, trips: { number: "02 — MOJA PUTOVANJA", title: ["Planovi koji čekaju", "sljedeći korak."], description: "Kreiranje i uređivanje itinerera dan-po-dan dolazi u narednoj fazi.", action: "Istraži destinacije" }, budget: { number: "03 — BUDŽET", title: ["Jasan pregled,", "bez iznenađenja."], description: "Praćenje troškova u KM i opcioni prikaz u EUR bit će dostupni uz itinerer.", action: "Pogledaj putovanja" }, explore: { number: "01 — ISTRAŽI", title: ["Cijela BiH,", "bliže nego što misliš."], description: "Pretraga svih destinacija uskoro stiže. Do tada pronađi mjesta kroz preporuke po svojoj mjeri.", action: "Pronađi preporuke" } },
+    pages: { dashboard: { number: "01 — PREGLED", title: ["Tvoja putovanja,", "na jednom mjestu."], description: "Ovdje ćeš uskoro vidjeti nadolazeća putovanja, itinerer i sačuvana mjesta.", action: "Pronađi preporuke" }, budget: { number: "03 — BUDŽET", title: ["Jasan pregled,", "bez iznenađenja."], description: "Praćenje troškova u KM i opcioni prikaz u EUR bit će dostupni uz itinerer.", action: "Pogledaj putovanja" }, explore: { number: "01 — ISTRAŽI", title: ["Cijela BiH,", "bliže nego što misliš."], description: "Pretraga svih destinacija uskoro stiže. Do tada pronađi mjesta kroz preporuke po svojoj mjeri.", action: "Pronađi preporuke" } },
     settings: { title: ["Tvoj profil,", "tvoj način putovanja."], description: "Uredi ime i interesovanja koja koristimo za preporuke.", name: "Ime za prikaz", email: "Email", emailHint: "Email je tvoja prijava i ovdje se ne mijenja.", interests: "Interesovanja", interestsHint: "Odaberi sve što te privlači. Po njima se rangiraju preporuke.", selectedCount: (count: number) => (count === 0 ? "Ništa nije odabrano" : `Odabrano: ${count}`), save: "Sačuvaj promjene", saving: "Spremamo…", saved: "Promjene su sačuvane.", loadError: "Postavke trenutno nisu dostupne. Osvježi stranicu ili se prijavi ponovo.", saveError: "Promjene nisu sačuvane." },
+    trips: {
+      title: ["Putovanja", "koja čekaju put."],
+      description: "Svako putovanje drži destinacije, dane i putnike na jednom mjestu.",
+      newTrip: "Novo putovanje",
+      groups: { current: "U toku", upcoming: "Nadolazeća", undated: "Bez datuma", past: "Prošla" },
+      travelers: (count: number) => `${count} ${pluralBs(count, "putnik", "putnika", "putnika")}`,
+      noDestinations: "Još bez destinacija",
+      emptyTitle: ["Prvo putovanje", "počinje jednom destinacijom."],
+      emptyText: "Kreiraj putovanje i dodaj destinacije koje želiš vidjeti.",
+      explore: "Istraži destinacije",
+      loading: "Učitavamo putovanja…",
+      loadError: "Putovanja trenutno ne možemo učitati.",
+      retry: "Pokušaj ponovo",
+      photo: "Fotografija",
+      form: {
+        createTitle: "Novo putovanje",
+        editTitle: "Uredi putovanje",
+        name: "Naziv",
+        namePlaceholder: "Npr. Hercegovina u maju",
+        when: "Kada?",
+        knowDates: "Znam datume",
+        noDates: "Još ne znam",
+        from: "Od",
+        to: "Do",
+        days: "Broj dana",
+        travelers: "Putnici",
+        fewer: (label: string) => `Smanji: ${label}`,
+        more: (label: string) => `Povećaj: ${label}`,
+        destinations: "Destinacije",
+        destinationsHint: (max: number) => `Do ${max}, redom kojim ih obilaziš.`,
+        addDestination: "Dodaj destinaciju",
+        searchPlaceholder: "Npr. Mostar, Blagaj…",
+        searching: "Tražimo…",
+        noResults: "Nema destinacije pod tim nazivom.",
+        searchError: "Pretraga trenutno nije dostupna.",
+        moveUp: (name: string) => `Pomjeri gore: ${name}`,
+        moveDown: (name: string) => `Pomjeri dolje: ${name}`,
+        remove: (name: string) => `Ukloni: ${name}`,
+        destinationLimit: (max: number) => `Putovanje može imati najviše ${max} destinacija.`,
+        create: "Kreiraj putovanje",
+        save: "Sačuvaj promjene",
+        saving: "Spremamo…",
+        cancel: "Odustani",
+        close: "Zatvori",
+        errors: {
+          titleRequired: "Upiši naziv putovanja.",
+          titleTooLong: (max: number) => `Naziv može imati najviše ${max} znakova.`,
+          datesMissing: "Odaberi datum početka i kraja.",
+          datesOrder: "Kraj ne može biti prije početka.",
+          datesRange: "Početak može biti od 2000. godine do pet godina od danas.",
+          datesTooLong: (max: number) => `Putovanje može trajati najviše ${max} dana.`,
+          invalid: "Provjeri unesene podatke i pokušaj ponovo.",
+          tripLimit: "Sačuvano je 50 putovanja, koliko najviše može. Obriši neko staro pa pokušaj ponovo.",
+          destinationGone: "Jedna od destinacija više ne postoji. Ukloni je i pokušaj ponovo.",
+          tripGone: "Putovanje ili neka od destinacija više ne postoji. Osvježi stranicu i pokušaj ponovo.",
+          unknown: "Putovanje nije sačuvano. Pokušaj ponovo.",
+        },
+        plannedDays: {
+          title: "Ovo briše planirane dane",
+          confirm: "Obriši dane i sačuvaj",
+          back: "Nazad",
+          warning: (first: number, last: number, count: number) =>
+            `${first === last ? `Dan ${first} ima` : `Dani ${first}–${last} imaju`} ${count} ${pluralBs(count, "stavku koja će biti obrisana", "stavke koje će biti obrisane", "stavki koje će biti obrisane")}.`,
+        },
+      },
+      add: {
+        button: "Dodaj u plan",
+        loginRequired: "Prijavi se da dodaš destinaciju u putovanje",
+        title: (name: string) => `Dodaj „${name}“ u putovanje`,
+        added: "Već dodano",
+        full: (max: number) => `Već ima ${max} destinacija`,
+        adding: "Dodajemo…",
+        done: (title: string) => `Dodano u „${title}“.`,
+        open: "Otvori putovanje",
+        gone: "Putovanje ili destinacija više ne postoji. Odaberi drugo putovanje.",
+        error: "Destinacija nije dodana. Pokušaj ponovo.",
+      },
+      details: {
+        back: "Sva putovanja",
+        edit: "Uredi",
+        delete: "Obriši",
+        days: "Dani",
+        emptyDay: "Plan za ovaj dan stiže uz itinerer.",
+        saved: "Promjene su sačuvane.",
+        loading: "Učitavamo putovanje…",
+        loadError: "Putovanje trenutno ne možemo učitati.",
+        notFound: "Ovo putovanje ne postoji ili je obrisano.",
+        deleteTitle: (title: string) => `Obrisati „${title}“?`,
+        deleteText: "Brišu se i svi dani, stavke itinerera i troškovi ovog putovanja. Ovo se ne može vratiti.",
+        deleteConfirm: "Obriši putovanje",
+        deleting: "Brišemo…",
+        keep: "Zadrži putovanje",
+        deleteError: "Putovanje nije obrisano. Pokušaj ponovo.",
+      },
+    },
     explore: {
       eyebrow: "Atlas destinacija",
       title: ["Cijela BiH,", "bliže nego što misliš."],
@@ -353,9 +487,7 @@ export const text = {
       },
       closing: {
         title: "Sačuvaj ovu destinaciju za svoj put.",
-        planner: "Planer putovanja po danima stiže uskoro.",
-        addToPlan: "Dodaj u plan",
-        soon: "uskoro",
+        planner: "Dodaj je u postojeće putovanje ili napravi novo.",
         accommodation: "Smještaj za ovu destinaciju dodajemo uskoro.",
         backToExplore: "Nazad na Istraži",
       },
@@ -368,8 +500,103 @@ export const text = {
   en: {
     navigation: { how: "How it works", publicExplore: "Explore", explore: "Explore", login: "Log in", register: "Create account", dashboard: "Overview", recommendations: "Recommendations", trips: "Trips", budget: "Budget", settings: "Settings", main: "Main navigation", menu: "Open navigation", closeMenu: "Close navigation", logout: "Log out", loading: "Checking your session…", home: "Home", menuLabel: "Menu", account: "Account menu" },
     site: { data: "Data: Wikidata, Wikipedia and OpenStreetMap", photos: "Photos: Unsplash and Wikimedia Commons" },
-    pages: { dashboard: { number: "01 — OVERVIEW", title: ["Your travels,", "all in one place."], description: "Your upcoming trips, itinerary, and saved places will appear here soon.", action: "Find recommendations" }, trips: { number: "02 — MY TRIPS", title: ["Plans waiting for", "the next step."], description: "Day-by-day itinerary creation and editing are coming in the next phase.", action: "Explore destinations" }, budget: { number: "03 — BUDGET", title: ["A clear overview,", "without surprises."], description: "Expense tracking in BAM with an optional EUR view will arrive with the itinerary.", action: "View trips" }, explore: { number: "01 — EXPLORE", title: ["All of BiH,", "closer than you think."], description: "Search across every destination is coming soon. Until then, discover places through recommendations tailored to you.", action: "Find recommendations" } },
+    pages: { dashboard: { number: "01 — OVERVIEW", title: ["Your travels,", "all in one place."], description: "Your upcoming trips, itinerary, and saved places will appear here soon.", action: "Find recommendations" }, budget: { number: "03 — BUDGET", title: ["A clear overview,", "without surprises."], description: "Expense tracking in BAM with an optional EUR view will arrive with the itinerary.", action: "View trips" }, explore: { number: "01 — EXPLORE", title: ["All of BiH,", "closer than you think."], description: "Search across every destination is coming soon. Until then, discover places through recommendations tailored to you.", action: "Find recommendations" } },
     settings: { title: ["Your profile,", "your way to travel."], description: "Edit your name and the interests we use for recommendations.", name: "Display name", email: "Email", emailHint: "Your email is how you sign in, so it cannot be changed here.", interests: "Interests", interestsHint: "Choose everything that appeals to you. Recommendations are ranked by them.", selectedCount: (count: number) => (count === 0 ? "Nothing selected" : `Selected: ${count}`), save: "Save changes", saving: "Saving…", saved: "Your changes have been saved.", loadError: "Settings are currently unavailable. Refresh the page or sign in again.", saveError: "Your changes could not be saved." },
+    trips: {
+      title: ["Trips", "waiting for the road."],
+      description: "Each trip keeps its destinations, days and travellers in one place.",
+      newTrip: "New trip",
+      groups: { current: "Under way", upcoming: "Upcoming", undated: "No dates yet", past: "Past" },
+      travelers: (count: number) => `${count} ${count === 1 ? "traveller" : "travellers"}`,
+      noDestinations: "No destinations yet",
+      emptyTitle: ["Your first trip", "starts with one destination."],
+      emptyText: "Create a trip and add the destinations you want to see.",
+      explore: "Explore destinations",
+      loading: "Loading your trips…",
+      loadError: "We cannot load your trips right now.",
+      retry: "Try again",
+      photo: "Photo",
+      form: {
+        createTitle: "New trip",
+        editTitle: "Edit trip",
+        name: "Name",
+        namePlaceholder: "E.g. Herzegovina in May",
+        when: "When?",
+        knowDates: "I know the dates",
+        noDates: "Not sure yet",
+        from: "From",
+        to: "To",
+        days: "Days",
+        travelers: "Travellers",
+        fewer: (label: string) => `Decrease: ${label}`,
+        more: (label: string) => `Increase: ${label}`,
+        destinations: "Destinations",
+        destinationsHint: (max: number) => `Up to ${max}, in the order you visit them.`,
+        addDestination: "Add a destination",
+        searchPlaceholder: "E.g. Mostar, Blagaj…",
+        searching: "Searching…",
+        noResults: "No destination by that name.",
+        searchError: "Search is unavailable right now.",
+        moveUp: (name: string) => `Move up: ${name}`,
+        moveDown: (name: string) => `Move down: ${name}`,
+        remove: (name: string) => `Remove: ${name}`,
+        destinationLimit: (max: number) => `A trip can have at most ${max} destinations.`,
+        create: "Create trip",
+        save: "Save changes",
+        saving: "Saving…",
+        cancel: "Cancel",
+        close: "Close",
+        errors: {
+          titleRequired: "Enter a trip name.",
+          titleTooLong: (max: number) => `The name can have at most ${max} characters.`,
+          datesMissing: "Choose a start and an end date.",
+          datesOrder: "The end cannot be before the start.",
+          datesRange: "The start can be from the year 2000 to five years from today.",
+          datesTooLong: (max: number) => `A trip can last at most ${max} days.`,
+          invalid: "Check the details and try again.",
+          tripLimit: "You have 50 trips, the most you can keep. Delete an old one and try again.",
+          destinationGone: "One of the destinations no longer exists. Remove it and try again.",
+          tripGone: "The trip or one of its destinations no longer exists. Refresh the page and try again.",
+          unknown: "The trip was not saved. Try again.",
+        },
+        plannedDays: {
+          title: "This removes planned days",
+          confirm: "Remove days and save",
+          back: "Back",
+          warning: (first: number, last: number, count: number) =>
+            `${first === last ? `Day ${first} has` : `Days ${first}–${last} have`} ${count} ${count === 1 ? "item" : "items"} that will be deleted.`,
+        },
+      },
+      add: {
+        button: "Add to plan",
+        loginRequired: "Log in to add the destination to a trip",
+        title: (name: string) => `Add “${name}” to a trip`,
+        added: "Already added",
+        full: (max: number) => `Already has ${max} destinations`,
+        adding: "Adding…",
+        done: (title: string) => `Added to “${title}”.`,
+        open: "Open trip",
+        gone: "The trip or the destination no longer exists. Choose another trip.",
+        error: "The destination was not added. Try again.",
+      },
+      details: {
+        back: "All trips",
+        edit: "Edit",
+        delete: "Delete",
+        days: "Days",
+        emptyDay: "Plans for this day arrive with the itinerary.",
+        saved: "Your changes have been saved.",
+        loading: "Loading the trip…",
+        loadError: "We cannot load this trip right now.",
+        notFound: "This trip does not exist or was deleted.",
+        deleteTitle: (title: string) => `Delete “${title}”?`,
+        deleteText: "All days, itinerary items and expenses of this trip are deleted too. This cannot be undone.",
+        deleteConfirm: "Delete trip",
+        deleting: "Deleting…",
+        keep: "Keep trip",
+        deleteError: "The trip was not deleted. Try again.",
+      },
+    },
     explore: {
       eyebrow: "Destination atlas",
       title: ["All of BiH,", "closer than you think."],
@@ -623,9 +850,7 @@ export const text = {
       },
       closing: {
         title: "Save this destination for your trip.",
-        planner: "The day-by-day trip planner is coming soon.",
-        addToPlan: "Add to plan",
-        soon: "soon",
+        planner: "Add it to a trip you already have, or start a new one.",
         accommodation: "Accommodation for this destination is coming soon.",
         backToExplore: "Back to Explore",
       },

@@ -65,13 +65,6 @@
 }
 .closingText { max-width: 44ch; margin: 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
 .closingActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-bottom: 12px; }
-.soonButton[aria-disabled="true"] { cursor: not-allowed; color: var(--mist); border-color: rgb(236 230 218 / 18%); }
-.soonButton[aria-disabled="true"]::before { content: none; }
-.soonButton[aria-disabled="true"]:hover { color: var(--mist); border-color: rgb(236 230 218 / 18%); }
-.soon {
-  position: relative; display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 999px;
-  background: rgb(236 230 218 / 8%); color: var(--stone); font-size: 11px; letter-spacing: .02em;
-}
 .closingQuiet { max-width: 44ch; margin: 0; color: var(--stone); font-size: 14px; line-height: 1.6; }
 
 /* ---------- Loading: the arrival's night stage with a bar where the name will be ---------- */

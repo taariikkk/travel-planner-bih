@@ -15,3 +15,8 @@ test("keeps a safe return path while switching auth modes", () => {
   assert.equal(getAuthModeHref("/register", "/destinations/mostar"), "/register?returnTo=%2Fdestinations%2Fmostar");
   assert.equal(getAuthModeHref("/login", "/recommendations"), "/login");
 });
+
+test("sends a guest back to the protected page after login", () => {
+  assert.equal(getAuthModeHref("/login", "/trips/abc"), "/login?returnTo=%2Ftrips%2Fabc");
+  assert.equal(getSafeReturnTo("/trips/abc"), "/trips/abc");
+});

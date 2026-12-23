@@ -5,6 +5,7 @@ import { SiteFooter } from "../../components/site-footer/site-footer";
 import { apiFetch, getErrorMessage } from "../../lib/api";
 import { getLanguage, LANGUAGE_COOKIE, text } from "../../lib/i18n";
 import { creditedPhoto } from "../../lib/photo-credit";
+import { AddToPlanButton, AddToPlanProvider } from "./add-to-plan";
 import { DestinationArrival } from "./destination-arrival";
 import { DestinationClosing } from "./destination-closing";
 import { DestinationFavoriteButton, FavoriteDestinationProvider } from "./destination-favorite-button";
@@ -39,42 +40,51 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
 
   return (
     <FavoriteDestinationProvider destinationId={destination.id} slug={destination.slug}>
-      <DestinationPlacesProvider slug={destination.slug} initialPlaces={destination.places}>
-        <main className={styles.page}>
-          <DestinationArrival
-            name={destination.name}
-            type={destination.type}
-            region={destination.region}
-            latitude={latitude}
-            longitude={longitude}
-            imageUrl={destination.imageUrl}
-            imageAttribution={destination.imageAttribution}
-            imageAlt={destination.imageAlt}
-            facts={arrivalFacts(destination, language, text[language].destinationPage.arrival)}
-            distanceFromSarajevoKm={destination.distanceFromSarajevoKm}
-            weather={center ? (
-              <Suspense fallback={<WeatherPillFallback />}>
-                <DestinationWeather latitude={center.latitude} longitude={center.longitude} destinationName={destination.name} language={language} />
-              </Suspense>
-            ) : null}
-            favorite={<DestinationFavoriteButton />}
-            language={language}
-          />
-          <DestinationStory destination={destination} language={language} currentMonth={currentMonth} />
-          <PlacesSection slug={destination.slug} destinationName={destination.name} center={center} photoUrl={photo?.src ?? null} photoCredit={photo?.credit ?? null} mapboxToken={publicToken} language={language} />
-          <NearbyDestinations slug={destination.slug} language={language} />
-          <DestinationClosing
-            name={destination.name}
-            region={destination.region}
-            latitude={latitude}
-            longitude={longitude}
-            imageUrl={destination.imageUrl}
-            imageAttribution={destination.imageAttribution}
-            language={language}
-          />
-        </main>
-        <SiteFooter />
-      </DestinationPlacesProvider>
+      <AddToPlanProvider
+        id={destination.id}
+        slug={destination.slug}
+        name={destination.name}
+        suggestedStayMinDays={destination.suggestedStayMinDays}
+        suggestedStayRecommendedDays={destination.suggestedStayRecommendedDays}
+      >
+        <DestinationPlacesProvider slug={destination.slug} initialPlaces={destination.places}>
+          <main className={styles.page}>
+            <DestinationArrival
+              name={destination.name}
+              type={destination.type}
+              region={destination.region}
+              latitude={latitude}
+              longitude={longitude}
+              imageUrl={destination.imageUrl}
+              imageAttribution={destination.imageAttribution}
+              imageAlt={destination.imageAlt}
+              facts={arrivalFacts(destination, language, text[language].destinationPage.arrival)}
+              distanceFromSarajevoKm={destination.distanceFromSarajevoKm}
+              weather={center ? (
+                <Suspense fallback={<WeatherPillFallback />}>
+                  <DestinationWeather latitude={center.latitude} longitude={center.longitude} destinationName={destination.name} language={language} />
+                </Suspense>
+              ) : null}
+              favorite={<DestinationFavoriteButton />}
+              addToPlan={<AddToPlanButton />}
+              language={language}
+            />
+            <DestinationStory destination={destination} language={language} currentMonth={currentMonth} />
+            <PlacesSection slug={destination.slug} destinationName={destination.name} center={center} photoUrl={photo?.src ?? null} photoCredit={photo?.credit ?? null} mapboxToken={publicToken} language={language} />
+            <NearbyDestinations slug={destination.slug} language={language} />
+            <DestinationClosing
+              name={destination.name}
+              region={destination.region}
+              latitude={latitude}
+              longitude={longitude}
+              imageUrl={destination.imageUrl}
+              imageAttribution={destination.imageAttribution}
+              language={language}
+            />
+          </main>
+          <SiteFooter />
+        </DestinationPlacesProvider>
+      </AddToPlanProvider>
     </FavoriteDestinationProvider>
   );
 }
