@@ -272,6 +272,8 @@ jeziku korisnika kad postoje, uz fallback.
   `ItineraryItem`, `Expense`, `Destination`, `Place`, `Accommodation`, `WeatherSnapshot`,
   `SavedPlace`, `ShareLink`, `AiConversation`, `AiMessage`.
 - Nove kolone i tabele isključivo kroz **nove** migracije.
+- Entitet kojem domen postavlja `Guid` i koji se dodaje na već učitan agregat traži
+  `ValueGeneratedNever()`. Bez toga EF šalje `UPDATE` nepostojećeg reda, pa korisnik dobije 500.
 
 ## Valuta i lokalizacija
 
@@ -329,7 +331,7 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 ## Putovanja
 
 - **Pravila žive u entitetu `Trip`** (`Plan`, `Reschedule`, `SetDestinations`,
-  `AddDestination`), a `TripService` radi validaciju sa porukama, vlasništvo i limite.
+  `AddDestination`, `AddItem`, `UpdateItem`, `RemoveItem`, `MoveItem`, `ReorderDay`), a `TripService` radi validaciju sa porukama, vlasništvo i limite.
   AI alati (`get_trip`, `update_itinerary`) idu kroz `ITripService`, ne direktno kroz
   repozitorij, da ne zaobiđu ista pravila.
 - **Datumi su opcioni.** API prima `startDate` (ili `null`) i `dayCount`, a `endDate`
@@ -342,7 +344,21 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   `removePlannedDays: true`. Dane u upozorenju forma uvijek čita sa servera, i ponovo
   neposredno prije potvrđenog brisanja (`saveTripEdit` u `app/lib/trips.ts`), jer je
   putovanje moglo biti promijenjeno u drugom tabu.
-- **Limiti**: naslov 1-100 znakova (trim), 1-30 dana, 1-20 putnika, najviše 10
+- **Stavka dana** (`ItineraryItem`) je mjesto iz baze (`PlaceId`) ili slobodna stavka sa nazivom
+  (`Title`, npr. "Ručak"), nikad oboje. Čuvaju se samo fiksno vrijeme, trajanje, način puta
+  (`walk`/`drive`, samo uz mjesto) i napomena, a `null` znači "izračunaj". Dolasci i rute se računaju
+  i ne čuvaju. Isto mjesto smije biti u planu više puta.
+- **Redoslijed stavki** je 0..n-1 i održava ga samo domen. Indeks `(TripDayId, Order)` namjerno nije
+  jedinstven (zamjena dvije stavke bi pala usred snimanja), pa čitanje sortira po `Order`, zatim po `Id`.
+- **Zastarjelo stanje**: zahtjev koji opisuje dan kakav više ne postoji (nepotpun redoslijed, pozicija iza
+  kraja, red obrisan u drugom tabu) vraća 409 `stale-itinerary`, a klijent ponovo učita putovanje.
+  Nepoznat dan, stavka i mjesto su 404 sa `day-not-found`, `item-not-found`, `place-not-found`.
+- **Limiti stavki**: 15 po danu (meki, 409 `item-limit`), naziv 1-120 znakova, napomena do 500, trajanje
+  5-720 min, vrijeme u cijelim minutama. Baza čuva sve osim broja stavki i cijelih minuta
+  (`CK_ItineraryItem_*`, dužine kolona).
+- **Ekran itinerera** (još nije u aplikaciji) je opisan u
+  `docs/superpowers/specs/2026-12-23-itinerary-design.md`: raspored po širinama, dodir, tastatura i API.
+- **Limiti putovanja**: naslov 1-100 znakova (trim), 1-30 dana, 1-20 putnika, najviše 10
   destinacija po putovanju (bez duplikata, poredane), najviše 50 putovanja po korisniku
   (meki limit), `startDate` od 2000-01-01 do danas + 5 godina. 409 nosi `code`
   (`trip-limit`, `destination-limit`, `planned-days`). Baza dodatno čuva broj dana,

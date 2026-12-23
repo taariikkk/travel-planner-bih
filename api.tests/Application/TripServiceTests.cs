@@ -210,7 +210,7 @@ public sealed class TripServiceTests
 
         Assert.Equal([1, 2], updated!.Days.Select(day => day.DayNumber));
         var item = Assert.Single(updated.Days[1].Items);
-        Assert.Equal("Planned place", item.Place.Name);
+        Assert.Equal("Planned place", item.Place!.Name);
         Assert.Equal(43.85, item.Place.Latitude);
         Assert.Equal(18.41, item.Place.Longitude);
     }
@@ -310,14 +310,14 @@ public sealed class TripServiceTests
         return destination.Id;
     }
 
-    private void AddItem(Guid tripId, int dayNumber)
+    private void AddItem(Guid tripId, int dayNumber) =>
+        repository.Stored(tripId).AddItem(dayNumber, AddPlace("Planned place"), new ItineraryItemDetails(), position: null, Now);
+
+    private Guid AddPlace(string name)
     {
-        var day = repository.Stored(tripId).Days.Single(day => day.DayNumber == dayNumber);
-        day.ItineraryItems.Add(new ItineraryItem
-        {
-            Id = Guid.NewGuid(), Order = day.ItineraryItems.Count,
-            Place = new Place { Id = Guid.NewGuid(), Name = "Planned place", Category = "museum", Location = new Point(18.41, 43.85) { SRID = 4326 } },
-        });
+        var place = new Place { Id = Guid.NewGuid(), Name = name, Category = "museum", Location = new Point(18.41, 43.85) { SRID = 4326 } };
+        repository.Places[place.Id] = place;
+        return place.Id;
     }
 
     private sealed class Clock : TimeProvider

@@ -24,6 +24,11 @@ public static class TripEndpoints
         trips.MapPut("/{id:guid}", UpdateAsync);
         trips.MapDelete("/{id:guid}", DeleteAsync);
         trips.MapPost("/{id:guid}/destinations", AddDestinationAsync);
+        trips.MapPost("/{id:guid}/days/{dayNumber:int}/items", AddItemAsync);
+        trips.MapPut("/{id:guid}/days/{dayNumber:int}/order", ReorderDayAsync);
+        trips.MapPut("/{id:guid}/items/{itemId:guid}", UpdateItemAsync);
+        trips.MapDelete("/{id:guid}/items/{itemId:guid}", RemoveItemAsync);
+        trips.MapPost("/{id:guid}/items/{itemId:guid}/move", MoveItemAsync);
         return app;
     }
 
@@ -75,6 +80,45 @@ public static class TripEndpoints
         return await MapErrorsAsync(async () => OkOrNotFound(await trips.AddDestinationAsync(userId, id, request, cancellationToken)));
     }
 
+    private static async Task<IResult> AddItemAsync(
+        Guid id, int dayNumber, AddItineraryItemRequest? request, ClaimsPrincipal principal, ITripService trips, CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
+        if (request is null) return Results.BadRequest(new { message = BodyRequired });
+        return await MapErrorsAsync(async () => OkOrNotFound(await trips.AddItemAsync(userId, id, dayNumber, request, cancellationToken)));
+    }
+
+    private static async Task<IResult> ReorderDayAsync(
+        Guid id, int dayNumber, ReorderDayRequest? request, ClaimsPrincipal principal, ITripService trips, CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
+        if (request is null) return Results.BadRequest(new { message = BodyRequired });
+        return await MapErrorsAsync(async () => OkOrNotFound(await trips.ReorderDayAsync(userId, id, dayNumber, request, cancellationToken)));
+    }
+
+    private static async Task<IResult> UpdateItemAsync(
+        Guid id, Guid itemId, UpdateItineraryItemRequest? request, ClaimsPrincipal principal, ITripService trips, CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
+        if (request is null) return Results.BadRequest(new { message = BodyRequired });
+        return await MapErrorsAsync(async () => OkOrNotFound(await trips.UpdateItemAsync(userId, id, itemId, request, cancellationToken)));
+    }
+
+    private static async Task<IResult> RemoveItemAsync(
+        Guid id, Guid itemId, ClaimsPrincipal principal, ITripService trips, CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
+        return await MapErrorsAsync(async () => OkOrNotFound(await trips.RemoveItemAsync(userId, id, itemId, cancellationToken)));
+    }
+
+    private static async Task<IResult> MoveItemAsync(
+        Guid id, Guid itemId, MoveItineraryItemRequest? request, ClaimsPrincipal principal, ITripService trips, CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
+        if (request is null) return Results.BadRequest(new { message = BodyRequired });
+        return await MapErrorsAsync(async () => OkOrNotFound(await trips.MoveItemAsync(userId, id, itemId, request, cancellationToken)));
+    }
+
     private static IResult OkOrNotFound(TripDetailsResponse? details) =>
         details is null ? Results.NotFound(new { message = TripNotFound }) : Results.Ok(details);
 
@@ -92,6 +136,18 @@ public static class TripEndpoints
         {
             return Results.NotFound(new { message = exception.Message, code = "destination-not-found" });
         }
+        catch (UnknownTripDayException exception)
+        {
+            return Results.NotFound(new { message = exception.Message, code = "day-not-found" });
+        }
+        catch (UnknownItineraryItemException exception)
+        {
+            return Results.NotFound(new { message = exception.Message, code = "item-not-found" });
+        }
+        catch (UnknownPlaceException exception)
+        {
+            return Results.NotFound(new { message = exception.Message, code = "place-not-found" });
+        }
         catch (TripLimitReachedException exception)
         {
             return Results.Conflict(new { message = exception.Message, code = "trip-limit" });
@@ -99,6 +155,14 @@ public static class TripEndpoints
         catch (TripDestinationLimitException exception)
         {
             return Results.Conflict(new { message = exception.Message, code = "destination-limit" });
+        }
+        catch (ItineraryItemLimitException exception)
+        {
+            return Results.Conflict(new { message = exception.Message, code = "item-limit" });
+        }
+        catch (StaleItineraryException exception)
+        {
+            return Results.Conflict(new { message = exception.Message, code = "stale-itinerary" });
         }
         catch (PlannedDaysWouldBeRemovedException exception)
         {

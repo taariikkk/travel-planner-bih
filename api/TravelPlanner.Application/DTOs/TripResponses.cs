@@ -10,7 +10,9 @@ public sealed record TripSummaryResponse(
 
 public sealed record TripPlaceResponse(Guid Id, string Name, string Category, double Latitude, double Longitude);
 
-public sealed record ItineraryItemResponse(Guid Id, int Order, string? Notes, TripPlaceResponse Place);
+/// <summary>Either <paramref name="Place"/> or <paramref name="Title"/> is set. <paramref name="TravelMode"/> is "walk", "drive" or null.</summary>
+public sealed record ItineraryItemResponse(
+    Guid Id, int Order, string? Title, TimeOnly? StartTime, int? DurationMinutes, string? TravelMode, string? Notes, TripPlaceResponse? Place);
 
 public sealed record TripDayResponse(Guid Id, int DayNumber, DateOnly? Date, IReadOnlyList<ItineraryItemResponse> Items);
 

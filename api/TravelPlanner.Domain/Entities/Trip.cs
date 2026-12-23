@@ -10,6 +10,7 @@ public sealed class Trip
     public const int MaxDays = 30;
     public const int MaxTravelers = 20;
     public const int MaxDestinations = 10;
+    public const int MaxItemsPerDay = 15;
 
     private readonly List<TripDay> days = [];
     private readonly List<TripDestination> destinations = [];
@@ -124,6 +125,68 @@ public sealed class Trip
         UpdatedAt = now;
         return true;
     }
+
+    public TripDay? FindDay(int dayNumber) => days.FirstOrDefault(day => day.DayNumber == dayNumber);
+
+    public ItineraryItem? FindItem(Guid itemId) =>
+        days.SelectMany(day => day.ItineraryItems).FirstOrDefault(item => item.Id == itemId);
+
+    /// <summary>
+    /// Adds a place, or a free item when <paramref name="placeId"/> is null, at <paramref name="position"/>
+    /// (0-based, null: at the end of the day). The same place may be planned more than once.
+    /// </summary>
+    public ItineraryItem AddItem(int dayNumber, Guid? placeId, ItineraryItemDetails details, int? position, DateTimeOffset now)
+    {
+        var day = RequireDay(dayNumber);
+        day.EnsureFits(item: null, position);
+        var item = new ItineraryItem(day.Id, placeId, details);
+
+        day.Insert(item, position);
+        UpdatedAt = now;
+        return item;
+    }
+
+    /// <summary>Replaces every detail of an item; its place, day and order stay.</summary>
+    public void UpdateItem(Guid itemId, ItineraryItemDetails details, DateTimeOffset now)
+    {
+        RequireItem(itemId).Update(details);
+        UpdatedAt = now;
+    }
+
+    public void RemoveItem(Guid itemId, DateTimeOffset now)
+    {
+        var item = RequireItem(itemId);
+        DayOf(item).Remove(item);
+        UpdatedAt = now;
+    }
+
+    /// <summary><paramref name="position"/> is the item's place in the day after the move (0-based, null: at the end).</summary>
+    public void MoveItem(Guid itemId, int dayNumber, int? position, DateTimeOffset now)
+    {
+        var item = RequireItem(itemId);
+        var target = RequireDay(dayNumber);
+        // Checked before the item leaves its day, so a refused move changes nothing.
+        target.EnsureFits(item, position);
+
+        DayOf(item).Remove(item);
+        target.Insert(item, position);
+        UpdatedAt = now;
+    }
+
+    /// <summary>Puts a day in the order of <paramref name="itemIds"/>, which must name each of its items exactly once.</summary>
+    public void ReorderDay(int dayNumber, IReadOnlyList<Guid> itemIds, DateTimeOffset now)
+    {
+        RequireDay(dayNumber).Reorder(itemIds);
+        UpdatedAt = now;
+    }
+
+    private TripDay RequireDay(int dayNumber) =>
+        FindDay(dayNumber) ?? throw new ArgumentException($"The trip has no day {dayNumber}.", nameof(dayNumber));
+
+    private ItineraryItem RequireItem(Guid itemId) =>
+        FindItem(itemId) ?? throw new ArgumentException("The item is not on this trip.", nameof(itemId));
+
+    private TripDay DayOf(ItineraryItem item) => days.Single(day => day.ItineraryItems.Contains(item));
 
     private static string NormalizeTitle(string title)
     {

@@ -6,6 +6,9 @@ namespace TravelPlanner.Application.Services;
 /// <summary>Maps a loaded trip to its responses: destinations by position, days by number, items by order.</summary>
 internal static class TripPresentation
 {
+    internal const string Walk = "walk";
+    internal const string Drive = "drive";
+
     public static TripSummaryResponse ToSummary(Trip trip) =>
         new(trip.Id, trip.Title, trip.StartDate, trip.EndDate, trip.DayCount, trip.Travelers, Destinations(trip), trip.UpdatedAt);
 
@@ -25,9 +28,10 @@ internal static class TripPresentation
     }
 
     private static TripDayResponse ToDay(TripDay day) =>
-        new(day.Id, day.DayNumber, day.Date, day.ItineraryItems.OrderBy(item => item.Order).Select(ToItem).ToList());
+        new(day.Id, day.DayNumber, day.Date, day.ItineraryItems.OrderBy(item => item.Order).ThenBy(item => item.Id).Select(ToItem).ToList());
 
     private static ItineraryItemResponse ToItem(ItineraryItem item) =>
-        new(item.Id, item.Order, item.Notes,
-            new TripPlaceResponse(item.Place.Id, item.Place.Name, item.Place.Category, item.Place.Location.Y, item.Place.Location.X));
+        new(item.Id, item.Order, item.Title, item.StartTime, item.DurationMinutes,
+            item.TravelMode switch { null => null, TravelMode.Walk => Walk, _ => Drive }, item.Notes,
+            item.Place is { } place ? new TripPlaceResponse(place.Id, place.Name, place.Category, place.Location.Y, place.Location.X) : null);
 }

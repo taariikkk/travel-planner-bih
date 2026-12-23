@@ -82,6 +82,149 @@ public sealed class TripService(ITripRepository trips, TimeProvider clock) : ITr
         return await GetAsync(userId, tripId, cancellationToken);
     }
 
+    public async Task<TripDetailsResponse?> AddItemAsync(
+        Guid userId, Guid tripId, int dayNumber, AddItineraryItemRequest request, CancellationToken cancellationToken)
+    {
+        if (request.PlaceId is not null && request.Title is not null)
+            throw new ValidationException("Send either a place or a title, not both.");
+        var details = ValidateDetails(request.Title, request.StartTime, request.DurationMinutes, request.TravelMode, request.Notes);
+        ValidateForKind(details, hasPlace: request.PlaceId is not null);
+        ValidatePosition(request.Position);
+
+        var trip = await trips.FindForUpdateAsync(tripId, userId, cancellationToken);
+        if (trip is null)
+            return null;
+        EnsureFits(RequireDay(trip, dayNumber), item: null, request.Position);
+        if (request.PlaceId is { } placeId && !await trips.PlaceExistsAsync(placeId, cancellationToken))
+            throw new UnknownPlaceException();
+
+        trip.AddItem(dayNumber, request.PlaceId, details, request.Position, clock.GetUtcNow());
+        return await SaveAsync(userId, tripId, cancellationToken);
+    }
+
+    public async Task<TripDetailsResponse?> UpdateItemAsync(
+        Guid userId, Guid tripId, Guid itemId, UpdateItineraryItemRequest request, CancellationToken cancellationToken)
+    {
+        var details = ValidateDetails(request.Title, request.StartTime, request.DurationMinutes, request.TravelMode, request.Notes);
+
+        var trip = await trips.FindForUpdateAsync(tripId, userId, cancellationToken);
+        if (trip is null)
+            return null;
+        ValidateForKind(details, hasPlace: RequireItem(trip, itemId).PlaceId is not null);
+
+        trip.UpdateItem(itemId, details, clock.GetUtcNow());
+        return await SaveAsync(userId, tripId, cancellationToken);
+    }
+
+    public async Task<TripDetailsResponse?> RemoveItemAsync(Guid userId, Guid tripId, Guid itemId, CancellationToken cancellationToken)
+    {
+        var trip = await trips.FindForUpdateAsync(tripId, userId, cancellationToken);
+        if (trip is null)
+            return null;
+        RequireItem(trip, itemId);
+
+        trip.RemoveItem(itemId, clock.GetUtcNow());
+        return await SaveAsync(userId, tripId, cancellationToken);
+    }
+
+    public async Task<TripDetailsResponse?> MoveItemAsync(
+        Guid userId, Guid tripId, Guid itemId, MoveItineraryItemRequest request, CancellationToken cancellationToken)
+    {
+        if (request.DayNumber is not { } dayNumber)
+            throw new ValidationException("A day number is required.");
+        ValidatePosition(request.Position);
+
+        var trip = await trips.FindForUpdateAsync(tripId, userId, cancellationToken);
+        if (trip is null)
+            return null;
+        var item = RequireItem(trip, itemId);
+        EnsureFits(RequireDay(trip, dayNumber), item, request.Position);
+
+        trip.MoveItem(itemId, dayNumber, request.Position, clock.GetUtcNow());
+        return await SaveAsync(userId, tripId, cancellationToken);
+    }
+
+    public async Task<TripDetailsResponse?> ReorderDayAsync(
+        Guid userId, Guid tripId, int dayNumber, ReorderDayRequest request, CancellationToken cancellationToken)
+    {
+        if (request.ItemIds is not { } itemIds)
+            throw new ValidationException("Item ids are required.");
+        if (itemIds.Distinct().Count() != itemIds.Count)
+            throw new ValidationException("An item can appear only once in the order.");
+
+        var trip = await trips.FindForUpdateAsync(tripId, userId, cancellationToken);
+        if (trip is null)
+            return null;
+        if (!RequireDay(trip, dayNumber).ItineraryItems.Select(item => item.Id).ToHashSet().SetEquals(itemIds))
+            throw new StaleItineraryException();
+
+        trip.ReorderDay(dayNumber, itemIds, clock.GetUtcNow());
+        return await SaveAsync(userId, tripId, cancellationToken);
+    }
+
+    private async Task<TripDetailsResponse?> SaveAsync(Guid userId, Guid tripId, CancellationToken cancellationToken)
+    {
+        await trips.SaveChangesAsync(cancellationToken);
+        return await GetAsync(userId, tripId, cancellationToken);
+    }
+
+    private static TripDay RequireDay(Trip trip, int dayNumber) => trip.FindDay(dayNumber) ?? throw new UnknownTripDayException();
+
+    private static ItineraryItem RequireItem(Trip trip, Guid itemId) => trip.FindItem(itemId) ?? throw new UnknownItineraryItemException();
+
+    /// <summary>Tells a full day from a position the day no longer has: the client counted items that are gone.</summary>
+    private static void EnsureFits(TripDay day, ItineraryItem? item, int? position)
+    {
+        if (day.IsFullFor(item))
+            throw new ItineraryItemLimitException();
+        if (position > day.LastPositionFor(item))
+            throw new StaleItineraryException();
+    }
+
+    private static void ValidatePosition(int? position)
+    {
+        if (position < 0)
+            throw new ValidationException("A position starts at 0.");
+    }
+
+    /// <summary>Checks what holds for every item, with messages for the user; the kind of item is checked separately.</summary>
+    private static ItineraryItemDetails ValidateDetails(
+        string? title, TimeOnly? startTime, int? durationMinutes, string? travelMode, string? notes)
+    {
+        if (startTime is { } start && start.Ticks % TimeSpan.TicksPerMinute != 0)
+            throw new ValidationException("A start time is in whole minutes.");
+        if (durationMinutes is < ItineraryItem.MinDurationMinutes or > ItineraryItem.MaxDurationMinutes)
+            throw new ValidationException(
+                $"A duration is {ItineraryItem.MinDurationMinutes} to {ItineraryItem.MaxDurationMinutes} minutes.");
+        if (notes?.Trim().Length > ItineraryItem.MaxNotesLength)
+            throw new ValidationException($"Notes can contain at most {ItineraryItem.MaxNotesLength} characters.");
+
+        TravelMode? mode = travelMode switch
+        {
+            null => null,
+            TripPresentation.Walk => TravelMode.Walk,
+            TripPresentation.Drive => TravelMode.Drive,
+            _ => throw new ValidationException($"A travel mode is \"{TripPresentation.Walk}\" or \"{TripPresentation.Drive}\"."),
+        };
+        return new ItineraryItemDetails(title, startTime, durationMinutes, mode, notes);
+    }
+
+    private static void ValidateForKind(ItineraryItemDetails details, bool hasPlace)
+    {
+        if (hasPlace)
+        {
+            if (details.Title is not null)
+                throw new ValidationException("An item with a place has no title of its own.");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(details.Title))
+            throw new ValidationException("A place or a title is required.");
+        if (details.Title.Trim().Length > ItineraryItem.MaxTitleLength)
+            throw new ValidationException($"A title can contain at most {ItineraryItem.MaxTitleLength} characters.");
+        if (details.TravelMode is not null)
+            throw new ValidationException("Only an item with a place has a travel mode.");
+    }
+
     /// <summary>Checks the input the way <see cref="Trip"/> guards it, with messages for the user; returns the trimmed title.</summary>
     private string Validate(string? title, DateOnly? startDate, int dayCount, int travelers, IReadOnlyList<Guid> destinationIds)
     {

@@ -3,6 +3,7 @@ using NetTopologySuite.Geometries;
 using Npgsql;
 using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Api.Infrastructure.Persistence;
+using TravelPlanner.Application.Exceptions;
 using TravelPlanner.Infrastructure.Repositories;
 using Xunit;
 
@@ -21,7 +22,7 @@ public sealed class TripRepositoryTests
         var mostar = await SeededDestinationIdAsync(context, "mostar");
         var place = await AddPlaceAsync(context);
         var trip = Trip.Plan(user.Id, "Hercegovina", new DateOnly(2027, 5, 12), 3, 2, [mostar, sarajevo], Now);
-        trip.Days[1].ItineraryItems.Add(new ItineraryItem { Id = Guid.NewGuid(), PlaceId = place.Id, Order = 0, Notes = "Jutro" });
+        trip.AddItem(2, place.Id, new(Notes: "Jutro"), position: null, Now);
 
         await new TripRepository(context).AddAsync(trip, default);
 
@@ -155,8 +156,8 @@ public sealed class TripRepositoryTests
         var user = await AddUserAsync(context);
         var place = await AddPlaceAsync(context);
         var trip = Trip.Plan(user.Id, "Trip", null, 3, 2, [], Now);
-        trip.Days[0].ItineraryItems.Add(new ItineraryItem { Id = Guid.NewGuid(), PlaceId = place.Id, Order = 0 });
-        trip.Days[2].ItineraryItems.Add(new ItineraryItem { Id = Guid.NewGuid(), PlaceId = place.Id, Order = 0 });
+        trip.AddItem(1, place.Id, new(), position: null, Now);
+        trip.AddItem(3, place.Id, new(), position: null, Now);
         await new TripRepository(context).AddAsync(trip, default);
 
         await using (var updateContext = CreateContext())
@@ -284,11 +285,206 @@ public sealed class TripRepositoryTests
         await DeleteUserAsync(context, user.Id);
     }
 
+    [PostgisFact]
+    public async Task Items_added_to_a_saved_trip_are_inserted_with_their_details()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var place = await AddPlaceAsync(context);
+        var trip = Trip.Plan(user.Id, "Trip", null, 2, 2, [], Now);
+        await new TripRepository(context).AddAsync(trip, default);
+
+        await ChangeAsync(trip, tracked =>
+        {
+            tracked.AddItem(2, place.Id, new(null, new TimeOnly(9, 30), 90, TravelMode.Drive, "Karte"), position: null, Now);
+            tracked.AddItem(2, placeId: null, new(Title: "Ručak"), position: 0, Now);
+        });
+
+        await using (var readContext = CreateContext())
+        {
+            var details = await new TripRepository(readContext).GetDetailsAsync(trip.Id, user.Id, default);
+            var items = details!.Days.Single(day => day.DayNumber == 2).ItineraryItems.OrderBy(item => item.Order).ToArray();
+
+            Assert.Equal([0, 1], items.Select(item => item.Order));
+            Assert.Equal("Ručak", items[0].Title);
+            Assert.Null(items[0].Place);
+            Assert.Equal(place.Id, items[1].Place!.Id);
+            Assert.Equal(new TimeOnly(9, 30), items[1].StartTime);
+            Assert.Equal(90, items[1].DurationMinutes);
+            Assert.Equal(TravelMode.Drive, items[1].TravelMode);
+            Assert.Equal("Karte", items[1].Notes);
+        }
+        await DeleteUserAsync(context, user.Id);
+        await DeletePlaceAsync(context, place.Id);
+    }
+
+    [PostgisFact]
+    public async Task Reordering_and_moving_both_ways_is_saved_in_one_go()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var trip = Trip.Plan(user.Id, "Trip", null, 3, 2, [], Now);
+        var ids = new[] { "a", "b", "c", "x", "y" }.ToDictionary(
+            title => title,
+            title => trip.AddItem(title is "x" or "y" ? 3 : 1, placeId: null, new(Title: title), position: null, Now).Id);
+        await new TripRepository(context).AddAsync(trip, default);
+
+        await ChangeAsync(trip, tracked =>
+        {
+            tracked.ReorderDay(1, [ids["c"], ids["b"], ids["a"]], Now);
+            tracked.MoveItem(ids["b"], 3, position: 1, Now);
+            tracked.MoveItem(ids["x"], 1, position: 0, Now);
+        });
+
+        Assert.Equal(["1:x:0", "1:c:1", "1:a:2", "3:b:0", "3:y:1"], await PlanAsync(trip));
+        await using (var readContext = CreateContext())
+            Assert.Equal(ids.Values.Order(), await readContext.ItineraryItems.Where(item => item.TripDay.TripId == trip.Id).Select(item => item.Id).Order().ToListAsync());
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
+    public async Task Removing_an_item_deletes_its_row_and_closes_the_gap()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var trip = await AddTripWithItemsAsync(context, user.Id, "a", "b", "c");
+
+        await ChangeAsync(trip, tracked => tracked.RemoveItem(ItemId(trip, "b"), Now));
+
+        Assert.Equal(["1:a:0", "1:c:1"], await PlanAsync(trip));
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
+    public async Task The_next_change_repairs_order_numbers_shared_by_concurrent_requests()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var trip = await AddTripWithItemsAsync(context, user.Id, "a", "b", "c");
+        await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE \"ItineraryItem\" SET \"Order\" = 1 WHERE \"Id\" = {ItemId(trip, "c")}");
+
+        await ChangeAsync(trip, tracked => tracked.AddItem(1, placeId: null, new(Title: "last"), position: null, Now));
+
+        var plan = await PlanAsync(trip);
+        Assert.Equal("1:a:0", plan[0]);
+        Assert.Equal(["b", "c"], plan[1..3].Select(row => row.Split(':')[1]).Order());
+        Assert.Equal("1:last:3", plan[3]);
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
+    public async Task A_day_filled_past_the_limit_by_concurrent_requests_can_still_be_rearranged()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var trip = await AddTripWithItemsAsync(context, user.Id, Enumerable.Range(1, 14).Select(number => $"{number}").ToArray());
+        void AddLast(Trip tracked) => tracked.AddItem(1, placeId: null, new(Title: "last"), position: null, Now);
+        await ChangeAsync(trip, AddLast, meanwhile: () => ChangeAsync(trip, AddLast));
+
+        await ChangeAsync(trip, tracked => tracked.MoveItem(ItemId(trip, "1"), 1, position: 15, Now));
+
+        var plan = await PlanAsync(trip);
+        Assert.Equal(16, plan.Count);
+        Assert.Equal("1:1:15", plan[15]);
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
+    public async Task A_change_that_lost_a_race_is_reported_as_stale()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var trip = await AddTripWithItemsAsync(context, user.Id, "a", "b");
+        var removed = ItemId(trip, "b");
+
+        // Another tab removes the item, then its whole day, after this request has read the trip.
+        await Assert.ThrowsAsync<StaleItineraryException>(() => ChangeAsync(trip,
+            tracked => tracked.ReorderDay(1, [removed, ItemId(trip, "a")], Now),
+            () => context.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM \"ItineraryItem\" WHERE \"Id\" = {removed}")));
+        await Assert.ThrowsAsync<StaleItineraryException>(() => ChangeAsync(trip,
+            tracked => tracked.AddItem(2, placeId: null, new(Title: "late"), position: null, Now),
+            () => context.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM \"TripDay\" WHERE \"Id\" = {trip.Days[1].Id}")));
+
+        Assert.Equal(["1:a:0"], await PlanAsync(trip));
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
+    public async Task PlaceExists_knows_only_stored_places()
+    {
+        await using var context = CreateContext();
+        var place = await AddPlaceAsync(context);
+        var repository = new TripRepository(context);
+
+        Assert.True(await repository.PlaceExistsAsync(place.Id, default));
+        Assert.False(await repository.PlaceExistsAsync(Guid.NewGuid(), default));
+
+        await DeletePlaceAsync(context, place.Id);
+    }
+
+    [PostgisFact]
+    public async Task Database_rejects_inconsistent_itinerary_rows()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var place = await AddPlaceAsync(context);
+        var trip = Trip.Plan(user.Id, "Trip", null, 1, 2, [], Now);
+        await new TripRepository(context).AddAsync(trip, default);
+        Task<int> Insert(Guid? placeId, string? title, int? minutes = null, string? mode = null) => context.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO \"ItineraryItem\" (\"Id\", \"TripDayId\", \"Order\", \"PlaceId\", \"Title\", \"DurationMinutes\", \"TravelMode\") VALUES ({Guid.NewGuid()}, {trip.Days[0].Id}, 0, {placeId}, {title}, {minutes}, {mode})");
+
+        await Insert(place.Id, null, 5, "walk");
+        await Insert(null, "Ručak", 720);
+        await AssertCheckViolationAsync("CK_ItineraryItem_PlaceOrTitle", () => Insert(null, null));
+        await AssertCheckViolationAsync("CK_ItineraryItem_PlaceOrTitle", () => Insert(place.Id, "Ručak"));
+        await AssertCheckViolationAsync("CK_ItineraryItem_Duration", () => Insert(null, "Ručak", 4));
+        await AssertCheckViolationAsync("CK_ItineraryItem_Duration", () => Insert(null, "Ručak", 721));
+        await AssertCheckViolationAsync("CK_ItineraryItem_TravelMode", () => Insert(place.Id, null, mode: "fly"));
+        await AssertCheckViolationAsync("CK_ItineraryItem_TravelMode", () => Insert(null, "Ručak", mode: "walk"));
+
+        await DeleteUserAsync(context, user.Id);
+        await DeletePlaceAsync(context, place.Id);
+    }
+
+    /// <summary>One request: reads the trip for update, changes it and saves. <paramref name="meanwhile"/> runs before the save.</summary>
+    private static async Task ChangeAsync(Trip trip, Action<Trip> change, Func<Task>? meanwhile = null)
+    {
+        await using var context = CreateContext();
+        var repository = new TripRepository(context);
+        var tracked = await repository.FindForUpdateAsync(trip.Id, trip.UserId, default);
+        change(tracked!);
+        if (meanwhile is not null)
+            await meanwhile();
+        await repository.SaveChangesAsync(default);
+    }
+
+    /// <summary>The stored plan as "day:title:order" rows.</summary>
+    private static async Task<List<string>> PlanAsync(Trip trip)
+    {
+        await using var context = CreateContext();
+        var rows = await context.ItineraryItems.Where(item => item.TripDay.TripId == trip.Id)
+            .OrderBy(item => item.TripDay.DayNumber).ThenBy(item => item.Order)
+            .Select(item => new { item.TripDay.DayNumber, item.Title, item.Order }).ToListAsync();
+        return rows.Select(row => $"{row.DayNumber}:{row.Title}:{row.Order}").ToList();
+    }
+
+    private static async Task<Trip> AddTripWithItemsAsync(ApplicationDbContext context, Guid userId, params string[] titles)
+    {
+        var trip = Trip.Plan(userId, "Trip", null, 2, 2, [], Now);
+        foreach (var title in titles)
+            trip.AddItem(1, placeId: null, new(Title: title), position: null, Now);
+        await new TripRepository(context).AddAsync(trip, default);
+        return trip;
+    }
+
+    private static Guid ItemId(Trip trip, string title) =>
+        trip.Days.SelectMany(day => day.ItineraryItems).Single(item => item.Title == title).Id;
+
     private static async Task<Trip> AddFullTripAsync(ApplicationDbContext context, Guid userId, Guid placeId)
     {
         var sarajevo = await SeededDestinationIdAsync(context, "sarajevo");
         var trip = Trip.Plan(userId, "Trip", new DateOnly(2027, 5, 12), 2, 2, [sarajevo], Now);
-        trip.Days[1].ItineraryItems.Add(new ItineraryItem { Id = Guid.NewGuid(), PlaceId = placeId, Order = 0 });
+        trip.AddItem(2, placeId, new(), position: null, Now);
         trip.Expenses.Add(new Expense { Id = Guid.NewGuid(), Category = "food", AmountKM = 12.50m, Description = "Trip repository test" });
         await new TripRepository(context).AddAsync(trip, default);
         return trip;

@@ -314,17 +314,31 @@ namespace TravelPlanner.Api.Migrations
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.ItineraryItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Notes")
-                        .HasColumnType("text");
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("PlaceId")
+                    b.Property<Guid?>("PlaceId")
                         .HasColumnType("uuid");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("TravelMode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
 
                     b.Property<Guid>("TripDayId")
                         .HasColumnType("uuid");
@@ -333,10 +347,16 @@ namespace TravelPlanner.Api.Migrations
 
                     b.HasIndex("PlaceId");
 
-                    b.HasIndex("TripDayId", "Order")
-                        .IsUnique();
+                    b.HasIndex("TripDayId", "Order");
 
-                    b.ToTable("ItineraryItem", (string)null);
+                    b.ToTable("ItineraryItem", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ItineraryItem_Duration", "\"DurationMinutes\" BETWEEN 5 AND 720");
+
+                            t.HasCheckConstraint("CK_ItineraryItem_PlaceOrTitle", "(\"PlaceId\" IS NULL) <> (\"Title\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_ItineraryItem_TravelMode", "\"TravelMode\" IS NULL OR (\"TravelMode\" IN ('walk', 'drive') AND \"PlaceId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.OverpassRequestState", b =>
@@ -759,8 +779,7 @@ namespace TravelPlanner.Api.Migrations
                     b.HasOne("TravelPlanner.Api.Domain.Entities.Place", "Place")
                         .WithMany("ItineraryItems")
                         .HasForeignKey("PlaceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TravelPlanner.Api.Domain.Entities.TripDay", "TripDay")
                         .WithMany("ItineraryItems")
