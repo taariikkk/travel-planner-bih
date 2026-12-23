@@ -203,3 +203,28 @@ export function searchChoices(items: readonly DestinationSearchItem[], chosen: r
 export function plannedDaysRange(currentDayCount: number, nextDayCount: number): { first: number; last: number } | null {
   return nextDayCount < currentDayCount ? { first: nextDayCount + 1, last: currentDayCount } : null;
 }
+
+/* ---------- "Add to plan" on a destination page ---------- */
+
+type PlannableDestination = TripDestinationChoice & { suggestedStayMinDays: number; suggestedStayRecommendedDays?: number | null };
+
+/** A new trip that starts from one destination: its name, its recommended stay and the destination itself. */
+export function draftFromDestination(destination: PlannableDestination): TripFormState {
+  const stay = destination.suggestedStayRecommendedDays ?? destination.suggestedStayMinDays;
+  return {
+    ...emptyTripForm(),
+    title: destination.name.slice(0, TRIP_LIMITS.titleLength),
+    dayCount: Math.min(Math.max(stay, 1), TRIP_LIMITS.days),
+    destinations: [toChoice(destination)],
+  };
+}
+
+export type TripChoice = { trip: TripSummary; state: "available" | "added" | "full" };
+
+/** The trips a destination can still go to, in the order of the trips page; past ones are left out. */
+export function tripChoices(trips: readonly TripSummary[], destinationId: string, today: string): TripChoice[] {
+  return groupTrips(trips, today).filter((group) => group.status !== "past").flatMap((group) => group.trips).map((trip) => {
+    const added = trip.destinations.some((destination) => destination.id === destinationId);
+    return { trip, state: added ? "added" : trip.destinations.length >= TRIP_LIMITS.destinations ? "full" : "available" };
+  });
+}

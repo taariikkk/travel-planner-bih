@@ -1,0 +1,47 @@
+/* "Dodaj u plan": the list of trips in the shared dialog and the outcome at the foot of the screen. */
+.chooser { display: grid; gap: 22px; }
+.title {
+  margin: 0; padding-right: 60px; font-family: var(--font-editorial); font-weight: 400;
+  font-size: clamp(28px, 4.6vw, 40px); line-height: 1.08; letter-spacing: -.03em; overflow-wrap: anywhere;
+}
+.title:focus { outline: none; }
+.text { margin: 0; color: var(--mist); font-size: 16px; line-height: 1.6; }
+
+.trips { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.trip {
+  display: flex; align-items: center; gap: 8px 18px; width: 100%; min-height: 68px; padding: 12px 22px;
+  border: 1px solid var(--hairline-strong); border-radius: 24px; background: transparent; color: var(--limestone); text-align: left;
+  transition: border-color .4s var(--ease-out), background-color .4s var(--ease-out);
+}
+:is(button, a).trip:hover { border-color: var(--jade); background: var(--jade-wash); }
+.trip[aria-busy="true"] { border-color: var(--jade); background: var(--jade-wash); cursor: progress; }
+.trip[data-full] { border-style: dashed; color: var(--mist); }
+.tripCopy { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.tripTitle { font-family: var(--font-editorial); font-size: 21px; line-height: 1.2; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.tripDates { color: var(--stone); font-size: 13.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.tripState { flex: none; max-width: 40%; color: var(--jade); font-size: 13px; line-height: 1.4; text-align: right; }
+.trip[data-full] .tripState { color: var(--stone); }
+.chooser > [role="alert"]:empty { display: none; }
+.error { margin: 0; padding: 14px 18px; border: 1px solid var(--hairline-strong); border-radius: 18px; background: var(--night); font-size: 14px; line-height: 1.55; }
+.actions { padding-top: 22px; border-top: 1px solid var(--hairline); }
+
+/* ---------- Outcome ---------- */
+.notice {
+  position: fixed; z-index: 40; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px;
+  display: flex; justify-content: center; pointer-events: none; font-family: var(--font-body);
+}
+.noticeBar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; max-width: 640px; padding: 8px 8px 8px 24px;
+  border: 1px solid rgb(93 193 172 / 45%); border-radius: 28px; background: var(--night-raised); color: var(--limestone);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 80%); pointer-events: auto;
+}
+.noticeBar:focus { outline: none; }
+.noticeBar p { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.noticeLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--jade); font-size: 14.5px; font-weight: 500; }
+.noticeLink:hover { color: var(--limestone); }
+.noticeClose { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--mist); }
+.noticeClose:hover { background: var(--night-high); color: var(--limestone); }
+
+@media (prefers-reduced-motion: reduce) {
+  .trip { transition: none; }
+}

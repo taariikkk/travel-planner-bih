@@ -17,6 +17,8 @@ import styles from "./trip-form.module.css";
 type Props = {
   /** The trip being edited; without it the form creates a new one. */
   trip?: TripDetails;
+  /** What a new trip starts with; ignored while editing. */
+  initial?: TripFormState;
   /** Id for the form's heading, which names the dialog around it. */
   titleId: string;
   /** Resolves to null once the trip is saved, or to what went wrong. A `session` problem is the caller's to handle. */
@@ -27,7 +29,7 @@ type Props = {
 type RemovedDays = { first: number; last: number; itemCount: number };
 
 /** Name, dates or a day count, travellers and destinations; the same form creates and edits a trip. */
-export function TripForm({ trip, titleId, submit, onCancel }: Props) {
+export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
   const labels = text[useLanguage()].trips.form;
   const ids = useId();
   const reduce = useReducedMotion();
@@ -37,7 +39,7 @@ export function TripForm({ trip, titleId, submit, onCancel }: Props) {
   /** `pending` blocks the next render's submit, this one blocks a second submit before that render. */
   const sending = useRef(false);
   const switchedView = useRef(false);
-  const [state, setState] = useState<TripFormState>(() => (trip ? formFromTrip(trip) : emptyTripForm()));
+  const [state, setState] = useState<TripFormState>(() => (trip ? formFromTrip(trip) : initial ?? emptyTripForm()));
   const [today] = useState(() => localToday(new Date()));
   const [checked, setChecked] = useState(false);
   const [pending, setPending] = useState(false);

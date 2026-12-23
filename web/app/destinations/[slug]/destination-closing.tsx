@@ -3,11 +3,11 @@
 import { type CSSProperties, useId, useState } from "react";
 import { MagneticLink } from "../../components/tok/magnetic-link";
 import { PhotoCredit } from "../../components/tok/photo-credit";
-import tok from "../../components/tok/tok.module.css";
 import { BIH_OUTLINE_PATH, BIH_PROJECTION, BIH_RIVERS, BIH_SIZE } from "../../lib/bih-geo";
 import { projectToBih } from "../../lib/bih-projection";
 import { formatLocation, text, type Language } from "../../lib/i18n";
 import { creditedPhoto } from "../../lib/photo-credit";
+import { AddToPlanButton } from "./add-to-plan";
 import { DestinationFavoriteButton } from "./destination-favorite-button";
 import { DestinationPhoto } from "./destination-photo";
 import type { Destination } from "./types";
@@ -30,13 +30,12 @@ const at = ([x, y]: readonly [number, number]): CSSProperties => ({
 
 /**
  * The end of the page mirrors the arrival: a small still plate of BiH with the destination's lens,
- * then what to do next (save it, the planner that is coming, back to Explore).
+ * then what to do next (save it, add it to a trip, back to Explore).
  */
 export function DestinationClosing({ name, region, latitude, longitude, imageUrl, imageAttribution, language }: Props) {
   const labels = text[language].destinationPage.closing;
   const photoLabel = text[language].destinationPage.arrival.photo;
   const titleId = useId();
-  const plannerId = useId();
   const [photoFailed, setPhotoFailed] = useState(false);
   const point = projectToBih(BIH_PROJECTION, BIH_SIZE, latitude ?? null, longitude ?? null);
   const photo = photoFailed ? null : creditedPhoto(imageUrl, imageAttribution);
@@ -68,14 +67,11 @@ export function DestinationClosing({ name, region, latitude, longitude, imageUrl
       <div className={styles.closingCopy}>
         <div className={styles.closingHead}>
           <h2 id={titleId} className={styles.closingTitle}>{labels.title}</h2>
-          <p id={plannerId} className={styles.closingText}>{labels.planner}</p>
+          <p className={styles.closingText}>{labels.planner}</p>
         </div>
         <div className={styles.closingActions}>
           <DestinationFavoriteButton />
-          <button type="button" className={`${tok.ghost} ${tok.small} ${styles.soonButton}`} aria-disabled="true" aria-describedby={plannerId}>
-            <span className={tok.buttonLabel}>{labels.addToPlan}</span>
-            <span className={styles.soon}>{labels.soon}</span>
-          </button>
+          <AddToPlanButton />
         </div>
         <MagneticLink href="/explore" variant="ghost">{labels.backToExplore}</MagneticLink>
         <p className={styles.closingQuiet}>{labels.accommodation}</p>

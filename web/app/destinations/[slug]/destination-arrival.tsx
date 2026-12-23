@@ -33,6 +33,7 @@ type Props = {
   distanceFromSarajevoKm?: number | null;
   weather: ReactNode;
   favorite: ReactNode;
+  addToPlan: ReactNode;
   language: Language;
 };
 
@@ -50,7 +51,7 @@ const subscribeNothing = () => () => {};
  * the sequence into a still photo followed by a still plate.
  */
 export function DestinationArrival({
-  name, type, region, latitude, longitude, imageUrl, imageAttribution, imageAlt, facts, distanceFromSarajevoKm, weather, favorite, language,
+  name, type, region, latitude, longitude, imageUrl, imageAttribution, imageAlt, facts, distanceFromSarajevoKm, weather, favorite, addToPlan, language,
 }: Props) {
   const labels = text[language].destinationPage.arrival;
   const reduce = useReducedMotion();
@@ -205,6 +206,7 @@ export function DestinationArrival({
         <div className={styles.toolbar}>
           {weather}
           {favorite}
+          {addToPlan}
           {credit && <PhotoCredit className={styles.credit} label={labels.photo} credit={credit} />}
         </div>
       </div>

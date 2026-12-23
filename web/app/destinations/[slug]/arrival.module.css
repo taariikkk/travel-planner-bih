@@ -129,7 +129,8 @@
     left: var(--plate-left, calc(50vw - var(--fallback-width) / 2));
     top: var(--plate-top, calc(38svh - var(--fallback-width) / 2.064));
   }
-  .copy, .arrival:is([data-mode="map"], [data-mode="plain"]) .copy { right: var(--page-gutter); bottom: 116px; max-width: none; gap: 12px; }
+  /* Clears a toolbar of two rows of pills (weather, save, add to plan) and a two-line credit. */
+  .copy, .arrival:is([data-mode="map"], [data-mode="plain"]) .copy { right: var(--page-gutter); bottom: 172px; max-width: none; gap: 12px; }
   .arrival:is([data-mode="map"], [data-mode="plain"]) .title { font-size: clamp(44px, 13vw, 64px); }
   .toolbar { left: var(--page-gutter); justify-content: flex-start; bottom: 22px; }
   .credit { text-align: left; }
@@ -159,4 +160,7 @@
   .arrival[data-mode="lens"] .platePlaced { position: relative; left: auto; top: auto; width: min(100%, 720px); }
   .arrival[data-mode="lens"] .lensPhoto { display: block; }
   .pin[data-pulse] .pinDot::after { animation: none; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 719px) {
+  .arrival[data-mode="lens"] .copy { margin-bottom: 178px; }
 }

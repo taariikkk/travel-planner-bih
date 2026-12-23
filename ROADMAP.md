@@ -249,7 +249,7 @@ omiljeno mjesto.
 - [x] Opcioni datumi: dani nastaju iz `dayCount`; skraćivanje preko dana sa stavkama daje 409
       dok korisnik ne potvrdi (`removePlannedDays`)
 - [x] Stranice `/trips` i `/trips/[id]` (PR 2)
-- [ ] Povezati dugme "Dodaj u plan" na Trip, samo na stranici destinacije (odluka 2026-12-23; PR 3)
+- [x] Povezati dugme "Dodaj u plan" na Trip, samo na stranici destinacije (odluka 2026-12-23; PR 3)
 
 ### Itinerar dan-po-dan
 - Dani nastaju iz putovanja (Trip CRUD), pa nema endpointa za ručno dodavanje dana.

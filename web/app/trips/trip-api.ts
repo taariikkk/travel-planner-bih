@@ -44,6 +44,10 @@ export function deleteTrip(token: string, id: string): Promise<TripResult<null>>
   return send(tripPath(id), { method: "DELETE" }, token, async () => null);
 }
 
+export function addTripDestination(token: string, id: string, destinationId: string): Promise<TripResult<TripDetails>> {
+  return send(`${tripPath(id)}/destinations`, { method: "POST", body: JSON.stringify({ destinationId }) }, token, readJson<TripDetails>);
+}
+
 /** What to do with a `session` problem: sign out and come back to `returnTo` after login. */
 export function useSessionExpiry(returnTo: string): () => void {
   const { signOut } = useAuth();
