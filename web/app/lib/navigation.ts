@@ -49,7 +49,7 @@ export function isProtectedPath(pathname: string): boolean {
 }
 
 /** Routes already moved to the night "Tok" design; add a route here when it is redesigned. */
-const nightRoutes = ["/", "/explore", "/recommendations", "/login", "/register"];
+const nightRoutes = ["/", "/explore", "/recommendations", "/login", "/register", "/settings"];
 /** A single destination page, e.g. /destinations/mostar. */
 const destinationRoute = /^\/destinations\/[^/]+$/;
 
