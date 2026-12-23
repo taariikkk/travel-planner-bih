@@ -32,7 +32,7 @@ public sealed partial class DestinationImportService(
             var existing = await destinations.GetByExternalIdAsync(normalizedQid, cancellationToken);
             var now = timeProvider.GetUtcNow();
             if (existing?.ImportedAt is { } importedAt && importedAt.AddHours(options.TtlHours) > now)
-                return DestinationImportResult.Success(existing.Slug);
+                return DestinationImportResult.Fresh(existing.Slug);
 
             var dataResult = await destinationData.GetByQidAsync(normalizedQid, cancellationToken);
             if (!dataResult.IsSuccess || dataResult.Data is null)

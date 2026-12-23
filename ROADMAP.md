@@ -146,8 +146,12 @@ zahtjev sa TTL kešom, bez Hangfirea.
 - [x] UI prikazuje smisleno prazno stanje umjesto lošeg sadržaja
 - [x] Prikaz slike i atribucije (Wikipedia tekst, slike) i nadmorske visine iz Wikidata
       na stranici destinacije
-- [ ] Opciono: komanda za pred-uvoz liste destinacija
-- [ ] Unit testovi (mapiranje odgovora, prioritet ručnih polja, TTL) i integration test adaptera
+- [x] Opciono: komanda za pred-uvoz liste destinacija (`dotnet run --project TravelPlanner.WebAPI
+      -- preimport`, lista u `SeedData/preimport-destinations.json`: 11 provjerenih Q-id-eva)
+- [x] Unit testovi (mapiranje odgovora, prioritet ručnih polja, TTL) i integration test adaptera
+      (`DestinationImportServiceTests`; adapteri `WikidataProviderTests`,
+      `WikipediaSummaryProviderTests` i `WikimediaCommonsImageProviderTests` rade nad
+      snimljenim fixture-ima, bez živih poziva)
 
 ### Pretraga i "Istraži"
 - [x] `GET /api/search?q=` — prvo lokalna baza (`unaccent` + `pg_trgm`), zatim Wikidata
