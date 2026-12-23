@@ -41,8 +41,9 @@ mjesečno hosting trošak (AI pozivi su pay-as-you-go i jedini varijabilni troš
 - **Background poslovi**: Hangfire — isto, V2 (uvoz podataka radi na zahtjev, vidi dolje)
 - **Deployment**: Vercel (web) + Render ili Railway (API) + Supabase ili Neon (Postgres)
 - **CI**: GitHub Actions, `.github/workflows/ci.yml` (build + `dotnet test` +
-  lint/typecheck/test/build frontenda). PostGIS integracijski testovi se u CI-ju
-  još preskaču (nema `TEST_POSTGIS_CONNECTION`).
+  lint/typecheck/test/build frontenda). API job ima PostGIS servis, primijeni
+  migracije i pokreće PostGIS integracijske testove (`TEST_POSTGIS_CONNECTION`),
+  pa se u CI-ju nijedan test ne preskače.
 
 ## Arhitektura
 
