@@ -8,9 +8,9 @@
     <PackageReference Include="DotNetEnv" Version="3.1.1" />
     <ProjectReference Include="../TravelPlanner.Application/TravelPlanner.Application.csproj" />
     <ProjectReference Include="../TravelPlanner.Infrastructure/TravelPlanner.Infrastructure.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.31" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11" PrivateAssets="all" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="SeedData/curated-destinations/*.json" CopyToOutputDirectory="PreserveNewest" />

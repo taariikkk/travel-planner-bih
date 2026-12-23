@@ -165,6 +165,7 @@ docker compose up -d
 # Backend
 cd api
 dotnet restore
+dotnet tool restore   # dotnet-ef 10.x iz dotnet-tools.json
 dotnet ef database update --project TravelPlanner.Infrastructure --startup-project TravelPlanner.WebAPI -- --environment Development
 dotnet watch --project TravelPlanner.WebAPI --launch-profile http
 

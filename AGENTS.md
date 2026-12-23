@@ -32,9 +32,9 @@ mjesečno hosting trošak (AI pozivi su pay-as-you-go i jedini varijabilni troš
   importovan, ali se ne koristi za nove ekrane. Next 16 ima promjene koje nisu u
   starijem znanju modela: prije pisanja Next koda pročitati `web/AGENTS.md` i
   relevantni vodič u `web/node_modules/next/dist/docs/`.
-- **API**: ASP.NET Core / C#, target `net10.0`. Paketi EF Core, Npgsql,
-  JwtBearer i OpenApi su još na 8.x; .NET 8 je izašao iz podrške (novembar 2026),
-  pa je nadogradnja na 10.x otvoren zadatak u `ROADMAP.md`.
+- **API**: ASP.NET Core / C#, target `net10.0`, paketi na 10.x (EF Core, Npgsql,
+  JwtBearer, Swashbuckle 10 nad Microsoft.OpenApi 2). `dotnet-ef` je lokalni alat
+  u `dotnet-tools.json` (`dotnet tool restore` jednom, poslije `dotnet ef ...`).
 - **DB**: PostgreSQL + PostGIS (geospatial upiti — udaljenosti, obližnja mjesta)
   uz ekstenzije `unaccent` i `pg_trgm` za pretragu tolerantnu na dijakritike
 - **Cache/Realtime**: Redis / SignalR — NAMJERNO ODLOŽENO za V2, ne dodavati u MVP
@@ -317,7 +317,7 @@ Iz korijena repoa (Windows, PowerShell; Git Bash radi isto):
 | Provjera | Komanda |
 |---|---|
 | Baza (PostGIS) | `docker compose up -d` |
-| Migracije | `cd api; dotnet ef database update --project TravelPlanner.Infrastructure --startup-project TravelPlanner.WebAPI -- --environment Development` |
+| Migracije | `dotnet tool restore`, pa `cd api; dotnet ef database update --project TravelPlanner.Infrastructure --startup-project TravelPlanner.WebAPI -- --environment Development` |
 | Backend testovi | `dotnet test api.tests/TravelPlanner.Api.Tests.csproj` |
 | PostGIS testovi | isto, uz `TEST_POSTGIS_CONNECTION` na zasebnu bazu s migracijama |
 | Frontend | iz `web/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` |
