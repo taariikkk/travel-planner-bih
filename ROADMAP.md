@@ -28,8 +28,9 @@ BS/EN i18n, nove izmjene modela samo kroz nove migracije.
 - [x] GitHub Actions CI: build backenda, `dotnet test`, lint/typecheck frontenda
       (napomena 2026-12-18: bilo je čekirano, ali workflow nikad nije bio u repou;
       dodan je `.github/workflows/ci.yml`)
-- [ ] CI: PostGIS servis + `dotnet ef database update` + `TEST_POSTGIS_CONNECTION`,
-      da se 23 integracijska testa ne preskaču
+- [x] CI: PostGIS servis + `dotnet ef database update` + `TEST_POSTGIS_CONNECTION`,
+      da se integracijski testovi ne preskaču (2026-12-23: 28 PostGIS testova, lokalno
+      provjereno na praznoj bazi samo sa migracijama: 307 prošlo, 0 preskočeno)
 
 ### Baza podataka i EF Core
 - [x] `ApplicationDbContext` povezan na PostgreSQL

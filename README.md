@@ -294,7 +294,8 @@ Migracija `CorrectBjelasnicaRegion` ispravlja regiju postojećeg seed zapisa.
 PostGIS testovi koriste `TEST_POSTGIS_CONNECTION` (baza sa migracijama i seed
 destinacijama). Test liste koristi privremenu tabelu i rollback, bez izmjene
 stvarnih mjesta. Bez te varijable integracijski testovi se preskaču; unit test
-SQL izraza i jedinica izvršava se uvijek.
+SQL izraza i jedinica izvršava se uvijek. CI (`.github/workflows/ci.yml`) podiže
+PostGIS servis, primijeni migracije i postavlja varijablu, pa tamo rade svi testovi.
 
 ## Napomene za pretragu i Istraži
 

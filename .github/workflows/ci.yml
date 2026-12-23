@@ -16,6 +16,23 @@ jobs:
   api:
     name: API (build + test)
     runs-on: ubuntu-latest
+    services:
+      # Same image as docker-compose.yml. Throwaway CI database; the password is not a secret.
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: travelplanner
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: travelplanner_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U travelplanner -d travelplanner_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      POSTGIS_CONNECTION: Host=localhost;Port=5432;Database=travelplanner_test;Username=travelplanner;Password=ci-only
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -23,8 +40,22 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore api.tests/TravelPlanner.Api.Tests.csproj
       - run: dotnet build api.tests/TravelPlanner.Api.Tests.csproj --no-restore --configuration Release
-      # PostGIS integration tests skip themselves without TEST_POSTGIS_CONNECTION.
+      # dotnet-ef comes from dotnet-tools.json, at the same major version as the EF Core packages.
+      - run: dotnet tool restore
+      - name: Apply migrations to the PostGIS test database
+        working-directory: api
+        env:
+          ConnectionStrings__DefaultConnection: ${{ env.POSTGIS_CONNECTION }}
+          # Startup validates the key length; this CI-only value signs nothing real.
+          Jwt__Key: ci-only-jwt-signing-key-that-is-at-least-32-bytes-long
+        run: >-
+          dotnet ef database update
+          --project TravelPlanner.Infrastructure --startup-project TravelPlanner.WebAPI
+          --configuration Release --no-build
+      # With TEST_POSTGIS_CONNECTION set, the PostGIS integration tests run instead of skipping.
       - run: dotnet test api.tests/TravelPlanner.Api.Tests.csproj --no-build --configuration Release
+        env:
+          TEST_POSTGIS_CONNECTION: ${{ env.POSTGIS_CONNECTION }}
 
   web:
     name: Web (lint + typecheck + test + build)
