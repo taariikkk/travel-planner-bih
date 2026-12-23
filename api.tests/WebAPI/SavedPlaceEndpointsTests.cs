@@ -130,15 +130,6 @@ public sealed class SavedPlaceEndpointsTests
         }
     }
 
-    private sealed class InMemoryUsers : IUserRepository
-    {
-        private readonly List<User> users = [];
-        public Task<User?> GetByEmailAsync(string normalizedEmail, CancellationToken cancellationToken) => Task.FromResult(users.SingleOrDefault(user => user.Email == normalizedEmail));
-        public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(users.SingleOrDefault(user => user.Id == id));
-        public Task AddAsync(User user, CancellationToken cancellationToken) { users.Add(user); return Task.CompletedTask; }
-        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
     private sealed class InMemorySavedPlaces : ISavedPlaceRepository
     {
         private readonly List<SavedPlace> savedPlaces = [];

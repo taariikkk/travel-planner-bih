@@ -150,6 +150,7 @@ app.MapAuthEndpoints();
 app.MapDestinationEndpoints();
 app.MapSearchEndpoints();
 app.MapSavedPlaceEndpoints();
+app.MapTripEndpoints();
 app.MapWeatherEndpoints();
 
 app.Run();
