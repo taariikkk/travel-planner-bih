@@ -250,15 +250,44 @@ omiljeno mjesto.
       dok korisnik ne potvrdi (`removePlannedDays`)
 - [x] Stranice `/trips` i `/trips/[id]` (PR 2)
 - [x] Povezati dugme "Dodaj u plan" na Trip, samo na stranici destinacije (odluka 2026-12-23; PR 3)
+- [x] Dorade forme i "Dodaj u plan": upozorenje o brisanju planiranih dana čita stanje sa servera, 404 za
+      destinaciju nosi `code: "destination-not-found"`, najave za čitače ekrana i fokus u biraču destinacija
+- [x] Naslovi više ne odsijecaju kvačice i donje dijelove slova (zajednička maska `tok.lineMask`)
 
 ### Itinerar dan-po-dan
-- Dani nastaju iz putovanja (Trip CRUD), pa nema endpointa za ručno dodavanje dana.
-- [ ] Otvoreno pitanje: slobodne stavke bez `PlaceId` i vrijeme stavke (`frontend.md`)
-- [ ] `POST /api/trips/{id}/days/{dayId}/items` — dodavanje stavke (mjesto, redoslijed, napomena)
-- [ ] Frontend: prikaz itinerera po danima (drag-and-drop za redoslijed — opciono za MVP)
-- [ ] Prikaz rute na mapi između stavki istog dana (Mapbox Directions —
-      koristi wrapper pripremljen u Sedmici 3-4)
-- [ ] Rute i udaljenosti do graničnih gradova (Dubrovnik, Split, Beograd) — opciono
+Plan odobren 2026-12-23. Dani nastaju iz putovanja (Trip CRUD), pa nema endpointa za ručno dodavanje dana.
+
+- [x] Plan i odluke: rijeka dana uz mapu; "živi raspored" (čuvaju se samo fiksno vrijeme i trajanje,
+      ostala vremena se računaju); slobodne stavke bez `PlaceId` ("Ručak") su dozvoljene
+- [x] Klikabilni prototip (van repoa, kod se ne prenosi u aplikaciju)
+- [ ] Pregled prototipa i dizajn dokument u `docs/superpowers/specs/`
+
+**PR 1: API stavki**
+- [ ] Migracija: `PlaceId` opcion, `Title`, `StartTime`, `DurationMinutes`, `TravelMode`; indeks
+      `(TripDayId, Order)` više nije jedinstven
+- [ ] `POST /api/trips/{id}/days/{dayNumber}/items` — dodavanje mjesta ili slobodne stavke
+- [ ] `PUT` i `DELETE /api/trips/{id}/items/{itemId}` — izmjena i brisanje
+- [ ] `POST /api/trips/{id}/items/{itemId}/move` i `PUT /api/trips/{id}/days/{dayNumber}/order`
+- [ ] Limit od 15 stavki po danu
+
+**PR 2: uređivanje dana**
+- [ ] Prikaz stavki po danima, birač mjesta (pretraga, vrste, sačuvana), napomena, trajanje, fiksno vrijeme
+- [ ] Prevlačenje unutar dana i između dana, uz tastaturu i meni; "Poništi" za brisanje i premještanje
+
+**PR 3: ruta, mapa i raspored**
+- [ ] `GET /api/trips/{id}/days/{dayNumber}/route` (Mapbox Directions, wrapper iz Sedmice 3-4), limit po
+      korisniku; rute se ne čuvaju u bazi ni kešu
+- [ ] Mapa koja prati dan, pješke ili autom po dionici, vrijeme i dužina puta
+- [ ] Živi raspored: slobodno vrijeme i upozorenje na kašnjenje
+- [ ] Najkraći redoslijed dana (računa se kod nas, hodanje se broji teže od vožnje)
+
+**PR 4: svjetlo dana**
+- [ ] Traka izlaska i zalaska sunca sa prognozom i oznakom "sada"
+- [ ] "Dodaj u dan" sa stranice destinacije
+- [ ] Dva istovremena `POST /api/trips/{id}/destinations` ne smiju dati 500
+
+Izbačeno iz MVP-a: rute do graničnih gradova (Dubrovnik, Split, Beograd) idu u V2; izvoz u kalendar
+(.ics) se ne radi jer bi izvozio vremena izvedena iz Mapbox ruta.
 
 ### Budžet
 - [ ] `Expense` CRUD endpoint-i, sve u KM
@@ -416,6 +445,7 @@ Ovi zadaci **namjerno nisu** dio 4-8 sedmičnog plana — dodaju se tek kad MVP 
 i deployovan je:
 
 - [ ] Real-time saradnja (SignalR) — pozivanje saputnika, komentari, glasanje
+- [ ] Rute i udaljenosti do graničnih gradova (Dubrovnik, Split, Beograd)
 - [ ] Hotel API integracija (zamjena ručnog dataset-a)
 - [ ] Kurirane aktivnosti/ture (rafting Neretva, ture Mostar/Sarajevo)
 - [ ] Obavijesti (zvonce u zaglavlju aplikacije)
