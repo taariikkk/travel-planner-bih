@@ -16,7 +16,8 @@ public sealed class DestinationSearchRepository(ApplicationDbContext context) : 
         var ids = await context.Database.SqlQuery<Guid>($"""
             SELECT destination."Id" AS "Value"
             FROM "Destination" AS destination
-            WHERE (CAST({type} AS text) IS NULL OR lower(destination."Type") = lower({type}))
+            WHERE destination."IsDestination"
+              AND (CAST({type} AS text) IS NULL OR lower(destination."Type") = lower({type}))
               AND (CAST({region} AS text) IS NULL OR immutable_unaccent(lower(destination."Region")) = immutable_unaccent(lower({region})))
               AND ({query} = ''
                    OR immutable_unaccent(lower(destination."Name")) % immutable_unaccent(lower({query}))
@@ -42,8 +43,8 @@ public sealed class DestinationSearchRepository(ApplicationDbContext context) : 
 
     public async Task<DestinationSearchFiltersResponse> GetFiltersAsync(CancellationToken cancellationToken)
     {
-        var types = await context.Destinations.AsNoTracking().Select(item => item.Type).Distinct().OrderBy(value => value).ToArrayAsync(cancellationToken);
-        var regions = await context.Destinations.AsNoTracking().Where(item => item.Region != string.Empty).Select(item => item.Region).Distinct().OrderBy(value => value).ToArrayAsync(cancellationToken);
+        var types = await context.Destinations.AsNoTracking().Where(item => item.IsDestination).Select(item => item.Type).Distinct().OrderBy(value => value).ToArrayAsync(cancellationToken);
+        var regions = await context.Destinations.AsNoTracking().Where(item => item.IsDestination && item.Region != string.Empty).Select(item => item.Region).Distinct().OrderBy(value => value).ToArrayAsync(cancellationToken);
         return new DestinationSearchFiltersResponse(types, regions);
     }
 

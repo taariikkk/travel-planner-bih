@@ -99,6 +99,92 @@ public sealed class DestinationImportServiceTests
     }
 
     [Fact]
+    public async Task Import_marks_an_entity_that_is_not_a_destination_so_search_leaves_it_out()
+    {
+        var repository = new ImportRepository();
+        var service = CreateService(repository, Data(name: "Regija Bijeljina") with { Type = "ostalo", IsDestination = false });
+
+        await service.ImportAsync("Q957111", default);
+
+        var destination = Assert.Single(repository.Items);
+        Assert.False(destination.IsDestination);
+        Assert.False(destination.IsRecommendationEligible);
+    }
+
+    [Fact]
+    public async Task Import_of_a_destination_keeps_it_in_search()
+    {
+        var repository = new ImportRepository();
+        var service = CreateService(repository);
+
+        await service.ImportAsync("Q123", default);
+
+        Assert.True(Assert.Single(repository.Items).IsDestination);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Refresh_follows_the_Wikidata_classes_for_whether_a_record_is_a_destination(bool stored, bool imported)
+    {
+        var existing = ExistingDestination("Q12756633", "grad-konjic");
+        existing.ImportedAt = Now.AddDays(-30);
+        existing.IsDestination = stored;
+        var repository = new ImportRepository([existing]);
+        var service = CreateService(repository, Data() with { IsDestination = imported });
+
+        await service.ImportAsync("Q12756633", default);
+
+        Assert.Equal(imported, existing.IsDestination);
+    }
+
+    [Fact]
+    public async Task Refresh_keeps_a_curated_record_a_destination()
+    {
+        var existing = ExistingDestination("Q258429", "jajce");
+        existing.Source = "manual";
+        existing.ImportedAt = Now.AddDays(-30);
+        var repository = new ImportRepository([existing]);
+        var service = CreateService(repository, Data() with { IsDestination = false });
+
+        await service.ImportAsync("Q258429", default);
+
+        Assert.True(existing.IsDestination);
+    }
+
+    [Fact]
+    public async Task Refresh_keeps_a_manual_decision_that_a_record_is_not_a_destination()
+    {
+        // Real case: "Banja Luka incident" (Q1984410) is a dogfight (Q830494), a class no exclusion list names.
+        var existing = ExistingDestination("Q1984410", "banja-luka-incident");
+        existing.ImportedAt = Now.AddDays(-30);
+        existing.IsDestination = false;
+        existing.ManualOverrideFields = [nameof(Destination.IsDestination)];
+        var repository = new ImportRepository([existing]);
+        var service = CreateService(repository, Data() with { IsDestination = true });
+
+        await service.ImportAsync("Q1984410", default);
+
+        Assert.False(existing.IsDestination);
+    }
+
+    [Fact]
+    public async Task Manual_layer_can_mark_an_imported_record_as_not_a_destination()
+    {
+        var repository = new ImportRepository();
+        var overrides = new FixedOverrides(new ManualDestinationOverride("Q13081337", null, null, null, IsDestination: false));
+        var service = CreateService(repository, Data(name: "Banja Luka College"), overrides: overrides);
+
+        await service.ImportAsync("Q13081337", default);
+
+        var destination = Assert.Single(repository.Items);
+        Assert.False(destination.IsDestination);
+        // Not a destination is never recommended, and the import must not recompute that.
+        Assert.False(destination.IsRecommendationEligible);
+        Assert.Equal([nameof(Destination.IsDestination), nameof(Destination.IsRecommendationEligible)], destination.ManualOverrideFields);
+    }
+
+    [Fact]
     public async Task Import_applies_the_manual_layer_for_the_qid_and_marks_its_fields_manual()
     {
         // Real case: Konjic (Q974745) is only a "human settlement" on Wikidata, a class villages share.

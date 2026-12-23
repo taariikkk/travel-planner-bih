@@ -141,6 +141,8 @@ public sealed partial class DestinationImportService(
         if (!IsManual(destination, nameof(Destination.BestTimeToVisit)))
             destination.BestTimeToVisit = options.DefaultBestTimeToVisit;
 
+        if (!IsManual(destination, nameof(Destination.IsDestination)))
+            destination.IsDestination = data.IsDestination;
         if (!IsManual(destination, nameof(Destination.IsRecommendationEligible)))
         {
             var hasSufficientBosnianDescription = IsManual(destination, nameof(Destination.Description))
@@ -191,6 +193,10 @@ public sealed partial class DestinationImportService(
         // recommendations. A curated (manual) record is editorial as a whole and keeps its eligibility.
         if (!data.IsDestination && !IsCurated(destination) && !IsManual(destination, nameof(Destination.IsRecommendationEligible)))
             destination.IsRecommendationEligible = false;
+        // Whether a record is a destination follows its Wikidata classes both ways, so a corrected
+        // class brings it back to search. A curated record is always a destination.
+        if (!IsCurated(destination) && !IsManual(destination, nameof(Destination.IsDestination)))
+            destination.IsDestination = data.IsDestination;
 
         destination.ImportedAt = importedAt;
     }

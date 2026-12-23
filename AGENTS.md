@@ -133,12 +133,17 @@ destinacijama se **ne piše u kod**. Ide u bazu na jedan od dva načina:
   `excludes` su ključevi `accommodation`, `transport`, `activities`. Seeder
   nikad ne briše destinaciju čiji je fajl uklonjen.
 - **Šta nije destinacija**: tip dolazi iz `Wikidata:ClassTypeMappings` (P31), a
-  `Wikidata:ExcludedClasses` (stadion, aerodrom, stanica, općina, zanat,
-  nematerijalna baština) isključuje zapis iz Wikidata pretrage i preporuka, osim
-  kad entitet ima i mapiranu klasu (Banja Luka je i "city" i općina). Ručne
-  ispravke uvezenih destinacija (tip, tagovi, `isRecommendationEligible`) idu u
-  `SeedData/manual-destinations.json` po Q-id; seeder ih primjenjuje na start,
-  a uvoz na prvi uvoz. `Source` ostaje `wikidata` (atribucija), a polja idu u
+  `Wikidata:ExcludedClasses` (stadion, aerodrom, stanica, općina, grad i regija
+  kao administrativne jedinice, zanat, nematerijalna baština) označava zapis kao
+  `IsDestination = false`, osim kad entitet ima i mapiranu klasu (Banja Luka je i
+  "city" i općina). Takav zapis ostaje u bazi (slug), ali ga nema u Wikidata
+  pretrazi, lokalnoj pretrazi, filterima "Istraži" ni preporukama. Osvježavanje
+  prati klase u oba smjera; kurirana destinacija je uvijek destinacija. Klasa koju
+  nijedna lista ne pokriva (događaj, fakultet, biskupija) ide kroz ručni sloj.
+  Ručne ispravke uvezenih destinacija (tip, tagovi, `isRecommendationEligible`,
+  `isDestination`) idu u `SeedData/manual-destinations.json` po Q-id;
+  `isDestination: false` povlači i izlazak iz preporuka. Seeder ih primjenjuje na
+  start, a uvoz na prvi uvoz. `Source` ostaje `wikidata` (atribucija), a polja idu u
   `ManualOverrideFields`.
 - **Uvezene destinacije i preporuke**: tagovi se izvode iz tipa mjesta, a budžet,
   tipično trajanje i sezona dobijaju podrazumijevane vrijednosti (konfiguracija)

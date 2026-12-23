@@ -387,8 +387,13 @@ Otvoreno:
       (.NET 8 van podrške od novembra 2026; projekat već cilja `net10.0`). Urađeno
       2026-12-23: EF Core 10.0.16, Npgsql 10.0.4, Swashbuckle 10.3.1 (Microsoft.OpenApi 2),
       `dotnet-ef` kao lokalni alat; model bez razlike, nova migracija nije trebala
-- [ ] Wikidata fallback uvozi i administrativne jedinice ("Grad Konjic", "Regija Bijeljina")
-      kao destinacije. Odlučiti da li ih filtrirati po tipu ili prepustiti kontroli kvaliteta
+- [x] Wikidata fallback uvozi i administrativne jedinice ("Grad Konjic", "Regija Bijeljina")
+      kao destinacije. Odlučeno 2026-12-23: nova kolona `Destination.IsDestination` (migracija
+      `AddDestinationIsDestination`) koju uvoz postavlja iz P31 klasa, a lokalna pretraga i
+      filteri je poštuju. `ExcludedClasses` dobija "city of BiH" (Q102104752), "region of RS"
+      (Q3931963) i administrativne nivoe (Q12357832, Q12357920), provjereno na wikidata.org.
+      Stari zapisi koje lista ne pokriva (stanica "Banja Luka", koledž, "Banja Luka incident",
+      biskupija, kovanica "Mostar") su u `manual-destinations.json` sa `isDestination: false`
 - [x] Kurirane destinacije su prešle iz C# (`DestinationSeedData.cs`, HasData) u JSON seed
       `SeedData/curated-destinations/{slug}.json` (`CuratedDestinationsSeeder`)
 - [ ] ForwardedHeaders, CSP, CORS i Mapbox URL restrikcije: vidi Deployment

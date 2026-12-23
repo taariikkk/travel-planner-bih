@@ -7,26 +7,71 @@
   {
     "externalId": "Q621027",
     "note": "Gradski stadion Banja Luka: a stadium (Q483110), imported before Wikidata:ExcludedClasses.",
-    "fields": { "isRecommendationEligible": false }
+    "fields": { "isDestination": false }
   },
   {
     "externalId": "Q1430945",
     "note": "Međunarodni aerodrom Banja Luka: an international airport (Q644371), imported before Wikidata:ExcludedClasses.",
-    "fields": { "isRecommendationEligible": false }
+    "fields": { "isDestination": false }
   },
   {
     "externalId": "Q9333848",
     "note": "Glavna željeznička stanica u Sarajevu: a railway station (Q55488), imported before Wikidata:ExcludedClasses.",
-    "fields": { "isRecommendationEligible": false }
+    "fields": { "isDestination": false }
   },
   {
     "externalId": "Q1270190",
     "note": "Općina Centar (Sarajevo): a municipality (Q17268368), imported before Wikidata:ExcludedClasses.",
-    "fields": { "isRecommendationEligible": false }
+    "fields": { "isDestination": false }
   },
   {
     "externalId": "Q55851203",
     "note": "Konjičko drvorezbarstvo: a craft and intangible heritage (Q2207288, Q877729), imported before Wikidata:ExcludedClasses.",
-    "fields": { "isRecommendationEligible": false }
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q9164955",
+    "note": "Labelled Banja Luka, but the Banja Luka railway station (Q55488), imported before Wikidata:ExcludedClasses.",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q12756633",
+    "note": "Grad Konjic: the city as an administrative unit (Q102104752, Q17268368), not the town Konjic (Q974745).",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q15622309",
+    "note": "Grad Bijeljina: the city as an administrative unit (Q57315116, Q102104752), not the town Bijeljina (Q207801).",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q957111",
+    "note": "Regija Bijeljina: a region of Republika Srpska (Q3931963), an administrative unit.",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q782174",
+    "note": "Regija Banja Luka: a region of Republika Srpska (Q3931963), an administrative unit.",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q13081337",
+    "note": "Banja Luka College: a private university (Q2385804, Q902104).",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q1984410",
+    "note": "Banja Luka incident: a 1994 dogfight (Q830494), an event.",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q27778098",
+    "note": "Diocese of Stefaniaco and Benda: a defunct Roman Catholic diocese (Q27780831).",
+    "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q132030333",
+    "note": "Labelled Mostar, but a coin type (Q113813711), not the city.",
+    "fields": { "isDestination": false }
   }
 ]

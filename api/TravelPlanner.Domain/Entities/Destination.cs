@@ -48,6 +48,11 @@ public sealed class Destination
     public List<string> DailyBudgetExcludes { get; set; } = [];
     public List<string> Tags { get; set; } = [];
     public bool IsRecommendationEligible { get; set; } = true;
+    /// <summary>
+    /// False for an imported record that is not a place to visit (an administrative unit, a station,
+    /// an event): it stays stored for its slug, but search and the explore filters leave it out.
+    /// </summary>
+    public bool IsDestination { get; set; } = true;
     public List<DestinationPlace> PlaceLinks { get; set; } = [];
     public List<Accommodation> Accommodations { get; set; } = [];
     public List<WeatherSnapshot> WeatherSnapshots { get; set; } = [];
