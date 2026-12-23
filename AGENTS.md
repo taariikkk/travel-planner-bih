@@ -103,7 +103,11 @@ destinacijama se **ne piše u kod**. Ide u bazu na jedan od dva načina:
   briše ni ne prepisuje ručno unesena polja (odvojena override polja ili flag po polju).
 - **Uvoz radi na zahtjev sa TTL kešom** (bez Hangfirea): prvi put kad se mjesto
   otvori ili pronađe, povuče se i spremi; poslije se osvježava kad TTL istekne.
-  Opciono: komanda/skripta za pred-uvoz liste destinacija.
+  Pred-uvoz liste destinacija: `dotnet run --project TravelPlanner.WebAPI -- preimport`
+  (iz `api/`) uvozi Q-id-eve iz `SeedData/preimport-destinations.json` istim tokom
+  (TTL, ručni sloj, kontrola kvaliteta), jedan po jedan, i izlazi bez HTTP servera.
+  Q-id u listi se provjerava na wikidata.org, kao i u konfiguraciji; kurirane
+  destinacije ne idu u listu (imaju `seed-wikidata-ids.json`).
 - **Kontrola kvaliteta**: zapis bez opisa ili sa preslabim opisom ne ulazi u
   preporuke; UI mora imati smislen prazan prikaz umjesto lošeg sadržaja.
 - **Atribucija je obavezna** u UI-ju gdje god se prikazuje Wikipedia tekst ili slika.

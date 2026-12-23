@@ -395,6 +395,7 @@ public sealed class DestinationImportServiceTests
         var result = await service.ImportAsync("Q555", default);
 
         Assert.Equal("postojeci", result.Slug);
+        Assert.True(result.WasFresh);
         Assert.Equal(0, wikidata.CallCount);
     }
 
@@ -407,8 +408,9 @@ public sealed class DestinationImportServiceTests
         var wikidata = new DestinationProvider(Data());
         var service = CreateService(repository, wikidata: wikidata);
 
-        await service.ImportAsync("Q556", default);
+        var result = await service.ImportAsync("Q556", default);
 
+        Assert.False(result.WasFresh);
         Assert.Equal(1, wikidata.CallCount);
     }
 

@@ -325,6 +325,21 @@ jedinica, stanica, događaj) ostaje u bazi, ali ga lokalna pretraga i filteri ne
 prikazuju. Uvoz ga označava iz `Wikidata:ExcludedClasses`, a ostale ručni sloj
 (`isDestination: false` u `manual-destinations.json`).
 
+### Pred-uvoz destinacija
+
+Uvoz inače radi na zahtjev. Da bi "Istraži" od početka imao širu ponudu, iz `api/`:
+
+```bash
+dotnet run --project TravelPlanner.WebAPI -- preimport
+```
+
+Komanda primijeni seedere, uveze Q-id-eve iz
+`TravelPlanner.WebAPI/SeedData/preimport-destinations.json` redom (Wikimedia rate
+limit važi), ispiše rezultat po zapisu i sažetak (uvezeno / svježe / greška) i
+izađe sa kodom 1 ako je neki zapis pao. Zapis mlađi od TTL-a se preskače, pa je
+ponovno pokretanje bezbjedno. Novi zapis u listi treba Q-id provjeren na
+wikidata.org (mjesto, ne općina ili "Grad X").
+
 ## OpenStreetMap / Overpass mjesta
 
 `GET /api/destinations/{slug}` i `GET /api/destinations/{slug}/map-places` samo

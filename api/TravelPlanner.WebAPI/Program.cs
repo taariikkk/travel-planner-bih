@@ -1,6 +1,7 @@
 using TravelPlanner.Application;
 using TravelPlanner.Infrastructure;
 using TravelPlanner.Api.Infrastructure.Persistence;
+using TravelPlanner.WebAPI.Commands;
 using TravelPlanner.WebAPI.Endpoints;
 using Microsoft.OpenApi;
 using Microsoft.AspNetCore.RateLimiting;
@@ -117,6 +118,13 @@ if (!app.Environment.IsEnvironment("Testing"))
     // After the Q-ids above: the manual layer finds destinations by ExternalId.
     await scope.ServiceProvider.GetRequiredService<ManualDestinationsSeeder>().SeedAsync(CancellationToken.None);
     await scope.ServiceProvider.GetRequiredService<ManualPlacesSeeder>().SeedAsync(CancellationToken.None);
+}
+
+// After the seeders, so the manual layer and curated Q-ids are in place before anything is imported.
+if (PreimportCommand.IsRequested(args))
+{
+    Environment.ExitCode = await PreimportCommand.RunAsync(app, app.Lifetime.ApplicationStopping);
+    return;
 }
 
 // Configure the HTTP request pipeline. Development keeps the developer exception page.
