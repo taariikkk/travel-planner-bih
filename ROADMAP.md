@@ -239,16 +239,21 @@ omiljeno mjesto.
 ## Sedmica 5-6 — Trip planner
 
 ### Trip CRUD
-- [ ] `POST /api/trips` — kreiranje putovanja (naslov, datumi, broj putnika)
-- [ ] `GET /api/trips/{id}` — čitanje sa danima i stavkama itinerera
-- [ ] `PUT /api/trips/{id}` — izmjena
-- [ ] `DELETE /api/trips/{id}`
-- [ ] Autorizacija: korisnik vidi/mijenja samo svoja putovanja
-- [ ] Povezati dugme "Dodaj u plan" sa Istraži i stranice destinacije na Trip
-- [ ] Pretraga s datumima na dashboardu (odredište + od/do) kreira putovanje i otvara ga za uređivanje
+- [x] `GET /api/trips` — lista korisnikovih putovanja (zadnje mijenjana prva)
+- [x] `POST /api/trips` — kreiranje putovanja (naslov, opcioni datumi, broj dana, broj putnika)
+- [x] `GET /api/trips/{id}` — čitanje sa danima i stavkama itinerera
+- [x] `PUT /api/trips/{id}` — izmjena
+- [x] `DELETE /api/trips/{id}`
+- [x] Autorizacija: korisnik vidi/mijenja samo svoja putovanja
+- [x] `TripDestination` (više poredanih destinacija po putovanju) + `POST /api/trips/{id}/destinations`
+- [x] Opcioni datumi: dani nastaju iz `dayCount`; skraćivanje preko dana sa stavkama daje 409
+      dok korisnik ne potvrdi (`removePlannedDays`)
+- [ ] Stranice `/trips` i `/trips/[id]` (PR 2)
+- [ ] Povezati dugme "Dodaj u plan" na Trip, samo na stranici destinacije (odluka 2026-12-23; PR 3)
 
 ### Itinerar dan-po-dan
-- [ ] `POST /api/trips/{id}/days` — dodavanje dana
+- Dani nastaju iz putovanja (Trip CRUD), pa nema endpointa za ručno dodavanje dana.
+- [ ] Otvoreno pitanje: slobodne stavke bez `PlaceId` i vrijeme stavke (`frontend.md`)
 - [ ] `POST /api/trips/{id}/days/{dayId}/items` — dodavanje stavke (mjesto, redoslijed, napomena)
 - [ ] Frontend: prikaz itinerera po danima (drag-and-drop za redoslijed — opciono za MVP)
 - [ ] Prikaz rute na mapi između stavki istog dana (Mapbox Directions —
@@ -271,6 +276,8 @@ omiljeno mjesto.
 - [ ] Prikaz prijedloga smještaja na stranici destinacije (i na mapi)
 
 ### Dashboard i dijeljenje
+- [ ] Pretraga s datumima na dashboardu (odredište + od/do) kreira putovanje i otvara ga za
+      uređivanje; koristi `TripForm` iz stranica putovanja (preseljeno iz "Trip CRUD")
 - [ ] `GET /api/dashboard` — sažetak za prijavljenog korisnika (nadolazeće putovanje,
       broj sačuvanih mjesta, dana do polaska, ukupni budžet u KM)
 - [ ] Stranica `/dashboard` po uzoru na referencu, u novom "Tok" stilu (dodati rutu u

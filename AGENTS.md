@@ -266,8 +266,8 @@ jeziku korisnika kad postoje, uz fallback.
   se smatra gotovim. Isto važi za scoring, uvoz podataka i budžet kalkulacije.
 - **Next.js/React**: funkcionalne komponente + hooks, TypeScript strict mode
   uključen, nikakav `any` bez eksplicitnog razloga u komentaru.
-- Nazivi tabela i entiteta u bazi: `User`, `Trip`, `TripDay`, `ItineraryItem`,
-  `Expense`, `Destination`, `Place`, `Accommodation`, `WeatherSnapshot`,
+- Nazivi tabela i entiteta u bazi: `User`, `Trip`, `TripDay`, `TripDestination`,
+  `ItineraryItem`, `Expense`, `Destination`, `Place`, `Accommodation`, `WeatherSnapshot`,
   `SavedPlace`, `ShareLink`, `AiConversation`, `AiMessage`.
 - Nove kolone i tabele isključivo kroz **nove** migracije.
 
@@ -323,6 +323,31 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 - **AI asistent**: alati rade samo nad podacima prijavljenog korisnika, tekst iz
   baze i eksternih izvora se tretira kao podatak (ne kao instrukcija modelu), a
   izmjene itinerera se upisuju tek nakon odobrenja korisnika.
+
+## Putovanja
+
+- **Pravila žive u entitetu `Trip`** (`Plan`, `Reschedule`, `SetDestinations`,
+  `AddDestination`), a `TripService` radi validaciju sa porukama, vlasništvo i limite.
+  AI alati (`get_trip`, `update_itinerary`) idu kroz `ITripService`, ne direktno kroz
+  repozitorij, da ne zaobiđu ista pravila.
+- **Datumi su opcioni.** API prima `startDate` (ili `null`) i `dayCount`, a `endDate`
+  računa server. Dani (`TripDay`) nastaju i usklađuju se iz `dayCount`; nema endpointa
+  za ručno dodavanje dana.
+- **Stavke prate `DayNumber`**: pomjeranje ili uklanjanje datuma mijenja samo `Date`
+  dana, stavke ostaju na istom danu.
+- **Skraćivanje** koje bi obrisalo dane sa stavkama vraća 409
+  `{ message, code: "planned-days", itemCount }`, a upis prolazi tek uz
+  `removePlannedDays: true`.
+- **Limiti**: naslov 1-100 znakova (trim), 1-30 dana, 1-20 putnika, najviše 10
+  destinacija po putovanju (bez duplikata, poredane), najviše 50 putovanja po korisniku
+  (meki limit), `startDate` od 2000-01-01 do danas + 5 godina. 409 nosi `code`
+  (`trip-limit`, `destination-limit`, `planned-days`). Baza dodatno čuva broj dana,
+  putnike i usklađenost datuma (`CK_Trip_*`), naslov (`varchar(100)`) i jednu vezu po
+  destinaciji (PK `TripDestination`); limiti od 10 destinacija i 50 putovanja su samo u
+  aplikaciji.
+- **Nova destinacija** u putovanju mora postojati i imati `IsDestination = true`, inače
+  404; destinacija koja je već na putovanju ostaje i kad je kasnije reklasifikovana.
+  Brisanje putovanja ili korisnika kaskadno briše dane, stavke, troškove i veze.
 
 ## Komande i provjera
 

@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<DestinationPreimportRunner>();
         services.AddScoped<IDestinationSearchService, DestinationSearchService>();
         services.AddScoped<IWeatherService, WeatherService>();
+        services.AddScoped<ITripService, TripService>();
         return services;
     }
 }

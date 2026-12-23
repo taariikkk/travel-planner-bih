@@ -59,9 +59,9 @@ public sealed class PlacesIntegrationTests
             var user = new User { Id = Guid.NewGuid(), Email = "test@example.test", PasswordHash = "test", DisplayName = "Test" };
             context.Users.Add(user);
             context.SavedPlaces.Add(new SavedPlace(user.Id, null, placeId));
-            var trip = new Trip { Id = Guid.NewGuid(), User = user, Title = "Test", StartDate = new(2026, 9, 21), EndDate = new(2026, 9, 21), Travelers = 1 };
-            var day = new TripDay { Id = Guid.NewGuid(), Trip = trip, DayNumber = 1, Date = trip.StartDate };
-            context.ItineraryItems.Add(new() { Id = Guid.NewGuid(), TripDay = day, PlaceId = placeId });
+            var trip = Trip.Plan(user.Id, "Test", new DateOnly(2026, 9, 21), 1, 1, [], Now);
+            context.Trips.Add(trip);
+            context.ItineraryItems.Add(new() { Id = Guid.NewGuid(), TripDay = trip.Days[0], PlaceId = placeId });
             await context.SaveChangesAsync();
         }
         await database.SeedAsync(Seed("edited", new { name = "Manual name", website = (string?)null }));

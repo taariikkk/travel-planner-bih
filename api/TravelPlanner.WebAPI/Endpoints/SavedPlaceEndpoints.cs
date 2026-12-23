@@ -18,14 +18,14 @@ public static class SavedPlaceEndpoints
 
     private static async Task<IResult> ListAsync(ClaimsPrincipal principal, ISavedPlaceRepository repository, CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
         var savedPlaces = await repository.ListForUserAsync(userId, cancellationToken);
         return Results.Ok(savedPlaces.Select(ToResponse));
     }
 
     private static async Task<IResult> AddAsync(SavePlaceRequest? request, ClaimsPrincipal principal, ISavedPlaceRepository repository, CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
         if (request is null || (request.DestinationId is null) == (request.PlaceId is null))
             return Results.BadRequest(new { message = "Exactly one of destinationId or placeId must be provided." });
 
@@ -38,13 +38,10 @@ public static class SavedPlaceEndpoints
     // Another user's saved place answers 404 like an unknown id, so ids cannot be probed.
     private static async Task<IResult> RemoveAsync(Guid id, ClaimsPrincipal principal, ISavedPlaceRepository repository, CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
         return await repository.RemoveAsync(id, userId, cancellationToken) ? Results.NoContent() : Results.NotFound();
     }
 
     private static SavedPlaceResponse ToResponse(SavedPlace savedPlace) =>
         new(savedPlace.Id, savedPlace.DestinationId, savedPlace.PlaceId, savedPlace.CreatedAt);
-
-    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId) =>
-        Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out userId);
 }

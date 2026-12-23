@@ -35,16 +35,13 @@ public static class AuthEndpoints
 
     private static async Task<IResult> GetProfileAsync(ClaimsPrincipal principal, IAuthService auth, CancellationToken cancellationToken)
     {
-        return TryGetUserId(principal, out var userId) && await auth.GetProfileAsync(userId, cancellationToken) is { } profile ? Results.Ok(profile) : Results.Unauthorized();
+        return principal.TryGetUserId(out var userId) && await auth.GetProfileAsync(userId, cancellationToken) is { } profile ? Results.Ok(profile) : Results.Unauthorized();
     }
 
     private static async Task<IResult> UpdateProfileAsync(UpdateProfileRequest request, ClaimsPrincipal principal, IAuthService auth, CancellationToken cancellationToken)
     {
-        if (!TryGetUserId(principal, out var userId)) return Results.Unauthorized();
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
         try { return await auth.UpdateProfileAsync(userId, request, cancellationToken) is { } profile ? Results.Ok(profile) : Results.NotFound(); }
         catch (ValidationException exception) { return Results.BadRequest(new { message = exception.Message }); }
     }
-
-    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId) =>
-        Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out userId);
 }
