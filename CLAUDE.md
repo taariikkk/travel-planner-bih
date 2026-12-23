@@ -24,6 +24,48 @@ mijenja se `AGENTS.md`, ne ovaj fajl, da Codex i Claude ne bi imali različita p
 - Browser provjere nisu moguće (vidi vrh `AGENTS.md`). Ne pokušavati Playwright
   MCP ni Chrome; vizuelne izmjene se opisuju i prepuštaju korisniku da ih pogleda.
 
+## Korištenje Serena MCP-a
+
+Serena (`plugin:serena:serena`) daje semantički pristup kodu kroz language servere
+za C# i TypeScript. Koristi se selektivno: kad semantika daje stvarnu prednost nad
+ugrađenim alatima, ne za svaki zadatak.
+
+**Pokretanje (jednom po sesiji, prije prvog Serena poziva)**
+
+1. `initial_instructions` daje Serena session id.
+2. `activate_project` sa `travel-planner-bih`, uz taj session id.
+3. Odgovor treba prikazati `Active language servers: csharp, typescript`. Ako jezik
+   nedostaje, provjeriti `.serena/project.yml` (`language_servers`).
+- Nakon reconnecta MCP servera (`/mcp`) session id je nov, pa se oba koraka ponavljaju.
+- Serena ne čita ponovo `.serena/project.yml` pri aktivaciji. Izmjena tog fajla traži
+  reconnect.
+- Onboarding se ne radi i Serena memorije se ne koriste. Izvor istine su `AGENTS.md`,
+  ovaj fajl i Claude memorija, da ne bi postojala dva skupa pravila.
+
+**Kada Serena**
+
+- Prije promjene potpisa, vidljivosti ili settera: `lsp.find_referencing_symbols` nalazi
+  sve upotrebe, uključujući testove. Primjer: `new Trip { ... }` u `PlacesIntegrationTests`.
+- Preimenovanje i brisanje simbola: `lsp.rename_symbol` i `lsp.safe_delete_symbol`, ne
+  ručno traženje i zamjena.
+- Implementacije interfejsa (`I*Provider`, `I*Repository`): `lsp.find_implementations`.
+- Pregled velikog fajla: `lsp.get_symbols_overview`, pa tijelo samo potrebnog simbola,
+  umjesto čitanja cijelog fajla (npr. `ApplicationDbContext`, veće komponente).
+- Zamjena cijele metode ili klase: `edit.replace_symbol_body`.
+- Brza provjera nakon izmjene C#/TS fajla: `lsp.get_diagnostics_for_file`. Ona ne
+  zamjenjuje build, testove ni `npm run typecheck`.
+
+**Kada ugrađeni alati**
+
+- Kratki fajlovi koji se ionako čitaju cijeli, i izmjena nekoliko redova unutar metode
+  (Read/Edit).
+- CSS Modules, JSON (`SeedData/`), markdown i i18n rječnik. `i18n.ts` je jedan veliki
+  objekat, pa se u njemu traži Grepom.
+- EF migracije (generiše ih `dotnet ef`, ne uređuju se simbolički).
+- Build, testovi, git i ostale komande idu kroz PowerShell/Bash, ne kroz `s.shell`.
+
+Brojevi linija u Serena rezultatima počinju od 0.
+
 ## Način rada
 
 - Prije nove funkcionalnosti: kratak plan, pa test koji pada (TDD), pa kod.
