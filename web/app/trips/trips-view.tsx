@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "../components/auth-provider";
 import { useLanguage } from "../components/language-provider";
 import { MagneticButton, MagneticLink } from "../components/tok/magnetic-link";
-import { easeOutExpo } from "../components/tok/motion-presets";
+import { easeOutExpo, LINE_HIDDEN } from "../components/tok/motion-presets";
 import tok from "../components/tok/tok.module.css";
 import { TripDialog } from "../components/trips/trip-dialog";
 import { TripForm } from "../components/trips/trip-form";
@@ -93,7 +93,7 @@ export function TripsView() {
               <span key={line} className={tok.lineMask}>
                 <motion.span
                   className={tok.line}
-                  initial={reduce ? false : { y: "105%" }}
+                  initial={reduce ? false : { y: LINE_HIDDEN }}
                   animate={{ y: "0%" }}
                   transition={{ duration: 1.1, delay: 0.1 + index * 0.12, ease: easeOutExpo }}
                 >

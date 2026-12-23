@@ -5,10 +5,12 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { apiFetch, type DestinationSearchItem, type DestinationSearchResponse } from "../../lib/api";
 import { text } from "../../lib/i18n";
 import {
-  addDestinationChoice, moveDestinationChoice, searchChoices, searchQueryReady, TRIP_LIMITS, type TripDestinationChoice,
+  addDestinationChoice, focusAfterRemoval, moveDestinationChoice, onlyChosenFound, searchChoices, searchQueryReady, TRIP_LIMITS,
+  type TripDestinationChoice,
 } from "../../lib/trips";
 import { useLanguage } from "../language-provider";
 import { springSnappy } from "../tok/motion-presets";
+import tok from "../tok/tok.module.css";
 import styles from "./trip-form.module.css";
 
 type Props = { value: TripDestinationChoice[]; onChange(next: TripDestinationChoice[]): void };
@@ -40,6 +42,8 @@ export function DestinationPicker({ value, onChange }: Props) {
   const [search, setSearch] = useState<Search | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
+  /** The last change to the list, for screen readers; the list itself shows it. */
+  const [announcement, setAnnouncement] = useState("");
 
   const query = input.trim();
   const full = value.length >= TRIP_LIMITS.destinations;
@@ -51,7 +55,8 @@ export function DestinationPicker({ value, onChange }: Props) {
   const expanded = showing && options.length > 0;
   const active = Math.min(highlighted, options.length - 1);
   const optionId = (index: number) => `${ids}-option-${index}`;
-  const status = !showing || expanded ? "" : !answer ? labels.searching : answer.failed ? labels.searchError : labels.noResults;
+  const status = !showing || expanded ? "" : !answer ? labels.searching : answer.failed ? labels.searchError
+    : onlyChosenFound(answer.items, value) ? labels.alreadyChosen : labels.noResults;
 
   useEffect(() => {
     if (!asking) return;
@@ -94,6 +99,7 @@ export function DestinationPicker({ value, onChange }: Props) {
     if (next.length >= TRIP_LIMITS.destinations) focusNext.current = { id: choice.id, action: "remove" };
     setInput("");
     setHighlighted(0);
+    setAnnouncement(labels.destinationAdded(choice.name, next.length, next.length));
     onChange(next);
   }
 
@@ -101,12 +107,15 @@ export function DestinationPicker({ value, onChange }: Props) {
     const target = index + offset;
     if (target < 0 || target >= value.length) return;
     focusNext.current = { id: value[index].id, action: offset < 0 ? "up" : "down" };
+    setAnnouncement(labels.destinationMoved(value[index].name, target + 1, value.length));
     onChange(moveDestinationChoice(value, index, offset));
   }
 
-  function remove(id: string) {
-    focusNext.current = "input";
-    onChange(value.filter((item) => item.id !== id));
+  function remove(index: number) {
+    const id = focusAfterRemoval(value, index);
+    focusNext.current = id === null ? "input" : { id, action: "remove" };
+    setAnnouncement(labels.destinationRemoved(value[index].name));
+    onChange(value.filter((_, position) => position !== index));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -148,7 +157,7 @@ export function DestinationPicker({ value, onChange }: Props) {
               <span className={styles.chipName}>{item.name}</span>
               <ChipButton action="up" label={labels.moveUp(item.name)} disabled={index === 0} onClick={() => move(index, -1)} />
               <ChipButton action="down" label={labels.moveDown(item.name)} disabled={index === value.length - 1} onClick={() => move(index, 1)} />
-              <ChipButton action="remove" label={labels.remove(item.name)} onClick={() => remove(item.id)} />
+              <ChipButton action="remove" label={labels.remove(item.name)} onClick={() => remove(index)} />
             </motion.li>
           ))}
         </ol>
@@ -202,6 +211,7 @@ export function DestinationPicker({ value, onChange }: Props) {
         </div>
         <p role="status" className={styles.searchStatus}>{status}</p>
       </div>
+      <p role="status" className={tok.visuallyHidden}>{announcement}</p>
     </fieldset>
   );
 }

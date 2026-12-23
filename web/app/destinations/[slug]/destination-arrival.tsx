@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Arrow } from "../../components/tok/arrow";
-import { easeOutExpo } from "../../components/tok/motion-presets";
+import { easeOutExpo, LINE_HIDDEN } from "../../components/tok/motion-presets";
 import { PhotoCredit } from "../../components/tok/photo-credit";
 import tok from "../../components/tok/tok.module.css";
 import { BIH_PROJECTION, BIH_SIZE } from "../../lib/bih-geo";
@@ -192,7 +192,7 @@ export function DestinationArrival({
             <span className={tok.lineMask}>
               <motion.span
                 className={tok.line}
-                initial={{ y: "110%" }}
+                initial={{ y: LINE_HIDDEN }}
                 animate={{ y: "0%" }}
                 transition={reduce ? { duration: 0 } : { duration: 1.2, delay: 0.25, ease: easeOutExpo }}
               >

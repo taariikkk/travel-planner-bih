@@ -1,16 +1,15 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import type { TripDetails, TripRequest } from "../../lib/api";
 import { text } from "../../lib/i18n";
 import {
-  emptyTripForm, endDateFor, formFromTrip, localToday, maxStartDate, plannedDaysRange, plannedItemsBeyond, setKnowsDates, TRIP_LIMITS,
-  type TripFormErrors, type TripFormState, type TripProblem, tripRequestFromForm, validateTripForm,
+  emptyTripForm, endDateFor, formFromTrip, localToday, maxStartDate, type RemovedDays, setKnowsDates, TRIP_LIMITS,
+  type TripFormErrors, type TripFormProblem, type TripFormState, tripRequestFromForm, validateTripForm,
 } from "../../lib/trips";
 import { useLanguage } from "../language-provider";
 import { MagneticButton } from "../tok/magnetic-link";
-import { springSnappy } from "../tok/motion-presets";
+import tok from "../tok/tok.module.css";
 import { DestinationPicker } from "./destination-picker";
 import styles from "./trip-form.module.css";
 
@@ -21,18 +20,18 @@ type Props = {
   initial?: TripFormState;
   /** Id for the form's heading, which names the dialog around it. */
   titleId: string;
-  /** Resolves to null once the trip is saved, or to what went wrong. A `session` problem is the caller's to handle. */
-  submit(request: TripRequest): Promise<TripProblem | null>;
+  /**
+   * Resolves to null once the trip is saved, or to what went wrong. A `session` problem is the caller's to handle.
+   * `confirmed` holds the planned days the traveller agreed to delete, after a `removed-days` answer.
+   */
+  submit(request: TripRequest, confirmed: RemovedDays | null): Promise<TripFormProblem | null>;
   onCancel(): void;
 };
-
-type RemovedDays = { first: number; last: number; itemCount: number };
 
 /** Name, dates or a day count, travellers and destinations; the same form creates and edits a trip. */
 export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
   const labels = text[useLanguage()].trips.form;
   const ids = useId();
-  const reduce = useReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const startRef = useRef<HTMLInputElement>(null);
@@ -43,11 +42,18 @@ export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
   const [today] = useState(() => localToday(new Date()));
   const [checked, setChecked] = useState(false);
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<TripProblem["kind"] | null>(null);
+  const [problem, setProblem] = useState<TripFormProblem["kind"] | null>(null);
   const [removedDays, setRemovedDays] = useState<RemovedDays | null>(null);
+  /** The trip changed while the warning was open, so the warning is not the one just confirmed. */
+  const [warningChanged, setWarningChanged] = useState(false);
+  /** Counts the submits that found the focus already on the wrong field, where moving it there says nothing. */
+  const [refusals, setRefusals] = useState(0);
 
   const errors: TripFormErrors = checked ? validateTripForm(state, today) : {};
-  const update = (change: Partial<TripFormState>) => setState((current) => ({ ...current, ...change }));
+  const update = (change: Partial<TripFormState>) => {
+    setRefusals(0);
+    setState((current) => ({ ...current, ...change }));
+  };
 
   // The form and the warning replace each other, so the focus follows to the heading of the new one.
   useEffect(() => {
@@ -58,27 +64,28 @@ export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
   function showRemovedDays(next: RemovedDays | null) {
     switchedView.current = true;
     setProblem(null);
+    setWarningChanged(next !== null && removedDays !== null);
     setRemovedDays(next);
   }
 
-  async function send(removePlannedDays: boolean) {
+  async function send(confirmed: RemovedDays | null) {
     if (sending.current) return;
     sending.current = true;
     setPending(true);
     setProblem(null);
-    const request = tripRequestFromForm(state, removePlannedDays);
-    const result = await submit(request);
+    const result = await submit(tripRequestFromForm(state, confirmed !== null), confirmed);
     // Saved, or on the way to login: the page is about to change, so the form stays closed to another submit.
     if (!result || result.kind === "session") return;
     sending.current = false;
     setPending(false);
-    if (result.kind === "planned-days") {
-      // The trip changed elsewhere after it was loaded here, so the server knows more days than this page.
-      const range = plannedDaysRange(trip?.dayCount ?? 0, request.dayCount) ?? { first: request.dayCount + 1, last: request.dayCount + 1 };
-      showRemovedDays({ ...range, itemCount: result.itemCount });
-      return;
-    }
+    if (result.kind === "removed-days") return showRemovedDays(result.days);
     setProblem(result.kind);
+  }
+
+  /** Moving the focus reads the field with its error; a field that already has it needs the error said aloud. */
+  function pointOut(field: HTMLInputElement | null) {
+    if (field && document.activeElement === field) setRefusals((count) => count + 1);
+    else field?.focus();
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -87,23 +94,21 @@ export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
     setChecked(true);
     setProblem(null);
     const found = validateTripForm(state, today);
-    if (found.title) return titleRef.current?.focus();
-    if (found.dates) return startRef.current?.focus();
-    const { dayCount } = tripRequestFromForm(state, false);
-    const itemCount = trip ? plannedItemsBeyond(trip, dayCount) : 0;
-    const range = trip ? plannedDaysRange(trip.dayCount, dayCount) : null;
-    if (range && itemCount > 0) return showRemovedDays({ ...range, itemCount });
-    void send(false);
+    if (found.title) return pointOut(titleRef.current);
+    if (found.dates) return pointOut(startRef.current);
+    void send(null);
   }
 
   const problemText = problem === null ? null : {
     "planned-days": labels.errors.unknown,
+    "removed-days": labels.errors.unknown,
     session: labels.errors.unknown,
     unknown: labels.errors.unknown,
     invalid: labels.errors.invalid,
     "trip-limit": labels.errors.tripLimit,
     "destination-limit": labels.destinationLimit(TRIP_LIMITS.destinations),
-    "not-found": trip ? labels.errors.tripGone : labels.errors.destinationGone,
+    "not-found": labels.errors.tripGone,
+    "destination-not-found": labels.errors.destinationGone,
   }[problem];
   const alert = (
     <div role="alert">
@@ -114,11 +119,11 @@ export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
   if (removedDays) {
     return (
       <div className={styles.form}>
-        <h2 ref={headingRef} id={titleId} tabIndex={-1} className={styles.title}>{labels.plannedDays.title}</h2>
-        <p className={styles.warning}>{labels.plannedDays.warning(removedDays.first, removedDays.last, removedDays.itemCount)}</p>
+        <h2 ref={headingRef} id={titleId} tabIndex={-1} aria-describedby={`${ids}-warning`} className={styles.title}>{labels.plannedDays.title}</h2>
+        <p id={`${ids}-warning`} className={styles.warning}>{warningChanged && `${labels.plannedDays.changed} `}{labels.plannedDays.warning(removedDays.first, removedDays.last, removedDays.itemCount)}</p>
         {alert}
         <div className={styles.actions}>
-          <MagneticButton pending={pending} onClick={() => void send(true)}>{pending ? labels.saving : labels.plannedDays.confirm}</MagneticButton>
+          <MagneticButton pending={pending} onClick={() => void send(removedDays)}>{pending ? labels.saving : labels.plannedDays.confirm}</MagneticButton>
           <button type="button" className={styles.quiet} disabled={pending} onClick={() => showRemovedDays(null)}>{labels.plannedDays.back}</button>
         </div>
       </div>
@@ -164,16 +169,14 @@ export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
 
       <fieldset className={styles.group}>
         <legend>{labels.when}</legend>
-        <div className={styles.switch}>
+        <div className={styles.switch} data-second={state.knowsDates ? undefined : ""}>
+          <span className={styles.switchThumb} aria-hidden="true" />
           {([[true, labels.knowDates], [false, labels.noDates]] as const).map(([knowsDates, label]) => (
             <button
               key={label} type="button" className={styles.switchOption} aria-pressed={state.knowsDates === knowsDates}
               onClick={() => { if (state.knowsDates !== knowsDates) setState((current) => setKnowsDates(current, knowsDates)); }}
             >
-              {state.knowsDates === knowsDates && (
-                <motion.span layoutId={`${ids}-when`} className={styles.switchThumb} transition={reduce ? { duration: 0 } : springSnappy} />
-              )}
-              <span>{label}</span>
+              {label}
             </button>
           ))}
         </div>
@@ -196,6 +199,8 @@ export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
 
       {alert}
       <div className={styles.actions}>
+        {/* Always rendered, unlike the alert above, so a repeated error is still heard. */}
+        <div role="alert" className={tok.visuallyHidden}>{refusals > 0 && <p key={refusals}>{titleError || datesError}</p>}</div>
         <MagneticButton type="submit" pending={pending}>{pending ? labels.saving : trip ? labels.save : labels.create}</MagneticButton>
         <button type="button" className={styles.quiet} disabled={pending} onClick={onCancel}>{labels.cancel}</button>
       </div>

@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScro
 import { type MouseEvent, useRef } from "react";
 import { useLanguage } from "../components/language-provider";
 import { Arrow } from "../components/tok/arrow";
-import { easeOutExpo } from "../components/tok/motion-presets";
+import { easeOutExpo, LINE_HIDDEN } from "../components/tok/motion-presets";
 import tok from "../components/tok/tok.module.css";
 import { text } from "../lib/i18n";
 import { useExplore } from "./explore-context";
@@ -114,7 +114,7 @@ export function ExploreHero({ suggestions, count }: Props) {
               <span key={line} className={tok.lineMask}>
                 <motion.span
                   className={tok.line}
-                  initial={reduce ? false : { y: "110%" }}
+                  initial={reduce ? false : { y: LINE_HIDDEN }}
                   animate={{ y: "0%" }}
                   transition={{ duration: 1.2, delay: 0.35 + index * 0.12, ease: easeOutExpo }}
                 >

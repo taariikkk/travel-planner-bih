@@ -90,7 +90,7 @@ public static class TripEndpoints
         }
         catch (UnknownDestinationException exception)
         {
-            return Results.NotFound(new { message = exception.Message });
+            return Results.NotFound(new { message = exception.Message, code = "destination-not-found" });
         }
         catch (TripLimitReachedException exception)
         {

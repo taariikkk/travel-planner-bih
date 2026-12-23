@@ -237,6 +237,7 @@ kamenih mostova, kinematski i fotografski vođeno.
   kompozicija ostaju stvarni, a kredit dobija "AI obrada svjetla" / "AI-relit".
   Ne generisati izmišljena mjesta niti ih predstavljati kao BiH.
 - Zajednički sloj je `web/app/components/tok/` (pill dugmad, presets, maske), a tokeni boja su na `:root` u `globals.css`.
+- Naslov koji izranja iz maske koristi `tok.lineMask` i kreće sa `LINE_HIDDEN` (`motion-presets.ts`); maska ostavlja mjesta za kvačice i donje dijelove slova (`title-mask.test.mjs`).
 - Tema po ruti ide kroz `isNightRoute()` u `app/lib/navigation.ts`: rutu dodati tamo kad pređe na novi stil (navbar i pozadina `html`-a je prate).
 - Navbar "ostrvo" je fiksan; ljepljivi elementi koriste `top: var(--chrome-top)`, koji prati stanje navbara.
 - Pregledna mapa na "Istraži" je SVG iz `BIH_PROJECTION` (`app/lib/bih-projection.ts`), bez Mapboxa; Mapbox ostaje za mape destinacija i rute.
@@ -338,7 +339,9 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   dana, stavke ostaju na istom danu.
 - **Skraćivanje** koje bi obrisalo dane sa stavkama vraća 409
   `{ message, code: "planned-days", itemCount }`, a upis prolazi tek uz
-  `removePlannedDays: true`.
+  `removePlannedDays: true`. Dane u upozorenju forma uvijek čita sa servera, i ponovo
+  neposredno prije potvrđenog brisanja (`saveTripEdit` u `app/lib/trips.ts`), jer je
+  putovanje moglo biti promijenjeno u drugom tabu.
 - **Limiti**: naslov 1-100 znakova (trim), 1-30 dana, 1-20 putnika, najviše 10
   destinacija po putovanju (bez duplikata, poredane), najviše 50 putovanja po korisniku
   (meki limit), `startDate` od 2000-01-01 do danas + 5 godina. 409 nosi `code`
@@ -347,7 +350,7 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   destinaciji (PK `TripDestination`); limiti od 10 destinacija i 50 putovanja su samo u
   aplikaciji.
 - **Nova destinacija** u putovanju mora postojati i imati `IsDestination = true`, inače
-  404; destinacija koja je već na putovanju ostaje i kad je kasnije reklasifikovana.
+  404 sa `code: "destination-not-found"` (nepostojeće putovanje je 404 bez koda); destinacija koja je već na putovanju ostaje i kad je kasnije reklasifikovana.
   Brisanje putovanja ili korisnika kaskadno briše dane, stavke, troškove i veze.
 
 ## Komande i provjera

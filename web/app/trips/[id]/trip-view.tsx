@@ -7,14 +7,14 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "../../components/auth-provider";
 import { useLanguage } from "../../components/language-provider";
 import { MagneticButton, MagneticLink } from "../../components/tok/magnetic-link";
-import { easeOutExpo } from "../../components/tok/motion-presets";
+import { easeOutExpo, LINE_HIDDEN } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
 import { TripArch } from "../../components/trips/trip-arch";
 import { TripDialog } from "../../components/trips/trip-dialog";
 import { TripForm } from "../../components/trips/trip-form";
 import type { TripDetails, TripRequest } from "../../lib/api";
 import { formatTripDates, formatTripDay, text } from "../../lib/i18n";
-import type { TripProblem } from "../../lib/trips";
+import { type RemovedDays, saveTripEdit, type TripFormProblem } from "../../lib/trips";
 import { getTrip, updateTrip, useSessionExpiry } from "../trip-api";
 import { DeleteTripDialog } from "./delete-trip-dialog";
 import styles from "./trip.module.css";
@@ -62,19 +62,24 @@ export function TripView({ id }: { id: string }) {
     setAttempt((current) => current + 1);
   }
 
-  async function save(request: TripRequest): Promise<TripProblem | null> {
+  async function save(request: TripRequest, confirmed: RemovedDays | null): Promise<TripFormProblem | null> {
     if (!token) return { kind: "session" };
     saving.current = true;
-    const result = await updateTrip(token, id, request);
+    const problem = await saveTripEdit(request, confirmed, {
+      async save(checked) {
+        const result = await updateTrip(token, id, checked);
+        if (!result.ok) return result.problem;
+        setLoad({ status: "ready", trip: result.data });
+        return null;
+      },
+      reload: () => getTrip(token, id),
+    });
     saving.current = false;
-    if (result.ok) {
-      setLoad({ status: "ready", trip: result.data });
+    if (!problem) {
       setDialog(null);
       setSaved(true);
-      return null;
-    }
-    if (result.problem.kind === "session") expireSession();
-    return result.problem;
+    } else if (problem.kind === "session") expireSession();
+    return problem;
   }
 
   function closeForm() {
@@ -87,7 +92,8 @@ export function TripView({ id }: { id: string }) {
     return (
       <main className={styles.state}>
         <div className={styles.stateCopy}>
-          <h1 role="alert">{missing ? labels.details.notFound : labels.details.loadError}</h1>
+          {/* The alert wraps the heading: a role on the heading itself would replace it. */}
+          <div role="alert"><h1>{missing ? labels.details.notFound : labels.details.loadError}</h1></div>
           {missing
             ? <MagneticLink href="/trips">{labels.details.back}</MagneticLink>
             : <MagneticButton variant="ghost" pending={retrying} onClick={retry}>{labels.retry}</MagneticButton>}
@@ -119,7 +125,7 @@ export function TripView({ id }: { id: string }) {
               <span className={tok.lineMask}>
                 <motion.span
                   className={tok.line}
-                  initial={reduce ? false : { y: "105%" }}
+                  initial={reduce ? false : { y: LINE_HIDDEN }}
                   animate={{ y: "0%" }}
                   transition={{ duration: 1.1, delay: 0.1, ease: easeOutExpo }}
                 >
@@ -146,7 +152,7 @@ export function TripView({ id }: { id: string }) {
               </div>
             </motion.div>
           </div>
-          <TripArch destination={trip.destinations[0]} sizes="(min-width: 960px) 44vw, 92vw" className={styles.arch} />
+          <TripArch destination={trip.destinations[0]} sizes="(min-width: 960px) 44vw, 92vw" />
         </header>
 
         <section className={styles.days} aria-labelledby={`${ids}-days`}>
