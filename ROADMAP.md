@@ -111,7 +111,8 @@ sidebara (vidi `AGENTS.md`, Navigacija). Stavke ispod su istorija.
 - [x] Aktivno stanje linka; na mobilnom se sidebar pretvara u hamburger/drawer
 - [x] Smislena prazna stanja za stavke čiji moduli još ne postoje (Dashboard,
       "Moja putovanja", "Budžet")
-- [x] Stranica Postavke: profil i preferencije (koristi postojeći `GET/PUT /api/users/me`)
+- [x] Stranica Postavke: profil i preferencije (koristi postojeći `GET/PUT /api/users/me`);
+      2026-12-23 prebačena na "Tok" stil (`isNightRoute()`)
 
 ### Model podataka — proširenje (nova migracija, ne mijenjati postojeće)
 Ostale tabele dodaju se tek kad zatrebaju: `ShareLink` u Sedmici 5-6,

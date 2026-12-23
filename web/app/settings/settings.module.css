@@ -1,44 +1,114 @@
-.page, .loading { --paper: var(--background); --ink: var(--foreground); --accent: var(--green); --muted: var(--muted-foreground); --rule: var(--border); min-height: 100svh; background: var(--paper); color: var(--ink); }
-.loading { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
-.page { padding: clamp(54px, 7vw, 96px) clamp(24px, 7vw, 100px); }
-.heading { max-width: 720px; }
-.heading > p { margin: 0 0 24px; color: var(--accent); font-size: 10px; font-weight: 600; letter-spacing: 1.5px; }
-.heading h1 { margin: 0; font: 400 clamp(44px, 5.6vw, 72px)/1.08 var(--font-editorial); letter-spacing: -2px; }
-.heading h1 em { color: var(--accent); font-weight: 400; }
-.heading > span { display: block; max-width: 500px; margin-top: 24px; color: var(--muted); font-size: 15px; line-height: 1.8; }
-.form { max-width: 880px; margin-top: 58px; border-top: 1px solid var(--rule); }
-.identity { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 30px 0; border-bottom: 1px solid var(--rule); }
-.form label, .form legend { color: var(--ink); font-size: 14px; font-weight: 500; }
-.form input { display: block; width: 100%; min-height: 52px; margin-top: 10px; padding: 13px 15px; border: 1px solid var(--rule); border-radius: 4px; background: var(--background); color: var(--ink); font: 16px var(--font-body); }
-.form input[readonly] { color: var(--muted); background: transparent; }
-.form input:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
-.form fieldset { margin: 0; padding: 30px 0 34px; border: 0; border-bottom: 1px solid var(--rule); }
-.form fieldset > p { margin: 8px 0 18px; color: var(--muted); font-size: 12px; line-height: 1.7; }
-.options { display: flex; flex-wrap: wrap; gap: 10px; }
-.options button { display: inline-flex; min-height: 46px; align-items: center; gap: 10px; padding: 10px 17px; border: 1px solid var(--rule); border-radius: 4px; background: transparent; color: var(--ink); font: 14px var(--font-body); cursor: pointer; }
-.options button:hover { border-color: var(--accent); }
-.options button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: white; }
-.options button span { width: 14px; text-align: center; }
-.actions { display: flex; min-height: 102px; align-items: center; justify-content: space-between; gap: 24px; padding-top: 26px; }
-.actions p { margin: 0; font-size: 13px; line-height: 1.6; }
-.error { color: #842f2b; }
-.success { color: var(--accent); }
-.submit { display: inline-flex; min-height: 54px; align-items: center; justify-content: center; gap: 24px; padding: 16px 24px; border: 0; border-radius: 4px; background: var(--accent); color: white; font: 600 14px var(--font-body); cursor: pointer; }
-.submit:hover:not(:disabled) { background: var(--green-dark); }
-.submit:disabled { cursor: wait; opacity: .65; }
-.form button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-@media (max-width: 760px) { .page { min-height: calc(100svh - 72px); padding: 52px 6% 40px; } .heading h1 { font-size: clamp(42px, 12vw, 58px); letter-spacing: -1.5px; } .form { margin-top: 42px; } .identity { grid-template-columns: 1fr; gap: 24px; } .actions { align-items: stretch; flex-direction: column; } .submit { width: 100%; } }
+/* Settings in the "Tok" night design. Login and registration (auth-form.module.css) are the
+   reference for the pill fields; colour tokens live on :root (globals.css), pills in components/tok. */
+.page, .state {
+  position: relative; min-height: 100svh; overflow-x: clip;
+  background: radial-gradient(50% 42% at 12% 6%, rgb(93 193 172 / 7%), transparent 70%), var(--night);
+  color: var(--limestone); font-family: var(--font-body);
+}
+.page { padding: calc(var(--header-space, 88px) + 40px) var(--page-gutter) clamp(56px, 9vh, 112px); }
+.page ::selection { background: var(--jade); color: var(--night); }
+.state { display: grid; place-items: center; padding: var(--page-gutter); color: var(--mist); font-size: 14px; text-align: center; }
 
-/* Exported Make presentation; existing content and behavior are retained. */
+/* The title stays in view on the left while the form scrolls on the right. */
+.layout {
+  display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start;
+  gap: clamp(48px, 7vw, 128px); width: 100%; max-width: 1240px; margin-inline: auto;
+}
+.intro { position: sticky; top: calc(var(--chrome-top, 88px) + 32px); }
+.title {
+  margin: 0; font-family: var(--font-editorial); font-weight: 400;
+  font-size: clamp(44px, 4.8vw, 76px); line-height: .96; letter-spacing: -.04em;
+}
+.title > :nth-child(2) { padding-left: .9em; }
+.title > :nth-child(2) > * { font-style: italic; opacity: .86; }
+.lead { max-width: 34ch; margin: 26px 0 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
 
-.page { padding: 44px var(--page-gutter) 48px; }
-.heading > p { margin-bottom: 12px; font-size: 9px; letter-spacing: .18em; }
-.heading h1 { font-size: 48px; line-height: 1.2; letter-spacing: -1.2px; }
-.heading > span { font-size: 12px; margin-top: 12px; }
-.form { max-width: 720px; margin-top: 40px; }
-.form label, .form legend { font-size: 12px; }
-.form input { min-height: 44px; border-radius: 0; font-size: 14px; background: transparent; }
-.options button { min-height: 40px; border-radius: 0; font-size: 11px; }
-.options button[aria-pressed="true"] { background: var(--secondary); color: var(--accent); }
-.submit { min-height: 44px; border-radius: 0; font-size: 12px; font-weight: 500; padding: 12px 20px; color: var(--paper); }
-@media (max-width: 640px) { .heading h1 { font-size: 44px; } }
+/* ---------- Form ---------- */
+.form { display: grid; gap: 28px; width: 100%; max-width: 560px; }
+.field { display: grid; gap: 10px; }
+.field label, .interests legend { width: fit-content; padding-left: 22px; color: var(--stone); font-size: 13px; line-height: 1.4; }
+.control {
+  display: flex; align-items: center; min-height: 58px; padding: 6px 22px;
+  border: 1px solid var(--hairline-strong); border-radius: 999px;
+  background: rgb(21 41 36 / 70%); box-shadow: inset 0 1px 0 rgb(236 230 218 / 5%);
+  transition: border-color .5s var(--ease-out), box-shadow .5s var(--ease-out), background-color .5s var(--ease-out);
+}
+.control:hover { border-color: rgb(236 230 218 / 34%); }
+.control:has(input:focus) {
+  border-color: rgb(93 193 172 / 72%); background: rgb(16 33 29 / 70%);
+  box-shadow: 0 0 0 5px var(--jade-wash), inset 0 1px 0 rgb(236 230 218 / 5%);
+}
+.control input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent;
+  color: var(--limestone); font: 400 16px/1.4 var(--font-body); caret-color: var(--jade); outline: none;
+}
+.control input:autofill {
+  -webkit-text-fill-color: var(--limestone);
+  box-shadow: 0 0 0 40px rgb(20 39 34) inset; transition: background-color 9999s;
+}
+/* Read only: the same pill, drawn as a dashed outline with no surface, so it reads as information. */
+.readOnly, .readOnly:hover { border-style: dashed; border-color: var(--hairline-strong); background: transparent; box-shadow: none; }
+.readOnly input { color: var(--mist); }
+.readOnly:has(input:focus) { border-style: dashed; background: transparent; }
+.hint { margin: 0; padding-left: 22px; color: rgb(236 230 218 / 52%); font-size: 12px; line-height: 1.55; }
+
+/* ---------- Interests: a chosen one fills with jade from the left, like the Tok pills ---------- */
+/* The rule sits on a wrapper: a fieldset draws its legend across its own top border. */
+.section { margin-top: 8px; padding-top: 26px; border-top: 1px solid var(--hairline); }
+.interests { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.interests legend { margin-bottom: 10px; padding-inline: 22px 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+.chip {
+  position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 10px;
+  min-height: 46px; padding: 0 20px 0 16px; border: 1px solid var(--hairline-strong); border-radius: 999px;
+  background: transparent; color: var(--mist); font: 400 14px/1 var(--font-body); cursor: pointer;
+  transition: color .45s var(--ease-out), border-color .45s var(--ease-out);
+}
+.chip::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--jade);
+  transform: scaleX(0); transform-origin: right; transition: transform .55s var(--ease-out);
+}
+.chip:hover { color: var(--limestone); border-color: rgb(236 230 218 / 40%); }
+.chip[aria-pressed="true"] { color: var(--night); border-color: var(--jade); }
+.chip[aria-pressed="true"]::before { transform: scaleX(1); transform-origin: left; }
+.chip:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+/* The mark is a ring that closes into a dot, so the state does not depend on colour alone. */
+.chipMark {
+  flex: none; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 50%;
+  transition: background-color .45s var(--ease-out), transform .45s var(--ease-out);
+}
+.chip[aria-pressed="true"] .chipMark { background: currentColor; transform: scale(.8); }
+.count { margin: 6px 0 0; padding-left: 22px; color: var(--stone); font-size: 12px; }
+
+/* ---------- Save and its outcome ---------- */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; padding-top: 26px; border-top: 1px solid var(--hairline); }
+.status { flex: 1 1 220px; min-width: 0; }
+.status p { margin: 0; font-size: 14px; line-height: 1.55; }
+.saved { display: flex; align-items: center; gap: 10px; color: var(--limestone); }
+.savedMark { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 0 5px var(--jade-wash); }
+.error {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px;
+  border: 1px solid var(--hairline-strong); border-radius: 18px; background: var(--night-raised);
+  color: var(--limestone); overflow-wrap: anywhere;
+}
+.errorMark {
+  display: grid; flex: none; place-items: center; width: 22px; height: 22px; margin-top: -1px; border-radius: 50%;
+  background: var(--limestone); color: var(--night); font-family: var(--font-editorial); font-size: 14px; font-weight: 600;
+}
+
+/* ---------- Smaller screens: one column, the title no longer sticks ---------- */
+@media (max-width: 959px) {
+  .page { padding-top: calc(var(--header-space, 72px) + 24px); }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .intro { position: static; }
+  .form { max-width: 600px; }
+}
+@media (max-width: 480px) {
+  .title { font-size: clamp(40px, 12vw, 52px); }
+  .lead { font-size: 15px; }
+  .actions { align-items: stretch; flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control, .chip, .chip::before, .chipMark { transition: none; }
+}

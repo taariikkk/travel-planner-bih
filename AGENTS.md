@@ -243,6 +243,7 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Hero "Istraži": Lukomir (Mujo Hasanovic, Unsplash), obrađen `grade-photo.mjs` (opcije su u skripti); kredit ostaje vidljiv.
 - Hero "Preporuke": Vrelo Bune, Blagaj (Mujo Hasanovic, Unsplash). 8 lukova interesovanja su fotografije sa Unsplasha i Wikimedia Commonsa (izvor, autor i licenca u `app/recommendations/interest-photos.ts`). Sve su obrađene `grade-photo.mjs` (opcije su u skripti), a kredit stoji ispod svake.
 - Prijava i registracija (`app/components/auth-form.tsx`): Stari most (Yu Siang Teo, Unsplash) u luku pored forme, obrađen `grade-photo.mjs`; polja su pill kao pretraga na "Istraži", a kredit ostaje vidljiv ispod luka.
+- Postavke (`app/settings/`): bez fotografije (nema kurirane slike za taj ekran). Naslov stoji lijevo (sticky), forma desno; polja su pill kao na prijavi, email je samo za čitanje (isprekidan pill), a odabrano interesovanje se puni žadom slijeva kao Tok dugmad.
 - Stranica destinacije (`app/destinations/[slug]/`): fotografija nije u luku, nego se na skrol zatvara u leću na stvarnoj lokaciji na obrisu BiH (geometrija u `arrival-geometry.ts`). Mjesta su na mapi u samoj stranici (`places-map-preview.tsx`, kooperativni gestovi da skrol stranice ne zumira mapu), a kompas (`places-compass-dial.tsx`) je ruža vjetrova u uglu mape: sjever gore, svako mjesto po stvarnom smjeru i udaljenosti, i ono van prikaza mape. Hover se dijeli između kompasa, mape i izdvojenih mjesta; klik otvara explorer preko cijele stranice. Mapa na stranici učitava Mapbox tek kad se približi ekranu. Explorer učitava svoju mapu najviše jednom po posjeti. Raspored sekcije mjesta ide po linijama grida, bez `grid-area`.
 - Mapa destinacije je noćni Mapbox Standard u Tok paleti, a satelit je na zahtjev. Oporavak od 429 i grešaka tokena je u `map-recovery.ts`: satelit tiho pada na noćnu mapu, a prekidač odbrojava. Nema bannera.
 - Commons slike se traže samo u standardnim širinama (120, 250, 330, 500, 960, 1280, 1920, 3840) kroz `web/app/lib/commons-image.ts`. Nestandardne širine Wikimedia ograničava (429). Unsplash slike destinacija (`images.unsplash.com`) idu kroz isti `photoThumbnail`/`photoLoader` sa parametrom `w` u istim koracima.
@@ -300,7 +301,10 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   limit u `RateLimiting` konfiguraciji) i ograničen ulaz (dužine stringova,
   raspon brojeva, broj stavki). Endpoint koji poziva eksterni API mora imati i
   geografsko ili drugo ograničenje (npr. `/api/weather` prima samo koordinate
-  u BiH, uz marginu).
+  u BiH, uz marginu). Namjeran izuzetak: `GET /api/destinations/{slug}` i
+  `/map-places` samo čitaju bazu, a stranicu destinacije učitava Next server
+  (SSR), pa bi limit po IP-u dijelili svi korisnici. Preispitati kad
+  `ForwardedHeaders` bude postavljen na deployu.
 - **Auth**: `/api/auth/*` ima rate limit `auth` (Argon2id troši 64 MiB po
   pozivu). Lozinka 8-128 znakova, ime do 100, email do 254, najviše 20
   preferencija do 50 znakova. Prijava s nepoznatim emailom i dalje računa hash,
