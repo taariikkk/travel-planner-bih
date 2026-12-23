@@ -11,7 +11,7 @@ import { text } from "../lib/i18n";
 import { useAuth } from "./auth-provider";
 import { useLanguage } from "./language-provider";
 import { MagneticButton } from "./tok/magnetic-link";
-import { easeOutExpo } from "./tok/motion-presets";
+import { easeOutExpo, LINE_HIDDEN } from "./tok/motion-presets";
 import tok from "./tok/tok.module.css";
 import styles from "./auth-form.module.css";
 
@@ -95,7 +95,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               <span key={line} className={tok.lineMask}>
                 <motion.span
                   className={tok.line}
-                  initial={reduce ? false : { y: "110%" }}
+                  initial={reduce ? false : { y: LINE_HIDDEN }}
                   animate={{ y: "0%" }}
                   transition={{ duration: 1.1, delay: 0.3 + index * 0.12, ease: easeOutExpo }}
                 >

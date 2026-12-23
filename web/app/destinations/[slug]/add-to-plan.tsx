@@ -15,12 +15,12 @@ import { TripForm } from "../../components/trips/trip-form";
 import type { TripRequest, TripSummary } from "../../lib/api";
 import { getAuthModeHref } from "../../lib/auth-return-to";
 import { formatTripDates, text } from "../../lib/i18n";
-import { draftFromDestination, localToday, TRIP_LIMITS, type TripChoice, tripChoices, type TripProblem } from "../../lib/trips";
+import { draftFromDestination, holdsDestination, localToday, TRIP_LIMITS, type TripChoice, tripChoices, type TripProblem } from "../../lib/trips";
 import { addTripDestination, createTrip, listTrips, useSessionExpiry } from "../../trips/trip-api";
 import styles from "./add-to-plan.module.css";
 
 type Destination = { id: string; slug: string; name: string; suggestedStayMinDays: number; suggestedStayRecommendedDays?: number | null };
-type SavedTrip = Pick<TripSummary, "id" | "title">;
+type SavedTrip = Pick<TripSummary, "id" | "title" | "destinations">;
 type AddToPlanState = { guest: boolean; disabled: boolean; open(opener: HTMLElement): void };
 
 const AddToPlanContext = createContext<AddToPlanState | null>(null);
@@ -36,7 +36,7 @@ export function AddToPlanProvider({ children, ...destination }: Destination & { 
   const reduce = useReducedMotion();
   const titleId = useId();
   const [open, setOpen] = useState(false);
-  const [addedTo, setAddedTo] = useState<SavedTrip | null>(null);
+  const [savedTrip, setSavedTrip] = useState<SavedTrip | null>(null);
   /** Set while a trip is being saved: the dialog stays, and no second request starts. */
   const busyRef = useRef(false);
   const openerRef = useRef<HTMLElement>(null);
@@ -52,7 +52,7 @@ export function AddToPlanProvider({ children, ...destination }: Destination & { 
         return;
       }
       openerRef.current = opener;
-      setAddedTo(null);
+      setSavedTrip(null);
       setOpen(true);
     },
   }), [pagePath, router, status]);
@@ -60,11 +60,11 @@ export function AddToPlanProvider({ children, ...destination }: Destination & { 
   // The closing dialog gives the focus back to its button first; the message is far from it in the tab order,
   // so the focus moves on to the message, and returns to the button when the message is closed.
   useEffect(() => {
-    if (addedTo) noticeRef.current?.focus({ preventScroll: true });
-  }, [addedTo]);
+    if (savedTrip) noticeRef.current?.focus({ preventScroll: true });
+  }, [savedTrip]);
 
   function closeNotice() {
-    setAddedTo(null);
+    setSavedTrip(null);
     openerRef.current?.focus({ preventScroll: true });
   }
 
@@ -72,30 +72,31 @@ export function AddToPlanProvider({ children, ...destination }: Destination & { 
     if (!busyRef.current) setOpen(false);
   }
 
-  function onAdded(trip: SavedTrip) {
+  function onSaved(trip: SavedTrip) {
     busyRef.current = false;
     setOpen(false);
-    setAddedTo(trip);
+    setSavedTrip(trip);
   }
 
   return (
     <AddToPlanContext.Provider value={value}>
       {children}
       <TripDialog open={open} onClose={close} labelledBy={titleId}>
-        <TripChooser destination={destination} titleId={titleId} busyRef={busyRef} onClose={close} onAdded={onAdded} />
+        <TripChooser destination={destination} titleId={titleId} busyRef={busyRef} onClose={close} onSaved={onSaved} />
       </TripDialog>
       {/* Stays until closed: it holds a link, and a message that leaves by itself is easy to miss. */}
       <div role="status" className={styles.notice}>
-        {addedTo && (
+        {savedTrip && (
           <motion.div
             ref={noticeRef} role="group" tabIndex={-1} aria-labelledby={`${titleId}-added`}
             className={styles.noticeBar}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: -24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0.18 : 0.5, ease: easeOutExpo }}
           >
-            <p id={`${titleId}-added`}>{labels.add.done(addedTo.title)}</p>
-            <Link href={`/trips/${addedTo.id}`} className={styles.noticeLink}>{labels.add.open}<Arrow size={16} /></Link>
+            {/* The destination can be taken out of a new trip before it is created. */}
+            <p id={`${titleId}-added`}>{(holdsDestination(savedTrip, destination.id) ? labels.add.done : labels.add.created)(savedTrip.title)}</p>
+            <Link href={`/trips/${savedTrip.id}`} className={styles.noticeLink}>{labels.add.open}<Arrow size={16} /></Link>
             <button type="button" className={styles.noticeClose} aria-label={labels.form.close} onClick={closeNotice}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -134,12 +135,12 @@ type ChooserProps = {
   titleId: string;
   busyRef: RefObject<boolean>;
   onClose(): void;
-  onAdded(trip: SavedTrip): void;
+  onSaved(trip: SavedTrip): void;
 };
 type Load = { status: "loading" | "error" } | { status: "ready"; choices: TripChoice[] };
 
 /** Pick one of the trips ahead, or start a new one; with no trip to pick it is the new-trip form at once. */
-function TripChooser({ destination, titleId, busyRef, onClose, onAdded }: ChooserProps) {
+function TripChooser({ destination, titleId, busyRef, onClose, onSaved }: ChooserProps) {
   const language = useLanguage();
   const labels = text[language].trips;
   const { token } = useAuth();
@@ -156,7 +157,8 @@ function TripChooser({ destination, titleId, busyRef, onClose, onAdded }: Choose
   const view = load.status !== "ready" ? load.status : creating || choices.length === 0 ? "form" : "list";
 
   useEffect(() => {
-    if (!token) return;
+    // Another request on the page found the session expired and signed out; nothing here can load or save.
+    if (!token) return onSessionExpired();
     const controller = new AbortController();
     listTrips(token, controller.signal)
       .then((result) => {
@@ -183,12 +185,13 @@ function TripChooser({ destination, titleId, busyRef, onClose, onAdded }: Choose
     setAddingId(trip.id);
     setError("");
     const result = await addTripDestination(token, trip.id, destination.id);
-    if (result.ok) return onAdded(trip);
+    if (result.ok) return onSaved(result.data);
     busyRef.current = false;
     if (result.problem.kind === "session") return expireSession();
     setAddingId(null);
     const { kind } = result.problem;
     if (kind === "destination-limit") setError(labels.form.destinationLimit(TRIP_LIMITS.destinations));
+    else if (kind === "destination-not-found") setError(labels.add.notPlannable);
     else setError(kind === "not-found" ? labels.add.gone : labels.add.error);
   }
 
@@ -197,7 +200,7 @@ function TripChooser({ destination, titleId, busyRef, onClose, onAdded }: Choose
     busyRef.current = true;
     const result = await createTrip(token, request);
     if (result.ok) {
-      onAdded(result.data);
+      onSaved(result.data);
       return null;
     }
     busyRef.current = false;

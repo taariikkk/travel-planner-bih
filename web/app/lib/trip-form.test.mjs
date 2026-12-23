@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { text } from "./i18n.ts";
 import {
-  addDestinationChoice, emptyTripForm, formFromTrip, moveDestinationChoice, plannedDaysRange, searchChoices, searchQueryReady,
-  setKnowsDates, tripRequestFromForm, validateTripForm,
+  addDestinationChoice, emptyTripForm, focusAfterRemoval, formFromTrip, moveDestinationChoice, onlyChosenFound, removedDays, saveTripEdit,
+  searchChoices, searchQueryReady, setKnowsDates, tripRequestFromForm, validateTripForm,
 } from "./trips.ts";
 
 const TODAY = "2027-05-13";
@@ -124,9 +125,103 @@ test("searchChoices drops chosen destinations and keeps five", () => {
   assert.deepEqual(searchChoices(items, [choice("b")]), ["a", "c", "d", "e", "f"].map(choice));
 });
 
-test("plannedDaysRange returns the removed days", () => {
-  assert.deepEqual(plannedDaysRange(5, 3), { first: 4, last: 5 });
-  assert.deepEqual(plannedDaysRange(5, 4), { first: 5, last: 5 });
-  assert.equal(plannedDaysRange(5, 5), null);
-  assert.equal(plannedDaysRange(3, 5), null);
+test("onlyChosenFound tells a destination already on the trip from one that does not exist", () => {
+  assert.equal(onlyChosenFound([destination("a")], [choice("a"), choice("b")]), true);
+  assert.equal(onlyChosenFound([destination("a"), destination("c")], [choice("a")]), false);
+  assert.equal(onlyChosenFound([], [choice("a")]), false);
+});
+
+test("focusAfterRemoval keeps the place in the list, then the new last stop, then none", () => {
+  const list = [choice("a"), choice("b"), choice("c")];
+  assert.equal(focusAfterRemoval(list, 0), "b");
+  assert.equal(focusAfterRemoval(list, 1), "c");
+  assert.equal(focusAfterRemoval(list, 2), "b");
+  assert.equal(focusAfterRemoval([choice("a")], 0), null);
+});
+
+test("destination changes are announced with the new position", () => {
+  assert.equal(text.bs.trips.form.destinationAdded("Mostar", 2, 3), "Dodano: Mostar, 2. od 3.");
+  assert.equal(text.bs.trips.form.destinationMoved("Mostar", 1, 3), "Pomjereno: Mostar, 1. od 3.");
+  assert.equal(text.en.trips.form.destinationMoved("Mostar", 1, 3), "Moved: Mostar, 1 of 3.");
+  assert.equal(text.en.trips.form.destinationRemoved("Mostar"), "Removed: Mostar.");
+});
+
+/** A trip of `itemCounts.length` days with that many itinerary items on each. */
+function planned(...itemCounts) {
+  return trip({
+    dayCount: itemCounts.length,
+    days: itemCounts.map((count, index) => ({
+      id: `day-${index + 1}`, dayNumber: index + 1, date: null, items: Array.from({ length: count }, (_, order) => ({ id: `${index}-${order}`, order })),
+    })),
+  });
+}
+
+test("removedDays names the days and items a shorter trip drops", () => {
+  assert.deepEqual(removedDays(planned(1, 0, 0, 2, 1), 3), { first: 4, last: 5, itemCount: 3 });
+  assert.deepEqual(removedDays(planned(1, 0, 0, 2, 1), 4), { first: 5, last: 5, itemCount: 1 });
+  assert.equal(removedDays(planned(1, 1, 0), 2), null);
+  assert.equal(removedDays(planned(1, 1), 2), null);
+  assert.equal(removedDays(planned(1, 1), 5), null);
+});
+
+/** Stands in for the API: refuses to drop planned days unless told to, like TripService.UpdateAsync. */
+function server(stored) {
+  const saved = [];
+  return {
+    stored, saved,
+    async save(request) {
+      const days = removedDays(this.stored, request.dayCount);
+      if (days && !request.removePlannedDays) return { kind: "planned-days", itemCount: days.itemCount };
+      saved.push(request);
+      return null;
+    },
+    async reload() {
+      return { ok: true, data: this.stored };
+    },
+  };
+}
+
+const REQUEST = { title: "Hercegovina", startDate: null, dayCount: 3, travelers: 2, destinationIds: [], removePlannedDays: false };
+
+test("saveTripEdit saves at once when no planned day is lost", async () => {
+  const api = server(planned(1, 1, 1, 0));
+  assert.equal(await saveTripEdit(REQUEST, null, api), null);
+  assert.deepEqual(api.saved, [REQUEST]);
+});
+
+test("saveTripEdit warns with the days of the trip as it is stored now", async () => {
+  // This page still shows three days; another tab made it seven.
+  const api = server(planned(1, 1, 1, 0, 0, 2, 2));
+  assert.deepEqual(await saveTripEdit(REQUEST, null, api), { kind: "removed-days", days: { first: 4, last: 7, itemCount: 4 } });
+  assert.deepEqual(api.saved, []);
+});
+
+test("saveTripEdit deletes planned days only after they were confirmed", async () => {
+  const api = server(planned(1, 1, 1, 0, 2));
+  const { days } = await saveTripEdit(REQUEST, null, api);
+  assert.equal(await saveTripEdit(REQUEST, days, api), null);
+  assert.deepEqual(api.saved, [{ ...REQUEST, removePlannedDays: true }]);
+});
+
+test("saveTripEdit asks again when the trip grew after the warning", async () => {
+  const api = server(planned(1, 1, 1, 0, 2));
+  const { days } = await saveTripEdit(REQUEST, null, api);
+  api.stored = planned(1, 1, 1, 0, 2, 0, 3);
+  assert.deepEqual(await saveTripEdit(REQUEST, days, api), { kind: "removed-days", days: { first: 4, last: 7, itemCount: 5 } });
+  assert.deepEqual(api.saved, []);
+});
+
+test("saveTripEdit keeps the deletion off when the confirmed items are already gone", async () => {
+  const api = server(planned(1, 1, 1, 0));
+  assert.equal(await saveTripEdit(REQUEST, { first: 4, last: 4, itemCount: 2 }, api), null);
+  assert.deepEqual(api.saved, [REQUEST]);
+});
+
+test("saveTripEdit passes on why the trip could not be saved or read", async () => {
+  const api = server(planned(1, 1, 1, 2));
+  const gone = { ...api, reload: async () => ({ ok: false, problem: { kind: "not-found" } }) };
+  assert.deepEqual(await saveTripEdit(REQUEST, null, gone), { kind: "not-found" });
+  assert.deepEqual(await saveTripEdit(REQUEST, { first: 4, last: 4, itemCount: 2 }, gone), { kind: "not-found" });
+  assert.deepEqual(await saveTripEdit(REQUEST, null, { ...api, save: async () => ({ kind: "session" }) }), { kind: "session" });
+  assert.deepEqual(api.saved, []);
 });

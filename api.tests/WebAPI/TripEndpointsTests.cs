@@ -123,8 +123,14 @@ public sealed class TripEndpointsTests
         var add = await client.PostAsJsonAsync($"/api/trips/{trip.Id}/destinations", new { destinationId = Guid.NewGuid() });
 
         Assert.Equal(HttpStatusCode.NotFound, create.StatusCode);
-        Assert.Equal("Destination was not found.", (await ReadJsonAsync(create)).GetProperty("message").GetString());
+        var createBody = await ReadJsonAsync(create);
+        Assert.Equal("Destination was not found.", createBody.GetProperty("message").GetString());
         Assert.Equal(HttpStatusCode.NotFound, add.StatusCode);
+        // The code tells it from a missing trip, which another choice of trip would solve.
+        Assert.Equal("destination-not-found", createBody.GetProperty("code").GetString());
+        Assert.Equal("destination-not-found", (await ReadJsonAsync(add)).GetProperty("code").GetString());
+        var missingTrip = await client.PostAsJsonAsync($"/api/trips/{Guid.NewGuid()}/destinations", new { destinationId = factory.KnownDestination() });
+        Assert.False((await ReadJsonAsync(missingTrip)).TryGetProperty("code", out _));
     }
 
     [Fact]

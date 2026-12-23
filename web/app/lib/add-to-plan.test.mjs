@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { text } from "./i18n.ts";
-import { draftFromDestination, tripChoices } from "./trips.ts";
+import { draftFromDestination, holdsDestination, tripChoices } from "./trips.ts";
 
 const TODAY = "2027-05-13";
 const mostar = { id: "mostar", slug: "mostar", name: "Mostar", suggestedStayMinDays: 1, suggestedStayRecommendedDays: 2 };
@@ -58,4 +58,11 @@ test("add to plan copy names the destination and the trip", () => {
   assert.equal(text.bs.trips.add.done("Hercegovina"), "Dodano u „Hercegovina“.");
   assert.equal(text.en.trips.add.done("Herzegovina"), "Added to “Herzegovina”.");
   assert.equal(text.bs.trips.add.full(10), "Već ima 10 destinacija");
+});
+
+test("the outcome says the destination was added only when the trip holds it", () => {
+  assert.equal(holdsDestination(trip("a", null, null, ["blagaj", "mostar"]), "mostar"), true);
+  assert.equal(holdsDestination(trip("a", null, null, ["blagaj"]), "mostar"), false);
+  assert.equal(text.bs.trips.add.created("Hercegovina"), "Kreirano je putovanje „Hercegovina“.");
+  assert.equal(text.en.trips.add.created("Herzegovina"), "The trip “Herzegovina” was created.");
 });

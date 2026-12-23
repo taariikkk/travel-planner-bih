@@ -92,6 +92,10 @@ test("tripProblem maps 404 to not-found", () => {
   assert.deepEqual(tripProblem(404, null), { kind: "not-found" });
 });
 
+test("tripProblem tells an unusable destination from a missing trip", () => {
+  assert.deepEqual(tripProblem(404, { message: "Destination was not found.", code: "destination-not-found" }), { kind: "destination-not-found" });
+});
+
 test("tripProblem maps 401 and 403 to session", () => {
   assert.deepEqual(tripProblem(401, null), { kind: "session" });
   assert.deepEqual(tripProblem(403, null), { kind: "session" });

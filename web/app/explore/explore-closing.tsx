@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { useAuth } from "../components/auth-provider";
 import { useLanguage } from "../components/language-provider";
 import { MagneticLink } from "../components/tok/magnetic-link";
-import { easeOutExpo } from "../components/tok/motion-presets";
+import { easeOutExpo, LINE_HIDDEN } from "../components/tok/motion-presets";
 import tok from "../components/tok/tok.module.css";
 import { text } from "../lib/i18n";
 import styles from "./explore.module.css";
@@ -48,8 +48,8 @@ export function ExploreClosing() {
               <span key={line} className={tok.lineMask}>
                 <motion.span
                   className={tok.line}
-                  initial={reduce ? false : { y: "110%" }}
-                  animate={{ y: shown ? "0%" : "110%" }}
+                  initial={reduce ? false : { y: LINE_HIDDEN }}
+                  animate={{ y: shown ? "0%" : LINE_HIDDEN }}
                   transition={{ duration: 1.2, delay: 0.1 + index * 0.12, ease: easeOutExpo }}
                 >
                   {line}

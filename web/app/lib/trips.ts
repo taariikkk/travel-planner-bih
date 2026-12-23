@@ -15,7 +15,7 @@ export type TripStatus = "current" | "upcoming" | "undated" | "past";
 /** Why a trip request failed. The API's own messages are English, so the UI words each kind itself. */
 export type TripProblem =
   | { kind: "planned-days"; itemCount: number }
-  | { kind: "trip-limit" | "destination-limit" | "not-found" | "invalid" | "session" | "unknown" };
+  | { kind: "trip-limit" | "destination-limit" | "not-found" | "destination-not-found" | "invalid" | "session" | "unknown" };
 
 const DAY_MS = 86_400_000;
 const pad = (value: number, length = 2) => String(value).padStart(length, "0");
@@ -86,10 +86,10 @@ export function plannedItemsBeyond(trip: Pick<TripDetails, "days">, dayCount: nu
 
 export function tripProblem(status: number, body: unknown): TripProblem {
   if (status === 401 || status === 403) return { kind: "session" };
-  if (status === 404) return { kind: "not-found" };
   if (status === 400) return { kind: "invalid" };
-  if (status !== 409 || typeof body !== "object" || body === null) return { kind: "unknown" };
-  const { code, itemCount } = body as { code?: unknown; itemCount?: unknown };
+  const { code, itemCount } = (typeof body === "object" && body !== null ? body : {}) as { code?: unknown; itemCount?: unknown };
+  if (status === 404) return { kind: code === "destination-not-found" ? code : "not-found" };
+  if (status !== 409) return { kind: "unknown" };
   if (code === "trip-limit" || code === "destination-limit") return { kind: code };
   if (code === "planned-days" && typeof itemCount === "number" && Number.isInteger(itemCount) && itemCount > 0) {
     return { kind: "planned-days", itemCount };
@@ -199,9 +199,53 @@ export function searchChoices(items: readonly DestinationSearchItem[], chosen: r
   return items.filter((item) => !taken.has(item.id)).slice(0, SEARCH_CHOICES).map(toChoice);
 }
 
-/** The days a shorter trip drops, or null when it drops none. */
-export function plannedDaysRange(currentDayCount: number, nextDayCount: number): { first: number; last: number } | null {
-  return nextDayCount < currentDayCount ? { first: nextDayCount + 1, last: currentDayCount } : null;
+/** True when the search found something, but all of it is on the trip already. */
+export function onlyChosenFound(items: readonly DestinationSearchItem[], chosen: readonly TripDestinationChoice[]): boolean {
+  return items.length > 0 && searchChoices(items, chosen).length === 0;
+}
+
+/** The stop that takes the focus once `list[index]` is removed: the next one, else the new last one, else none. */
+export function focusAfterRemoval(list: readonly TripDestinationChoice[], index: number): string | null {
+  return (list[index + 1] ?? list[index - 1])?.id ?? null;
+}
+
+/** The days a shorter trip drops and the itinerary items lost with them. */
+export type RemovedDays = { first: number; last: number; itemCount: number };
+
+/** Null when a trip of `dayCount` days loses no itinerary item. */
+export function removedDays(trip: Pick<TripDetails, "dayCount" | "days">, dayCount: number): RemovedDays | null {
+  const itemCount = plannedItemsBeyond(trip, dayCount);
+  return itemCount > 0 ? { first: dayCount + 1, last: trip.dayCount, itemCount } : null;
+}
+
+/** Why the form stays open: a failure, or planned days to confirm before they are deleted. */
+export type TripFormProblem = TripProblem | { kind: "removed-days"; days: RemovedDays };
+
+type TripEditApi = {
+  save(request: TripRequest): Promise<TripProblem | null>;
+  reload(): Promise<{ ok: true; data: TripDetails } | { ok: false; problem: TripProblem }>;
+};
+
+/**
+ * Saves an edited trip and never deletes planned days the traveller has not `confirmed`. The trip may have
+ * changed in another tab since the page loaded it, so the days are always read from the server: when it
+ * refuses to drop them, and again right before a confirmed deletion.
+ */
+export async function saveTripEdit(request: TripRequest, confirmed: RemovedDays | null, api: TripEditApi): Promise<TripFormProblem | null> {
+  let removePlannedDays = false;
+  if (confirmed) {
+    const current = await api.reload();
+    if (!current.ok) return current.problem;
+    const days = removedDays(current.data, request.dayCount);
+    if (days && (days.last !== confirmed.last || days.itemCount !== confirmed.itemCount)) return { kind: "removed-days", days };
+    removePlannedDays = days !== null;
+  }
+  const problem = await api.save({ ...request, removePlannedDays });
+  if (problem?.kind !== "planned-days") return problem;
+  const current = await api.reload();
+  if (!current.ok) return current.problem;
+  const days = removedDays(current.data, request.dayCount);
+  return days ? { kind: "removed-days", days } : { kind: "unknown" };
 }
 
 /* ---------- "Add to plan" on a destination page ---------- */
@@ -219,12 +263,16 @@ export function draftFromDestination(destination: PlannableDestination): TripFor
   };
 }
 
+export function holdsDestination(trip: Pick<TripSummary, "destinations">, destinationId: string): boolean {
+  return trip.destinations.some((destination) => destination.id === destinationId);
+}
+
 export type TripChoice = { trip: TripSummary; state: "available" | "added" | "full" };
 
 /** The trips a destination can still go to, in the order of the trips page; past ones are left out. */
 export function tripChoices(trips: readonly TripSummary[], destinationId: string, today: string): TripChoice[] {
   return groupTrips(trips, today).filter((group) => group.status !== "past").flatMap((group) => group.trips).map((trip) => {
-    const added = trip.destinations.some((destination) => destination.id === destinationId);
+    const added = holdsDestination(trip, destinationId);
     return { trip, state: added ? "added" : trip.destinations.length >= TRIP_LIMITS.destinations ? "full" : "available" };
   });
 }

@@ -1,4 +1,4 @@
-/* "Dodaj u plan": the list of trips in the shared dialog and the outcome at the foot of the screen. */
+/* "Dodaj u plan": the list of trips in the shared dialog and the outcome below the navbar. */
 .chooser { display: grid; gap: 22px; }
 .title {
   margin: 0; padding-right: 60px; font-family: var(--font-editorial); font-weight: 400;
@@ -25,9 +25,9 @@
 .error { margin: 0; padding: 14px 18px; border: 1px solid var(--hairline-strong); border-radius: 18px; background: var(--night); font-size: 14px; line-height: 1.55; }
 .actions { padding-top: 22px; border-top: 1px solid var(--hairline); }
 
-/* ---------- Outcome ---------- */
+/* ---------- Outcome: below the navbar, since the foot of the first screen holds the page's own buttons ---------- */
 .notice {
-  position: fixed; z-index: 40; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px;
+  position: fixed; z-index: 40; top: calc(var(--chrome-top, 0px) + 12px); right: 16px; left: 16px; transition: top .6s var(--ease-out);
   display: flex; justify-content: center; pointer-events: none; font-family: var(--font-body);
 }
 .noticeBar {
@@ -43,5 +43,5 @@
 .noticeClose:hover { background: var(--night-high); color: var(--limestone); }
 
 @media (prefers-reduced-motion: reduce) {
-  .trip { transition: none; }
+  .trip, .notice { transition: none; }
 }

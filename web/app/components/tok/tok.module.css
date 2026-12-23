@@ -48,7 +48,9 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Type and texture ---------- */
-.lineMask { display: block; overflow: hidden; padding-bottom: .06em; margin-bottom: -.06em; }
+/* Clips past the line box, where the carons and descenders of tight titles reach, without moving the layout.
+   A line hides below it at LINE_HIDDEN (motion-presets.ts). */
+.lineMask { display: block; clip-path: inset(-.1em -.15em -.18em); }
 .line { display: block; will-change: transform; }
 .grain {
   position: absolute; inset: -50%; pointer-events: none; opacity: .08; mix-blend-mode: overlay;
