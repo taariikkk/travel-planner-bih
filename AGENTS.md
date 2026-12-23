@@ -301,7 +301,10 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   limit u `RateLimiting` konfiguraciji) i ograničen ulaz (dužine stringova,
   raspon brojeva, broj stavki). Endpoint koji poziva eksterni API mora imati i
   geografsko ili drugo ograničenje (npr. `/api/weather` prima samo koordinate
-  u BiH, uz marginu).
+  u BiH, uz marginu). Namjeran izuzetak: `GET /api/destinations/{slug}` i
+  `/map-places` samo čitaju bazu, a stranicu destinacije učitava Next server
+  (SSR), pa bi limit po IP-u dijelili svi korisnici. Preispitati kad
+  `ForwardedHeaders` bude postavljen na deployu.
 - **Auth**: `/api/auth/*` ima rate limit `auth` (Argon2id troši 64 MiB po
   pozivu). Lozinka 8-128 znakova, ime do 100, email do 254, najviše 20
   preferencija do 50 znakova. Prijava s nepoznatim emailom i dalje računa hash,
