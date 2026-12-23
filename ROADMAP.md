@@ -382,8 +382,10 @@ Drugi krug (odluke i popravke, uz testove):
       a `auth` limit (10/min po IP-u) ograničava nabrajanje emailova
 
 Otvoreno:
-- [ ] Nadograditi EF Core, Npgsql, JwtBearer i AspNetCore.OpenApi sa 8.x na 10.x
-      (.NET 8 van podrške od novembra 2026; projekat već cilja `net10.0`)
+- [x] Nadograditi EF Core, Npgsql, JwtBearer i AspNetCore.OpenApi sa 8.x na 10.x
+      (.NET 8 van podrške od novembra 2026; projekat već cilja `net10.0`). Urađeno
+      2026-12-23: EF Core 10.0.16, Npgsql 10.0.4, Swashbuckle 10.3.1 (Microsoft.OpenApi 2),
+      `dotnet-ef` kao lokalni alat; model bez razlike, nova migracija nije trebala
 - [ ] Wikidata fallback uvozi i administrativne jedinice ("Grad Konjic", "Regija Bijeljina")
       kao destinacije. Odlučiti da li ih filtrirati po tipu ili prepustiti kontroli kvaliteta
 - [x] Kurirane destinacije su prešle iz C# (`DestinationSeedData.cs`, HasData) u JSON seed

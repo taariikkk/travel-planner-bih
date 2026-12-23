@@ -2,7 +2,7 @@ using TravelPlanner.Application;
 using TravelPlanner.Infrastructure;
 using TravelPlanner.Api.Infrastructure.Persistence;
 using TravelPlanner.WebAPI.Endpoints;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 
@@ -99,19 +99,9 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Unesi JWT token u formatu: Bearer {token}"
     });
 
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
 
