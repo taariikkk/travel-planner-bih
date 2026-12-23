@@ -19,7 +19,7 @@ namespace TravelPlanner.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -65,11 +65,11 @@ namespace TravelPlanner.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<List<int>>("BestMonths")
+                    b.PrimitiveCollection<List<int>>("BestMonths")
                         .IsRequired()
                         .HasColumnType("integer[]");
 
-                    b.Property<List<string>>("BestSeasons")
+                    b.PrimitiveCollection<List<string>>("BestSeasons")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -90,7 +90,7 @@ namespace TravelPlanner.Api.Migrations
                         .HasPrecision(8, 2)
                         .HasColumnType("numeric(8,2)");
 
-                    b.Property<List<string>>("DailyBudgetExcludes")
+                    b.PrimitiveCollection<List<string>>("DailyBudgetExcludes")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -158,6 +158,9 @@ namespace TravelPlanner.Api.Migrations
                     b.Property<DateTimeOffset?>("ImportedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsDestination")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsRecommendationEligible")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -169,7 +172,7 @@ namespace TravelPlanner.Api.Migrations
                     b.Property<double?>("Longitude")
                         .HasColumnType("double precision");
 
-                    b.Property<List<string>>("ManualOverrideFields")
+                    b.PrimitiveCollection<List<string>>("ManualOverrideFields")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -203,7 +206,7 @@ namespace TravelPlanner.Api.Migrations
                     b.Property<int?>("SuggestedStayRecommendedDays")
                         .HasColumnType("integer");
 
-                    b.Property<List<string>>("Tags")
+                    b.PrimitiveCollection<List<string>>("Tags")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -423,7 +426,7 @@ namespace TravelPlanner.Api.Migrations
                     b.Property<string>("ManualKey")
                         .HasColumnType("text");
 
-                    b.Property<List<string>>("ManualOverrideFields")
+                    b.PrimitiveCollection<List<string>>("ManualOverrideFields")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -598,7 +601,7 @@ namespace TravelPlanner.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<List<string>>("Preferences")
+                    b.PrimitiveCollection<List<string>>("Preferences")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -654,7 +657,7 @@ namespace TravelPlanner.Api.Migrations
                     b.HasIndex("SnapshotType", "Latitude", "Longitude", "PeriodKey")
                         .IsUnique();
 
-                    b.ToTable("WeatherSnapshot", t =>
+                    b.ToTable("WeatherSnapshot", null, t =>
                         {
                             t.HasCheckConstraint("CK_WeatherSnapshot_Latitude", "\"Latitude\" BETWEEN -90 AND 90");
 

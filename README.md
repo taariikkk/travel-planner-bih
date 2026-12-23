@@ -320,6 +320,11 @@ zamjenjuje ranije kantone i krajeve, uključujući vrijednost iz
 `CorrectBjelasnicaRegion`). API i URL čuvaju bosanski naziv; frontend ga
 prikazuje na jeziku korisnika kroz `formatRegion()`.
 
+Zapis koji nije destinacija (`Destination.IsDestination = false`: administrativna
+jedinica, stanica, događaj) ostaje u bazi, ali ga lokalna pretraga i filteri ne
+prikazuju. Uvoz ga označava iz `Wikidata:ExcludedClasses`, a ostale ručni sloj
+(`isDestination: false` u `manual-destinations.json`).
+
 ## OpenStreetMap / Overpass mjesta
 
 `GET /api/destinations/{slug}` i `GET /api/destinations/{slug}/map-places` samo

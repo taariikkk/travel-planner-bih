@@ -88,6 +88,7 @@ public sealed partial class ManualDestinations : IManualDestinationOverrides
         string? type = null;
         List<string>? tags = null;
         bool? eligible = null;
+        bool? isDestination = null;
         foreach (var field in fields.EnumerateObject())
         {
             switch (field.Name)
@@ -105,13 +106,17 @@ public sealed partial class ManualDestinations : IManualDestinationOverrides
                 case "isRecommendationEligible" when eligible is null:
                     eligible = field.Value.GetBoolean();
                     break;
+                case "isDestination" when isDestination is null:
+                    isDestination = field.Value.GetBoolean();
+                    break;
                 default:
                     throw Invalid($"Nepoznato ili ponovljeno polje {field.Name}: {qid}.");
             }
         }
 
-        if (type is null && tags is null && eligible is null) throw Invalid($"Bez ijednog polja: {qid}.");
-        return new ManualDestinationOverride(qid, type, tags, eligible);
+        if (type is null && tags is null && eligible is null && isDestination is null) throw Invalid($"Bez ijednog polja: {qid}.");
+        if (isDestination == false && eligible == true) throw Invalid($"Zapis koji nije destinacija ne može biti u preporukama: {qid}.");
+        return new ManualDestinationOverride(qid, type, tags, eligible, isDestination);
     }
 
     private static ValidationException Invalid(string message) => new($"{FileName}: {message}");

@@ -57,6 +57,28 @@ public sealed class DestinationSearchRepositoryTests
     }
 
     [PostgisFact]
+    public async Task Search_and_filters_leave_out_records_that_are_not_destinations()
+    {
+        await using var context = CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var shown = Destination("Plokijuhy", "wikidata");
+        var hidden = Destination("Plokijuhy Regija", "wikidata");
+        hidden.IsDestination = false;
+        hidden.Type = "nije-dest";
+        hidden.Region = "Ne-destinacija regija";
+        context.Destinations.AddRange(shown, hidden);
+        await context.SaveChangesAsync();
+        var repository = new DestinationSearchRepository(context);
+
+        var results = await repository.SearchAsync("Plokijuhy", null, null, "bs", 12, default);
+        var filters = await repository.GetFiltersAsync(default);
+
+        Assert.Equal(shown.Id, Assert.Single(results).Id);
+        Assert.DoesNotContain("nije-dest", filters.Types);
+        Assert.DoesNotContain("Ne-destinacija regija", filters.Regions);
+    }
+
+    [PostgisFact]
     public async Task Search_returns_destination_coordinates()
     {
         await using var context = CreateContext();
