@@ -296,10 +296,6 @@ public sealed class TripTests
     private static Trip PlanTrip(DateOnly? startDate = null, int dayCount = 3, IReadOnlyList<Guid>? destinationIds = null) =>
         Trip.Plan(UserId, "Hercegovina", startDate, dayCount, 2, destinationIds ?? [], Now);
 
-    private static ItineraryItem AddItem(Trip trip, int dayNumber)
-    {
-        var item = new ItineraryItem { Id = Guid.NewGuid() };
-        trip.Days.Single(day => day.DayNumber == dayNumber).ItineraryItems.Add(item);
-        return item;
-    }
+    private static ItineraryItem AddItem(Trip trip, int dayNumber) =>
+        trip.AddItem(dayNumber, Guid.NewGuid(), new ItineraryItemDetails(), position: null, Now);
 }

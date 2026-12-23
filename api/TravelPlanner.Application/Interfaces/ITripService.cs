@@ -16,4 +16,12 @@ public interface ITripService
 
     /// <summary>Appends a destination; adding one the trip already has changes nothing and returns the details.</summary>
     Task<TripDetailsResponse?> AddDestinationAsync(Guid userId, Guid tripId, AddTripDestinationRequest request, CancellationToken cancellationToken);
+
+    // The itinerary. Besides invalid input, these throw for an unknown day, item or place, for a full day, and
+    // StaleItineraryException when the request describes a day that has changed since the caller read it.
+    Task<TripDetailsResponse?> AddItemAsync(Guid userId, Guid tripId, int dayNumber, AddItineraryItemRequest request, CancellationToken cancellationToken);
+    Task<TripDetailsResponse?> UpdateItemAsync(Guid userId, Guid tripId, Guid itemId, UpdateItineraryItemRequest request, CancellationToken cancellationToken);
+    Task<TripDetailsResponse?> RemoveItemAsync(Guid userId, Guid tripId, Guid itemId, CancellationToken cancellationToken);
+    Task<TripDetailsResponse?> MoveItemAsync(Guid userId, Guid tripId, Guid itemId, MoveItineraryItemRequest request, CancellationToken cancellationToken);
+    Task<TripDetailsResponse?> ReorderDayAsync(Guid userId, Guid tripId, int dayNumber, ReorderDayRequest request, CancellationToken cancellationToken);
 }

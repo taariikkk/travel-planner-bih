@@ -160,8 +160,25 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<ItineraryItem>(entity =>
         {
-            entity.ToTable("ItineraryItem");
-            entity.HasIndex(item => new { item.TripDayId, item.Order }).IsUnique();
+            entity.ToTable("ItineraryItem", table =>
+            {
+                table.HasCheckConstraint("CK_ItineraryItem_PlaceOrTitle", "(\"PlaceId\" IS NULL) <> (\"Title\" IS NULL)");
+                table.HasCheckConstraint(
+                    "CK_ItineraryItem_Duration",
+                    $"\"DurationMinutes\" BETWEEN {ItineraryItem.MinDurationMinutes} AND {ItineraryItem.MaxDurationMinutes}");
+                table.HasCheckConstraint(
+                    "CK_ItineraryItem_TravelMode",
+                    "\"TravelMode\" IS NULL OR (\"TravelMode\" IN ('walk', 'drive') AND \"PlaceId\" IS NOT NULL)");
+            });
+            // Set by the domain, as on Trip: otherwise an item added to a tracked day is saved as an update of a missing row.
+            entity.Property(item => item.Id).ValueGeneratedNever();
+            entity.Property(item => item.Title).HasMaxLength(ItineraryItem.MaxTitleLength);
+            entity.Property(item => item.Notes).HasMaxLength(ItineraryItem.MaxNotesLength);
+            entity.Property(item => item.TravelMode).HasMaxLength(8).HasConversion(
+                mode => mode == TravelMode.Walk ? "walk" : "drive",
+                name => name == "walk" ? TravelMode.Walk : TravelMode.Drive);
+            // Not unique: swapping two items in one save would break a unique index half-way. Trip keeps 0..n-1.
+            entity.HasIndex(item => new { item.TripDayId, item.Order });
             entity.HasOne(item => item.TripDay).WithMany(day => day.ItineraryItems)
                 .HasForeignKey(item => item.TripDayId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(item => item.Place).WithMany(place => place.ItineraryItems)

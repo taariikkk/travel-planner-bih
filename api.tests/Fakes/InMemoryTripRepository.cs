@@ -5,7 +5,8 @@ namespace TravelPlanner.Api.Tests.Fakes;
 
 /// <summary>
 /// Keeps trips in memory with the same ownership and IsDestination rules as TripRepository. Reads attach
-/// <see cref="TripDestination.Destination"/> from <see cref="Destinations"/>, as the real Include does.
+/// <see cref="TripDestination.Destination"/> and <see cref="ItineraryItem.Place"/> from <see cref="Destinations"/>
+/// and <see cref="Places"/>, as the real Include does.
 /// </summary>
 internal sealed class InMemoryTripRepository : ITripRepository
 {
@@ -13,10 +14,12 @@ internal sealed class InMemoryTripRepository : ITripRepository
 
     public Dictionary<Guid, Destination> Destinations { get; } = [];
 
+    public Dictionary<Guid, Place> Places { get; } = [];
+
     /// <summary>Inserts plus SaveChangesAsync calls, so tests can tell a no-op from a write.</summary>
     public int Writes { get; private set; }
 
-    /// <summary>The stored trip, for tests that arrange state the API cannot create yet (itinerary items).</summary>
+    /// <summary>The stored trip, for tests that arrange its state directly.</summary>
     public Trip Stored(Guid tripId) => trips.Single(trip => trip.Id == tripId);
 
     public Task<IReadOnlyList<Trip>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
@@ -27,7 +30,7 @@ internal sealed class InMemoryTripRepository : ITripRepository
             .ToList());
 
     public Task<Trip?> GetDetailsAsync(Guid tripId, Guid userId, CancellationToken cancellationToken) =>
-        Task.FromResult(Owned(tripId, userId) is { } trip ? WithDestinations(trip) : null);
+        Task.FromResult(Owned(tripId, userId) is { } trip ? WithPlaces(WithDestinations(trip)) : null);
 
     public Task<Trip?> FindForUpdateAsync(Guid tripId, Guid userId, CancellationToken cancellationToken) =>
         Task.FromResult(Owned(tripId, userId));
@@ -39,6 +42,9 @@ internal sealed class InMemoryTripRepository : ITripRepository
         Task.FromResult<IReadOnlySet<Guid>>(destinationIds
             .Where(id => Destinations.TryGetValue(id, out var destination) && destination.IsDestination)
             .ToHashSet());
+
+    public Task<bool> PlaceExistsAsync(Guid placeId, CancellationToken cancellationToken) =>
+        Task.FromResult(Places.ContainsKey(placeId));
 
     public Task AddAsync(Trip trip, CancellationToken cancellationToken)
     {
@@ -58,6 +64,13 @@ internal sealed class InMemoryTripRepository : ITripRepository
 
     private Trip? Owned(Guid tripId, Guid userId) =>
         trips.SingleOrDefault(trip => trip.Id == tripId && trip.UserId == userId);
+
+    private Trip WithPlaces(Trip trip)
+    {
+        foreach (var item in trip.Days.SelectMany(day => day.ItineraryItems))
+            item.Place = item.PlaceId is { } placeId ? Places[placeId] : null;
+        return trip;
+    }
 
     private Trip WithDestinations(Trip trip)
     {

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Api.Infrastructure.Persistence;
+using TravelPlanner.Application.Exceptions;
 using TravelPlanner.Application.Interfaces;
 
 namespace TravelPlanner.Infrastructure.Repositories;
@@ -50,6 +52,9 @@ public sealed class TripRepository(ApplicationDbContext context) : ITripReposito
         return plannable.ToHashSet();
     }
 
+    public Task<bool> PlaceExistsAsync(Guid placeId, CancellationToken cancellationToken) =>
+        context.Places.AnyAsync(place => place.Id == placeId, cancellationToken);
+
     public async Task AddAsync(Trip trip, CancellationToken cancellationToken)
     {
         await context.Trips.AddAsync(trip, cancellationToken);
@@ -60,5 +65,17 @@ public sealed class TripRepository(ApplicationDbContext context) : ITripReposito
     public async Task<bool> DeleteAsync(Guid tripId, Guid userId, CancellationToken cancellationToken) =>
         await Owned(userId).Where(trip => trip.Id == tripId).ExecuteDeleteAsync(cancellationToken) > 0;
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        // A row this change updates or deletes is gone, or a new row points to one that is.
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+            || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            throw new StaleItineraryException(exception);
+        }
+    }
 }

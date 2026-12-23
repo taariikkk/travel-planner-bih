@@ -93,7 +93,8 @@ public sealed class ApplicationDbContextModelTests
         Assert.Contains(translation.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(DestinationTranslation.DestinationId), nameof(DestinationTranslation.LanguageCode)]));
         Assert.Equal("numeric(18,2)", expense.FindProperty(nameof(Expense.AmountKM))!.GetColumnType());
         Assert.Contains(tripDay.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(TripDay.TripId), nameof(TripDay.DayNumber)]));
-        Assert.Contains(itineraryItem.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(ItineraryItem.TripDayId), nameof(ItineraryItem.Order)]));
+        // Not unique: swapping two items in one save would break a unique index half-way. The domain keeps 0..n-1.
+        Assert.Contains(itineraryItem.GetIndexes(), index => !index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(ItineraryItem.TripDayId), nameof(ItineraryItem.Order)]));
         Assert.Equal("CURRENT_TIMESTAMP", savedPlace.FindProperty(nameof(SavedPlace.CreatedAt))!.GetDefaultValueSql());
         Assert.Contains(savedPlace.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(SavedPlace.UserId), nameof(SavedPlace.DestinationId)]));
         Assert.Contains(savedPlace.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(SavedPlace.UserId), nameof(SavedPlace.PlaceId)]));
@@ -138,6 +139,25 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal(
             ["CK_Trip_Dates", "CK_Trip_DayCount", "CK_Trip_Travelers"],
             designTimeTrip.GetCheckConstraints().Select(constraint => constraint.Name).Order());
+    }
+
+    [Fact]
+    public void Model_maps_itinerary_planning_columns_and_constraints()
+    {
+        using var context = CreateContext();
+
+        var item = context.Model.FindEntityType(typeof(ItineraryItem))!;
+
+        Assert.Equal(ValueGenerated.Never, item.FindProperty(nameof(ItineraryItem.Id))!.ValueGenerated);
+        Assert.True(item.FindProperty(nameof(ItineraryItem.PlaceId))!.IsNullable);
+        Assert.Equal("character varying(120)", item.FindProperty(nameof(ItineraryItem.Title))!.GetColumnType());
+        Assert.Equal("character varying(500)", item.FindProperty(nameof(ItineraryItem.Notes))!.GetColumnType());
+        Assert.Equal("time without time zone", item.FindProperty(nameof(ItineraryItem.StartTime))!.GetColumnType());
+        Assert.Equal("character varying(8)", item.FindProperty(nameof(ItineraryItem.TravelMode))!.GetColumnType());
+        Assert.Equal(DeleteBehavior.Restrict, Assert.Single(item.GetForeignKeys(), key => key.PrincipalEntityType.ClrType == typeof(Place)).DeleteBehavior);
+        Assert.Equal(
+            ["CK_ItineraryItem_Duration", "CK_ItineraryItem_PlaceOrTitle", "CK_ItineraryItem_TravelMode"],
+            context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(ItineraryItem))!.GetCheckConstraints().Select(constraint => constraint.Name).Order());
     }
 
     [Fact]

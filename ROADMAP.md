@@ -260,17 +260,20 @@ Plan odobren 2026-12-23. Dani nastaju iz putovanja (Trip CRUD), pa nema endpoint
 - [x] Plan i odluke: rijeka dana uz mapu; "živi raspored" (čuvaju se samo fiksno vrijeme i trajanje,
       ostala vremena se računaju); slobodne stavke bez `PlaceId` ("Ručak") su dozvoljene
 - [x] Klikabilni prototip (van repoa, kod se ne prenosi u aplikaciju)
-- [ ] Pregled prototipa i dizajn dokument u `docs/superpowers/specs/`
+- [x] Pregled i dorada prototipa (mobitel, tablet uspravno i položeno, desktop) i dizajn dokument:
+      `docs/superpowers/specs/2026-12-23-itinerary-design.md`
 
 **PR 1: API stavki**
-- [ ] Migracija: `PlaceId` opcion, `Title`, `StartTime`, `DurationMinutes`, `TravelMode`; indeks
-      `(TripDayId, Order)` više nije jedinstven
-- [ ] `POST /api/trips/{id}/days/{dayNumber}/items` — dodavanje mjesta ili slobodne stavke
-- [ ] `PUT` i `DELETE /api/trips/{id}/items/{itemId}` — izmjena i brisanje
-- [ ] `POST /api/trips/{id}/items/{itemId}/move` i `PUT /api/trips/{id}/days/{dayNumber}/order`
-- [ ] Limit od 15 stavki po danu
+- [x] Migracija `AddItineraryPlanning`: `PlaceId` opcion, `Title`, `StartTime`, `DurationMinutes`,
+      `TravelMode`; indeks `(TripDayId, Order)` više nije jedinstven
+- [x] `POST /api/trips/{id}/days/{dayNumber}/items` — dodavanje mjesta ili slobodne stavke
+- [x] `PUT` i `DELETE /api/trips/{id}/items/{itemId}` — izmjena i brisanje
+- [x] `POST /api/trips/{id}/items/{itemId}/move` i `PUT /api/trips/{id}/days/{dayNumber}/order`
+- [x] Limit od 15 stavki po danu
+- [x] Zahtjev nad zastarjelim danom (stavka ili dan obrisani u drugom tabu) vraća 409 `stale-itinerary`
 
 **PR 2: uređivanje dana**
+- [ ] Tip `ItineraryItem` u `web/app/lib/api.ts` prati API (`place` može biti `null`, nova polja)
 - [ ] Prikaz stavki po danima, birač mjesta (pretraga, vrste, sačuvana), napomena, trajanje, fiksno vrijeme
 - [ ] Prevlačenje unutar dana i između dana, uz tastaturu i meni; "Poništi" za brisanje i premještanje
 

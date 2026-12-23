@@ -31,6 +31,8 @@ public sealed class TripEndpointsTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync($"/api/trips/{id}", Edit())).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync($"/api/trips/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync($"/api/trips/{id}/destinations", new { destinationId = Guid.NewGuid() })).StatusCode);
+        foreach (var request in ItineraryRequests(id, Guid.NewGuid()))
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(request)).StatusCode);
     }
 
     [Fact]
@@ -139,7 +141,7 @@ public sealed class TripEndpointsTests
         using var factory = new ApiFactory();
         using var client = await factory.SignedInClientAsync();
         var trip = await CreateAsync(client, NewTrip(dayCount: 2));
-        factory.AddItem(trip.Id, dayNumber: 2);
+        await client.PostAsJsonAsync($"/api/trips/{trip.Id}/days/2/items", new { placeId = factory.KnownPlace() });
 
         var refused = await client.PutAsJsonAsync($"/api/trips/{trip.Id}", Edit(dayCount: 1));
         var body = await ReadJsonAsync(refused);
@@ -197,6 +199,129 @@ public sealed class TripEndpointsTests
         Assert.Equal("trip-limit", (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
+    [Fact]
+    public async Task Itinerary_items_are_added_changed_moved_ordered_and_removed()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.SignedInClientAsync();
+        var trip = await CreateAsync(client, NewTrip());
+        var root = $"/api/trips/{trip.Id}";
+
+        // Raw JSON, as the browser sends it: a time input gives "12:30".
+        var added = await client.PostAsync($"{root}/days/1/items", Json(
+            $$"""{"placeId":"{{factory.KnownPlace()}}","startTime":"12:30","durationMinutes":45,"travelMode":"walk","notes":"Karte"}"""));
+        var place = (await ReadJsonAsync(added)).GetProperty("days")[0].GetProperty("items")[0];
+        Assert.Equal(HttpStatusCode.OK, added.StatusCode);
+        Assert.Equal("12:30:00", place.GetProperty("startTime").GetString());
+        Assert.Equal(45, place.GetProperty("durationMinutes").GetInt32());
+        Assert.Equal("walk", place.GetProperty("travelMode").GetString());
+        Assert.Equal("Karte", place.GetProperty("notes").GetString());
+        Assert.Equal(JsonValueKind.Null, place.GetProperty("title").ValueKind);
+        Assert.Equal("Stari most", place.GetProperty("place").GetProperty("name").GetString());
+
+        var lunch = (await OkTripAsync(client.PostAsJsonAsync($"{root}/days/1/items", new { title = "Ručak", position = 0 }))).Days[0].Items[0];
+        Assert.Equal(("Ručak", null), (lunch.Title, lunch.Place));
+
+        var updated = await OkTripAsync(client.PutAsJsonAsync($"{root}/items/{lunch.Id}", new { title = "Večera", durationMinutes = 90 }));
+        Assert.Equal(("Večera", 90), (updated.Days[0].Items[0].Title, updated.Days[0].Items[0].DurationMinutes));
+
+        var ids = updated.Days[0].Items.Select(item => item.Id).Reverse().ToArray();
+        var ordered = await OkTripAsync(client.PutAsJsonAsync($"{root}/days/1/order", new { itemIds = ids }));
+        Assert.Equal(ids, ordered.Days[0].Items.Select(item => item.Id));
+
+        var moved = await OkTripAsync(client.PostAsJsonAsync($"{root}/items/{lunch.Id}/move", new { dayNumber = 3 }));
+        Assert.Equal(lunch.Id, Assert.Single(moved.Days[2].Items).Id);
+        Assert.Single(moved.Days[0].Items);
+
+        var removed = await OkTripAsync(client.DeleteAsync($"{root}/items/{lunch.Id}"));
+        Assert.Empty(removed.Days[2].Items);
+        Assert.Equal(1, (await client.GetFromJsonAsync<TripDetailsResponse>(root))!.Days.Sum(day => day.Items.Count));
+    }
+
+    [Fact]
+    public async Task Itinerary_requests_with_an_empty_or_malformed_body_return_bad_request()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.SignedInClientAsync();
+        var trip = await CreateAsync(client, NewTrip());
+        var item = (await OkTripAsync(client.PostAsJsonAsync($"/api/trips/{trip.Id}/days/1/items", new { title = "Ručak" }))).Days[0].Items[0].Id;
+
+        foreach (var body in new[] { "", "{}", """{"title":"Ručak","startTime":"25:00","dayNumber":"x","itemIds":["x"]}""" })
+        {
+            foreach (var request in ItineraryRequests(trip.Id, item).Where(request => request.Method != HttpMethod.Delete))
+            {
+                request.Content = Json(body);
+                Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(request)).StatusCode);
+            }
+        }
+
+        var message = await client.PostAsJsonAsync($"/api/trips/{trip.Id}/days/1/items", new { title = "Ručak", durationMinutes = 4 });
+        Assert.Equal("A duration is 5 to 720 minutes.", (await ReadJsonAsync(message)).GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task The_itinerary_of_another_users_trip_looks_like_an_unknown_id()
+    {
+        using var factory = new ApiFactory();
+        using var ownerClient = await factory.SignedInClientAsync("owner@example.com");
+        using var otherClient = await factory.SignedInClientAsync("other@example.com");
+        var trip = await CreateAsync(ownerClient, NewTrip());
+        var item = (await OkTripAsync(ownerClient.PostAsJsonAsync($"/api/trips/{trip.Id}/days/1/items", new { title = "Ručak" }))).Days[0].Items[0].Id;
+
+        foreach (var request in ItineraryRequests(trip.Id, item))
+        {
+            var response = await otherClient.SendAsync(request);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            // No code: exactly what a trip that does not exist answers.
+            Assert.False((await ReadJsonAsync(response)).TryGetProperty("code", out _));
+        }
+
+        Assert.Equal("Ručak", Assert.Single((await ownerClient.GetFromJsonAsync<TripDetailsResponse>($"/api/trips/{trip.Id}"))!.Days[0].Items).Title);
+    }
+
+    [Fact]
+    public async Task Itinerary_errors_carry_a_code()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.SignedInClientAsync();
+        var trip = await CreateAsync(client, NewTrip());
+        var root = $"/api/trips/{trip.Id}";
+        for (var index = 0; index < 15; index++)
+            await OkTripAsync(client.PostAsJsonAsync($"{root}/days/1/items", new { title = $"{index}" }));
+
+        await IsRefusedAsync(HttpStatusCode.NotFound, "day-not-found", client.PostAsJsonAsync($"{root}/days/4/items", new { title = "Ručak" }));
+        await IsRefusedAsync(HttpStatusCode.NotFound, "item-not-found", client.DeleteAsync($"{root}/items/{Guid.NewGuid()}"));
+        await IsRefusedAsync(HttpStatusCode.NotFound, "place-not-found", client.PostAsJsonAsync($"{root}/days/2/items", new { placeId = Guid.NewGuid() }));
+        await IsRefusedAsync(HttpStatusCode.Conflict, "item-limit", client.PostAsJsonAsync($"{root}/days/1/items", new { title = "16." }));
+        await IsRefusedAsync(HttpStatusCode.Conflict, "stale-itinerary", client.PutAsJsonAsync($"{root}/days/1/order", new { itemIds = Array.Empty<Guid>() }));
+    }
+
+    /// <summary>One valid request per itinerary route.</summary>
+    private static HttpRequestMessage[] ItineraryRequests(Guid trip, Guid item) =>
+    [
+        new(HttpMethod.Post, $"/api/trips/{trip}/days/1/items") { Content = JsonContent.Create(new { title = "Kafa" }) },
+        new(HttpMethod.Put, $"/api/trips/{trip}/items/{item}") { Content = JsonContent.Create(new { title = "Kafa" }) },
+        new(HttpMethod.Post, $"/api/trips/{trip}/items/{item}/move") { Content = JsonContent.Create(new { dayNumber = 2 }) },
+        new(HttpMethod.Put, $"/api/trips/{trip}/days/1/order") { Content = JsonContent.Create(new { itemIds = new[] { item } }) },
+        new(HttpMethod.Delete, $"/api/trips/{trip}/items/{item}"),
+    ];
+
+    private static async Task<TripDetailsResponse> OkTripAsync(Task<HttpResponseMessage> request)
+    {
+        var response = await request;
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<TripDetailsResponse>())!;
+    }
+
+    private static async Task IsRefusedAsync(HttpStatusCode status, string code, Task<HttpResponseMessage> request)
+    {
+        var response = await request;
+        Assert.Equal(status, response.StatusCode);
+        var body = await ReadJsonAsync(response);
+        Assert.Equal(code, body.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("message").GetString()));
+    }
+
     private static object NewTrip(string title = "Hercegovina", int dayCount = 3, Guid[]? destinationIds = null) =>
         new { title, startDate = (DateOnly?)null, dayCount, travelers = 2, destinationIds = destinationIds ?? [] };
 
@@ -232,15 +357,12 @@ public sealed class TripEndpointsTests
             return destination.Id;
         }
 
-        /// <summary>Puts an itinerary item on a day; the itinerary API does not exist yet.</summary>
-        public void AddItem(Guid tripId, int dayNumber)
+        /// <summary>Adds a place the itinerary can hold and returns its id.</summary>
+        public Guid KnownPlace()
         {
-            var day = trips.Stored(tripId).Days.Single(day => day.DayNumber == dayNumber);
-            day.ItineraryItems.Add(new ItineraryItem
-            {
-                Id = Guid.NewGuid(), Order = day.ItineraryItems.Count,
-                Place = new Place { Id = Guid.NewGuid(), Name = "Stari most", Category = "historic", Location = new Point(17.815, 43.337) { SRID = 4326 } },
-            });
+            var place = new Place { Id = Guid.NewGuid(), Name = "Stari most", Category = "historic", Location = new Point(17.815, 43.337) { SRID = 4326 } };
+            trips.Places[place.Id] = place;
+            return place.Id;
         }
 
         public async Task<HttpClient> SignedInClientAsync(string email = "trips@example.com")
