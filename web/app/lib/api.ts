@@ -82,6 +82,52 @@ export type DestinationSearchResponse = {
   usedFallback: boolean;
 };
 
+export type ImageCredit = { author: string; license: string; url: string; licenseUrl?: string | null };
+
+/** A destination on a trip, in visiting order. Photo and credit come from the destination itself. */
+export type TripDestination = {
+  id: string;
+  slug: string;
+  name: string;
+  type: string;
+  region: string;
+  latitude: number | null;
+  longitude: number | null;
+  imageUrl: string | null;
+  imageAttribution: ImageCredit | null;
+};
+
+/** One trip of GET /api/trips. Dates are "YYYY-MM-DD", or both null while the traveller has not picked them. */
+export type TripSummary = {
+  id: string;
+  title: string;
+  startDate: string | null;
+  endDate: string | null;
+  dayCount: number;
+  travelers: number;
+  destinations: TripDestination[];
+  updatedAt: string;
+};
+
+export type TripPlace = { id: string; name: string; category: string; latitude: number; longitude: number };
+
+export type ItineraryItem = { id: string; order: number; notes: string | null; place: TripPlace };
+
+export type TripDay = { id: string; dayNumber: number; date: string | null; items: ItineraryItem[] };
+
+/** GET /api/trips/{id}, also the answer to creating and updating a trip. */
+export type TripDetails = TripSummary & { days: TripDay[]; createdAt: string };
+
+/** Body of POST and PUT /api/trips; the server derives the end date. POST ignores `removePlannedDays`. */
+export type TripRequest = {
+  title: string;
+  startDate: string | null;
+  dayCount: number;
+  travelers: number;
+  destinationIds: string[];
+  removePlannedDays: boolean;
+};
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5138";
 
 // Not `async`: an async wrapper subscribes to fetch's promise one microtask late,

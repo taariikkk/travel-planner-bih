@@ -1,0 +1,21 @@
+/* A shallow, wide arch, like the span of a stone bridge. */
+.figure { display: grid; gap: 10px; min-width: 0; align-content: start; }
+.arch {
+  position: relative; isolation: isolate; aspect-ratio: 3 / 2; overflow: hidden;
+  border-radius: 50% 50% 18px 18px / 26% 26% 18px 18px; background: var(--night-raised);
+}
+.arch::after {
+  content: ""; position: absolute; z-index: 1; inset: 8px; pointer-events: none;
+  border: 1px solid var(--arch-line, var(--hairline-strong)); border-radius: 50% 50% 12px 12px / 25% 25% 12px 12px;
+  transition: border-color .6s var(--ease-out);
+}
+.reveal { position: absolute; inset: 0; }
+.image { object-fit: cover; filter: saturate(.82) contrast(1.04) brightness(.94); }
+/* Above the link that covers a trip row, so the source and the licence stay clickable. */
+.credit { position: relative; z-index: 2; justify-self: start; margin: 0; padding-inline: 6px; color: var(--stone); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.credit a { transition: color .3s var(--ease-out); }
+.credit a:hover, .credit a:focus-visible { color: var(--limestone); }
+
+@media (prefers-reduced-motion: reduce) {
+  .arch::after, .credit a { transition: none; }
+}

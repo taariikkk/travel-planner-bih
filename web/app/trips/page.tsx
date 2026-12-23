@@ -1,5 +1,5 @@
-import { EmptyStatePage } from "../components/empty-state-page";
+import { TripsView } from "./trips-view";
 
 export default function TripsPage() {
-  return <EmptyStatePage pageKey="trips" />;
+  return <TripsView />;
 }

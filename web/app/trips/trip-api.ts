@@ -1,0 +1,55 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback } from "react";
+import { useAuth } from "../components/auth-provider";
+import { apiFetch, type TripDetails, type TripRequest, type TripSummary } from "../lib/api";
+import { getAuthModeHref } from "../lib/auth-return-to";
+import { tripProblem, type TripProblem } from "../lib/trips";
+
+export type TripResult<T> = { ok: true; data: T } | { ok: false; problem: TripProblem };
+
+const tripPath = (id: string) => `/api/trips/${encodeURIComponent(id)}`;
+const readJson = <T,>(response: Response) => response.json() as Promise<T>;
+
+/** Every failure becomes a `TripProblem`, except an abort: only the caller that aborted knows to ignore it. */
+async function send<T>(path: string, init: RequestInit, token: string, read: (response: Response) => Promise<T>): Promise<TripResult<T>> {
+  try {
+    const response = await apiFetch(path, init, token);
+    if (!response.ok) return { ok: false, problem: tripProblem(response.status, await response.json().catch(() => null)) };
+    return { ok: true, data: await read(response) };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    return { ok: false, problem: { kind: "unknown" } };
+  }
+}
+
+export function listTrips(token: string, signal?: AbortSignal): Promise<TripResult<TripSummary[]>> {
+  return send("/api/trips", { signal }, token, readJson<TripSummary[]>);
+}
+
+export function getTrip(token: string, id: string, signal?: AbortSignal): Promise<TripResult<TripDetails>> {
+  return send(tripPath(id), { signal }, token, readJson<TripDetails>);
+}
+
+export function createTrip(token: string, request: TripRequest): Promise<TripResult<TripDetails>> {
+  return send("/api/trips", { method: "POST", body: JSON.stringify(request) }, token, readJson<TripDetails>);
+}
+
+export function updateTrip(token: string, id: string, request: TripRequest): Promise<TripResult<TripDetails>> {
+  return send(tripPath(id), { method: "PUT", body: JSON.stringify(request) }, token, readJson<TripDetails>);
+}
+
+export function deleteTrip(token: string, id: string): Promise<TripResult<null>> {
+  return send(tripPath(id), { method: "DELETE" }, token, async () => null);
+}
+
+/** What to do with a `session` problem: sign out and come back to `returnTo` after login. */
+export function useSessionExpiry(returnTo: string): () => void {
+  const { signOut } = useAuth();
+  const router = useRouter();
+  return useCallback(() => {
+    signOut();
+    router.replace(getAuthModeHref("/login", returnTo));
+  }, [returnTo, router, signOut]);
+}

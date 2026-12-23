@@ -1,0 +1,32 @@
+/* Modal sheet for the trip form and its confirmations: centred on wide screens, a bottom sheet on phones. */
+.dialog {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0;
+  padding: clamp(20px, 6vh, 72px) 20px; overflow-y: auto; overscroll-behavior: contain;
+  border: 0; background: transparent; color: var(--limestone); font-family: var(--font-body);
+}
+.dialog[open] { display: grid; justify-items: center; align-items: start; }
+.dialog::backdrop { background: rgb(11 24 21 / 72%); animation: veil .35s var(--ease-out); }
+@keyframes veil { from { opacity: 0; } }
+.sheet {
+  position: relative; width: 100%; max-width: 620px; margin-block: auto;
+  border: 1px solid var(--hairline); border-radius: 28px; background: var(--night-raised);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 60%);
+}
+.content { padding: 34px 34px 36px; }
+.close {
+  position: absolute; top: 24px; right: 24px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--hairline-strong); border-radius: 50%; background: var(--night-raised); color: var(--limestone);
+  transition: border-color .4s var(--ease-out), background-color .4s var(--ease-out);
+}
+.close:hover { border-color: var(--limestone); background: var(--night-high); }
+
+@media (max-width: 640px) {
+  .dialog { padding: 32px 0 0; }
+  .sheet { margin-block: auto 0; border-width: 1px 0 0; border-radius: 28px 28px 0 0; }
+  .content { padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); }
+  .close { top: 18px; right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog::backdrop { animation: none; }
+  .close { transition: none; }
+}

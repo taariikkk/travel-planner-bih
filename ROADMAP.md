@@ -248,7 +248,7 @@ omiljeno mjesto.
 - [x] `TripDestination` (više poredanih destinacija po putovanju) + `POST /api/trips/{id}/destinations`
 - [x] Opcioni datumi: dani nastaju iz `dayCount`; skraćivanje preko dana sa stavkama daje 409
       dok korisnik ne potvrdi (`removePlannedDays`)
-- [ ] Stranice `/trips` i `/trips/[id]` (PR 2)
+- [x] Stranice `/trips` i `/trips/[id]` (PR 2)
 - [ ] Povezati dugme "Dodaj u plan" na Trip, samo na stranici destinacije (odluka 2026-12-23; PR 3)
 
 ### Itinerar dan-po-dan

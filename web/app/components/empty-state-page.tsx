@@ -9,7 +9,6 @@ type PageKey = keyof typeof text.bs.pages;
 
 const actionHref: Record<PageKey, string> = {
   dashboard: "/recommendations",
-  trips: "/explore",
   budget: "/trips",
   explore: "/recommendations",
 };
