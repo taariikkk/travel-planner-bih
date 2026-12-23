@@ -16,6 +16,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Place> Places => Set<Place>();
     public DbSet<Trip> Trips => Set<Trip>();
     public DbSet<TripDay> TripDays => Set<TripDay>();
+    public DbSet<TripDestination> TripDestinations => Set<TripDestination>();
     public DbSet<ItineraryItem> ItineraryItems => Set<ItineraryItem>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Accommodation> Accommodations => Set<Accommodation>();
@@ -121,15 +122,37 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<Trip>(entity =>
         {
-            entity.ToTable("Trip");
-            entity.Property(trip => trip.Title).IsRequired();
+            entity.ToTable("Trip", table =>
+            {
+                table.HasCheckConstraint("CK_Trip_DayCount", $"\"DayCount\" BETWEEN 1 AND {Trip.MaxDays}");
+                table.HasCheckConstraint("CK_Trip_Travelers", $"\"Travelers\" BETWEEN 1 AND {Trip.MaxTravelers}");
+                table.HasCheckConstraint(
+                    "CK_Trip_Dates",
+                    "(\"StartDate\" IS NULL AND \"EndDate\" IS NULL) OR (\"StartDate\" IS NOT NULL AND \"EndDate\" IS NOT NULL AND \"EndDate\" = \"StartDate\" + (\"DayCount\" - 1))");
+            });
+            // Ids are set by the domain; without this EF would treat a new day added to a tracked trip as existing.
+            entity.Property(trip => trip.Id).ValueGeneratedNever();
+            entity.Property(trip => trip.Title).IsRequired().HasMaxLength(Trip.MaxTitleLength);
+            entity.Property(trip => trip.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(trip => trip.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasOne(trip => trip.User).WithMany(user => user.Trips)
-                .HasForeignKey(trip => trip.UserId).OnDelete(DeleteBehavior.Restrict);
+                .HasForeignKey(trip => trip.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TripDestination>(entity =>
+        {
+            entity.ToTable("TripDestination");
+            entity.HasKey(link => new { link.TripId, link.DestinationId });
+            entity.HasOne(link => link.Trip).WithMany(trip => trip.Destinations)
+                .HasForeignKey(link => link.TripId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(link => link.Destination).WithMany()
+                .HasForeignKey(link => link.DestinationId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<TripDay>(entity =>
         {
             entity.ToTable("TripDay");
+            entity.Property(day => day.Id).ValueGeneratedNever();
             entity.HasIndex(day => new { day.TripId, day.DayNumber }).IsUnique();
             entity.HasOne(day => day.Trip).WithMany(trip => trip.Days)
                 .HasForeignKey(day => day.TripId).OnDelete(DeleteBehavior.Cascade);

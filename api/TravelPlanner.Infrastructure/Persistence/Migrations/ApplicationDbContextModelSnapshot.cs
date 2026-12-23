@@ -531,21 +531,34 @@ namespace TravelPlanner.Api.Migrations
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Trip", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateOnly>("EndDate")
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("DayCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
-                    b.Property<DateOnly>("StartDate")
+                    b.Property<DateOnly?>("StartDate")
                         .HasColumnType("date");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("Travelers")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -554,16 +567,22 @@ namespace TravelPlanner.Api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Trip", (string)null);
+                    b.ToTable("Trip", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Trip_Dates", "(\"StartDate\" IS NULL AND \"EndDate\" IS NULL) OR (\"StartDate\" IS NOT NULL AND \"EndDate\" IS NOT NULL AND \"EndDate\" = \"StartDate\" + (\"DayCount\" - 1))");
+
+                            t.HasCheckConstraint("CK_Trip_DayCount", "\"DayCount\" BETWEEN 1 AND 30");
+
+                            t.HasCheckConstraint("CK_Trip_Travelers", "\"Travelers\" BETWEEN 1 AND 20");
+                        });
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.TripDay", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateOnly>("Date")
+                    b.Property<DateOnly?>("Date")
                         .HasColumnType("date");
 
                     b.Property<int>("DayNumber")
@@ -578,6 +597,24 @@ namespace TravelPlanner.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("TripDay", (string)null);
+                });
+
+            modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.TripDestination", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DestinationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TripId", "DestinationId");
+
+                    b.HasIndex("DestinationId");
+
+                    b.ToTable("TripDestination", (string)null);
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.User", b =>
@@ -775,7 +812,7 @@ namespace TravelPlanner.Api.Migrations
                     b.HasOne("TravelPlanner.Api.Domain.Entities.User", "User")
                         .WithMany("Trips")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("User");
@@ -788,6 +825,25 @@ namespace TravelPlanner.Api.Migrations
                         .HasForeignKey("TripId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Trip");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.TripDestination", b =>
+                {
+                    b.HasOne("TravelPlanner.Api.Domain.Entities.Destination", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TravelPlanner.Api.Domain.Entities.Trip", "Trip")
+                        .WithMany("Destinations")
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Destination");
 
                     b.Navigation("Trip");
                 });
@@ -827,6 +883,8 @@ namespace TravelPlanner.Api.Migrations
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Trip", b =>
                 {
                     b.Navigation("Days");
+
+                    b.Navigation("Destinations");
 
                     b.Navigation("Expenses");
                 });

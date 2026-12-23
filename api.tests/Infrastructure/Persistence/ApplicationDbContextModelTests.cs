@@ -46,6 +46,7 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal("Place", context.Model.FindEntityType(typeof(Place))!.GetTableName());
         Assert.Equal("Trip", context.Model.FindEntityType(typeof(Trip))!.GetTableName());
         Assert.Equal("TripDay", context.Model.FindEntityType(typeof(TripDay))!.GetTableName());
+        Assert.Equal("TripDestination", context.Model.FindEntityType(typeof(TripDestination))!.GetTableName());
         Assert.Equal("ItineraryItem", context.Model.FindEntityType(typeof(ItineraryItem))!.GetTableName());
         Assert.Equal("Expense", context.Model.FindEntityType(typeof(Expense))!.GetTableName());
         Assert.Equal("Accommodation", context.Model.FindEntityType(typeof(Accommodation))!.GetTableName());
@@ -103,6 +104,40 @@ public sealed class ApplicationDbContextModelTests
             nameof(WeatherSnapshot.SnapshotType), nameof(WeatherSnapshot.Latitude), nameof(WeatherSnapshot.Longitude), nameof(WeatherSnapshot.PeriodKey)]));
         var designTimeSavedPlace = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SavedPlace))!;
         Assert.Contains(designTimeSavedPlace.GetCheckConstraints(), constraint => constraint.Name == "CK_SavedPlace_ExactlyOneTarget");
+    }
+
+    [Fact]
+    public void Model_maps_trip_planning_columns_and_constraints()
+    {
+        using var context = CreateContext();
+
+        var trip = context.Model.FindEntityType(typeof(Trip))!;
+        var tripDay = context.Model.FindEntityType(typeof(TripDay))!;
+        var tripDestination = context.Model.FindEntityType(typeof(TripDestination))!;
+
+        Assert.True(trip.FindProperty(nameof(Trip.StartDate))!.IsNullable);
+        Assert.True(trip.FindProperty(nameof(Trip.EndDate))!.IsNullable);
+        Assert.False(trip.FindProperty(nameof(Trip.DayCount))!.IsNullable);
+        Assert.True(tripDay.FindProperty(nameof(TripDay.Date))!.IsNullable);
+        Assert.Equal(100, trip.FindProperty(nameof(Trip.Title))!.GetMaxLength());
+        Assert.Equal("CURRENT_TIMESTAMP", trip.FindProperty(nameof(Trip.CreatedAt))!.GetDefaultValueSql());
+        Assert.Equal("CURRENT_TIMESTAMP", trip.FindProperty(nameof(Trip.UpdatedAt))!.GetDefaultValueSql());
+        Assert.Equal(ValueGenerated.Never, trip.FindProperty(nameof(Trip.Id))!.ValueGenerated);
+        Assert.Equal(ValueGenerated.Never, tripDay.FindProperty(nameof(TripDay.Id))!.ValueGenerated);
+        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(trip.GetForeignKeys(), key => key.PrincipalEntityType.ClrType == typeof(User)).DeleteBehavior);
+
+        Assert.Equal("TripDestination", tripDestination.GetTableName());
+        Assert.Equal(
+            [nameof(TripDestination.TripId), nameof(TripDestination.DestinationId)],
+            tripDestination.FindPrimaryKey()!.Properties.Select(property => property.Name));
+        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(tripDestination.GetForeignKeys(), key => key.PrincipalEntityType.ClrType == typeof(Trip)).DeleteBehavior);
+        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(tripDestination.GetForeignKeys(), key => key.PrincipalEntityType.ClrType == typeof(Destination)).DeleteBehavior);
+        Assert.Contains(tripDestination.GetIndexes(), index => index.Properties.Select(property => property.Name).SequenceEqual([nameof(TripDestination.DestinationId)]));
+
+        var designTimeTrip = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Trip))!;
+        Assert.Equal(
+            ["CK_Trip_Dates", "CK_Trip_DayCount", "CK_Trip_Travelers"],
+            designTimeTrip.GetCheckConstraints().Select(constraint => constraint.Name).Order());
     }
 
     [Fact]
