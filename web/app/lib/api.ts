@@ -11,11 +11,13 @@ export type AuthResponse = {
   user: UserProfile;
 };
 
+/** `place` describes a saved place in the list; it is null for a saved destination and in the answer to saving. */
 export type SavedPlace = {
   id: string;
   destinationId: string | null;
   placeId: string | null;
   createdAt: string;
+  place: TripPlace | null;
 };
 
 export type Recommendation = {
@@ -111,7 +113,18 @@ export type TripSummary = {
 
 export type TripPlace = { id: string; name: string; category: string; latitude: number; longitude: number };
 
-export type ItineraryItem = { id: string; order: number; notes: string | null; place: TripPlace };
+/** What the traveller sets on an item; null leaves it to the app. Only a free item has a `title`. */
+export type ItineraryDetails = {
+  title: string | null;
+  /** "12:30" in requests, "12:30:00" in answers. */
+  startTime: string | null;
+  durationMinutes: number | null;
+  travelMode: "walk" | "drive" | null;
+  notes: string | null;
+};
+
+/** One stop of a day: a place, or a free item ("Lunch") that has a title and no place. */
+export type ItineraryItem = ItineraryDetails & { id: string; order: number; place: TripPlace | null };
 
 export type TripDay = { id: string; dayNumber: number; date: string | null; items: ItineraryItem[] };
 

@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../../components/auth-provider";
 import { useLanguage } from "../../components/language-provider";
 import { MagneticButton, MagneticLink } from "../../components/tok/magnetic-link";
@@ -12,32 +12,25 @@ import tok from "../../components/tok/tok.module.css";
 import { TripArch } from "../../components/trips/trip-arch";
 import { TripDialog } from "../../components/trips/trip-dialog";
 import { TripForm } from "../../components/trips/trip-form";
-import type { TripDetails, TripRequest } from "../../lib/api";
-import { formatTripDates, formatTripDay, text } from "../../lib/i18n";
+import type { TripRequest } from "../../lib/api";
+import { formatTripDates, text } from "../../lib/i18n";
+import { createItinerarySync, type ItineraryChange, type ItinerarySync } from "../../lib/itinerary-sync";
 import { type RemovedDays, saveTripEdit, type TripFormProblem } from "../../lib/trips";
-import { getTrip, updateTrip, useSessionExpiry } from "../trip-api";
+import { changeItinerary, getTrip, updateTrip, useSessionExpiry } from "../trip-api";
 import { DeleteTripDialog } from "./delete-trip-dialog";
+import { Itinerary } from "./itinerary";
 import styles from "./trip.module.css";
 
-type Load = { status: "loading" | "error" | "not-found" } | { status: "ready"; trip: TripDetails };
+type Load = { status: "loading" | "error" | "not-found" } | { status: "ready"; sync: ItinerarySync };
 
-/** One trip: its dates, travellers and destinations, its days, and the dialogs that edit and delete it. */
+/** One trip: its dates, travellers and destinations, the plan of its days, and the dialogs that edit and delete it. */
 export function TripView({ id }: { id: string }) {
-  const language = useLanguage();
-  const labels = text[language].trips;
+  const labels = text[useLanguage()].trips;
   const { token } = useAuth();
-  const router = useRouter();
-  const reduce = useReducedMotion();
-  const ids = useId();
   const expireSession = useSessionExpiry(`/trips/${id}`);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [retrying, setRetrying] = useState(false);
-  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
-  const [saved, setSaved] = useState(false);
-  /** The dialog stays while changes are being saved, so their outcome is never lost. */
-  const saving = useRef(false);
-
   const onSessionExpired = useEffectEvent(expireSession);
 
   useEffect(() => {
@@ -47,8 +40,10 @@ export function TripView({ id }: { id: string }) {
       .then((result) => {
         if (controller.signal.aborted) return;
         setRetrying(false);
-        if (result.ok) setLoad({ status: "ready", trip: result.data });
-        else if (result.problem.kind === "session") onSessionExpired();
+        if (result.ok) {
+          const api = { send: (change: ItineraryChange) => changeItinerary(token, id, change), reload: () => getTrip(token, id) };
+          setLoad({ status: "ready", sync: createItinerarySync(result.data, api) });
+        } else if (result.problem.kind === "session") onSessionExpired();
         else setLoad({ status: result.problem.kind === "not-found" ? "not-found" : "error" });
       })
       .catch((error: unknown) => {
@@ -62,47 +57,84 @@ export function TripView({ id }: { id: string }) {
     setAttempt((current) => current + 1);
   }
 
+  if (load.status === "ready" && token) return <TripScreen id={id} token={token} sync={load.sync} onSessionExpired={expireSession} />;
+  if (load.status === "not-found") return <MissingTrip />;
+  if (load.status === "error") {
+    return (
+      <TripState title={labels.details.loadError}>
+        <MagneticButton variant="ghost" pending={retrying} onClick={retry}>{labels.retry}</MagneticButton>
+      </TripState>
+    );
+  }
+  return <main className={styles.state}><p role="status">{labels.details.loading}</p></main>;
+}
+
+function TripState({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className={styles.state}>
+      <div className={styles.stateCopy}>
+        {/* The alert wraps the heading: a role on the heading itself would replace it. */}
+        <div role="alert"><h1>{title}</h1></div>
+        {children}
+      </div>
+    </main>
+  );
+}
+
+function MissingTrip() {
+  const labels = text[useLanguage()].trips.details;
+  return <TripState title={labels.notFound}><MagneticLink href="/trips">{labels.back}</MagneticLink></TripState>;
+}
+
+type ScreenProps = { id: string; token: string; sync: ItinerarySync; onSessionExpired(): void };
+
+function TripScreen({ id, token, sync, onSessionExpired }: ScreenProps) {
+  const language = useLanguage();
+  const labels = text[language].trips;
+  const router = useRouter();
+  const reduce = useReducedMotion();
+  const ids = useId();
+  const snapshot = useSyncExternalStore(sync.subscribe, sync.getSnapshot, sync.getSnapshot);
+  const { trip } = snapshot;
+  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [saved, setSaved] = useState(false);
+  /** The dialog stays while changes are being saved, so their outcome is never lost. */
+  const saving = useRef(false);
+
+  const problem = snapshot.problem?.kind;
+  const expire = useEffectEvent(onSessionExpired);
+  useEffect(() => {
+    if (problem === "session") expire();
+  }, [problem]);
+
   async function save(request: TripRequest, confirmed: RemovedDays | null): Promise<TripFormProblem | null> {
-    if (!token) return { kind: "session" };
     saving.current = true;
-    const problem = await saveTripEdit(request, confirmed, {
+    // The form reads and replaces the whole trip, so changes to its days that are still on their way go first.
+    await sync.settled();
+    const failure = await saveTripEdit(request, confirmed, {
       async save(checked) {
         const result = await updateTrip(token, id, checked);
         if (!result.ok) return result.problem;
-        setLoad({ status: "ready", trip: result.data });
+        sync.replace(result.data);
         return null;
       },
       reload: () => getTrip(token, id),
     });
     saving.current = false;
-    if (!problem) {
+    if (!failure) {
       setDialog(null);
       setSaved(true);
-    } else if (problem.kind === "session") expireSession();
-    return problem;
+    } else if (failure.kind === "session") onSessionExpired();
+    return failure;
   }
 
   function closeForm() {
     if (!saving.current) setDialog(null);
   }
 
-  if (load.status === "loading") return <main className={styles.state}><p role="status">{labels.details.loading}</p></main>;
-  if (load.status !== "ready") {
-    const missing = load.status === "not-found";
-    return (
-      <main className={styles.state}>
-        <div className={styles.stateCopy}>
-          {/* The alert wraps the heading: a role on the heading itself would replace it. */}
-          <div role="alert"><h1>{missing ? labels.details.notFound : labels.details.loadError}</h1></div>
-          {missing
-            ? <MagneticLink href="/trips">{labels.details.back}</MagneticLink>
-            : <MagneticButton variant="ghost" pending={retrying} onClick={retry}>{labels.retry}</MagneticButton>}
-        </div>
-      </main>
-    );
-  }
+  // Deleted in another tab, which only showed when a change to its days was sent.
+  if (problem === "not-found") return <MissingTrip />;
 
-  const { trip } = load;
   const reveal = (delay: number) => (reduce ? {} : {
     initial: { opacity: 0, y: 18 },
     animate: { opacity: 1, y: 0 },
@@ -152,24 +184,10 @@ export function TripView({ id }: { id: string }) {
               </div>
             </motion.div>
           </div>
-          <TripArch destination={trip.destinations[0]} sizes="(min-width: 960px) 44vw, 92vw" />
+          <TripArch destination={trip.destinations[0]} sizes="(min-width: 960px) 44vw, (min-width: 600px) 260px, 116px" className={styles.introArch} />
         </header>
 
-        <section className={styles.days} aria-labelledby={`${ids}-days`}>
-          <h2 id={`${ids}-days`} className={styles.daysTitle}>{labels.details.days}</h2>
-          <ol className={styles.dayList}>
-            {trip.days.map((day) => (
-              <li key={day.id} className={styles.day} data-planned={day.items.length > 0 ? "" : undefined}>
-                <h3 className={styles.dayTitle}>{formatTripDay(day.dayNumber, day.date, language)}</h3>
-                {day.items.length > 0 ? (
-                  <ol className={styles.items}>
-                    {[...day.items].sort((left, right) => left.order - right.order).map((item) => <li key={item.id}>{item.place.name}</li>)}
-                  </ol>
-                ) : <p className={styles.emptyDay}>{labels.details.emptyDay}</p>}
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Itinerary sync={sync} snapshot={snapshot} />
       </div>
 
       <TripDialog open={dialog === "edit"} onClose={closeForm} labelledBy={`${ids}-form`}>

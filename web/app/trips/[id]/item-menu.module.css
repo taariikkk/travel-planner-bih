@@ -1,0 +1,34 @@
+/* The actions of one item: beside its button, and on phones a sheet with the item's name at the bottom of the screen. */
+.shade { display: none; }
+.menu {
+  position: fixed; z-index: 60; top: var(--menu-top); right: var(--menu-right); bottom: var(--menu-bottom); display: grid; width: 268px; max-height: var(--menu-room);
+  padding: 8px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--hairline-strong); border-radius: 22px; background: var(--night-high);
+  color: var(--limestone); font-family: var(--font-body); box-shadow: 0 30px 70px -26px rgb(0 0 0 / 90%);
+}
+.title { display: none; }
+.option {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 14px; background: transparent;
+  color: var(--limestone); font-size: 15px; line-height: 1.4; text-align: left; font-variant-numeric: tabular-nums;
+}
+.option svg { flex: none; color: var(--jade); }
+.menu .option:focus-visible { outline-offset: -2px; }
+.option[aria-disabled] { color: rgb(236 230 218 / 34%); cursor: default; }
+.option[aria-disabled] svg { color: inherit; }
+.aside { margin-left: auto; font-size: 13px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+/* Set apart: it takes the item away, or leads back. */
+.last { position: relative; margin-top: 13px; }
+.last::before { content: ""; position: absolute; top: -7px; right: 8px; left: 8px; height: 1px; background: var(--hairline); }
+
+@media (hover: hover) {
+  .option:not([aria-disabled]):hover { background: var(--jade-wash); }
+}
+@media (max-width: 599px) {
+  .shade { display: block; position: fixed; z-index: 59; inset: 0; background: rgb(11 24 21 / 72%); }
+  .menu {
+    top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: calc(100dvh - 40px); padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0; border-radius: 28px 28px 0 0;
+  }
+  .title { display: block; margin: 0; padding: 8px 16px 12px; font-family: var(--font-editorial); font-size: 23px; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .option { min-height: 50px; font-size: 16px; }
+}

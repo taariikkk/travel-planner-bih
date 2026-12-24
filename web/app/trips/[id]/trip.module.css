@@ -1,4 +1,4 @@
-/* One trip in the "Tok" night design: the name beside its arch, then the days on one line, like stops on a river. */
+/* One trip in the "Tok" night design: the name beside its arch, then the plan of its days (itinerary.module.css). */
 .page, .state {
   position: relative; min-height: 100svh; overflow-x: clip;
   background: radial-gradient(50% 480px at 12% 40px, rgb(93 193 172 / 7%), transparent 70%), var(--night);
@@ -30,27 +30,6 @@
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 26px; }
 .saved { flex: 1 1 200px; margin: 0; color: var(--mist); font-size: 14px; line-height: 1.5; }
 
-/* ---------- Days ---------- */
-.days {
-  display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); align-items: start; gap: 28px clamp(32px, 5vw, 88px);
-  margin-top: clamp(72px, 11vh, 128px); padding-top: 32px; border-top: 1px solid var(--hairline);
-}
-.daysTitle {
-  position: sticky; top: calc(var(--chrome-top, 88px) + 24px); margin: 0;
-  font-family: var(--font-editorial); font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; letter-spacing: -.02em;
-}
-.dayList { margin: 0; padding: 0; list-style: none; }
-.day { position: relative; padding: 0 0 36px 36px; }
-.day:last-child { padding-bottom: 0; }
-/* The line runs from stop to stop; a day with plans fills its ring. */
-.day::before { content: ""; position: absolute; top: 14px; bottom: -14px; left: 5px; width: 1px; background: rgb(93 193 172 / 40%); }
-.day:last-child::before { display: none; }
-.day::after { content: ""; position: absolute; top: 8px; left: 0; width: 11px; height: 11px; border: 1.5px solid var(--jade); border-radius: 50%; background: var(--night); }
-.day[data-planned]::after { background: var(--jade); }
-.dayTitle { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: 22px; line-height: 1.25; letter-spacing: -.015em; font-variant-numeric: tabular-nums lining-nums; }
-.emptyDay { margin: 6px 0 0; color: var(--stone); font-size: 14px; line-height: 1.6; }
-.items { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--mist); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-
 /* ---------- Delete confirmation ---------- */
 .confirmation { display: grid; gap: 18px; }
 .confirmation h2 { margin: 0; padding-right: 60px; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(28px, 4.4vw, 38px); line-height: 1.08; letter-spacing: -.03em; overflow-wrap: anywhere; }
@@ -61,8 +40,17 @@
 
 @media (max-width: 959px) {
   .page { padding-top: calc(var(--header-space, 72px) + 16px); }
-  .intro, .days { grid-template-columns: minmax(0, 1fr); }
-  .daysTitle { position: static; }
+  .intro { grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; }
+}
+/* Phones: a small arch beside the name alone. The credit and the facts below get the full width, so the boxes
+   around the name and around the arch step aside. */
+@media (max-width: 599px) {
+  .intro { grid-template-columns: minmax(0, 1fr) 116px; align-items: start; gap: 10px 16px; margin-top: 12px; }
+  .introCopy, .intro .introArch { display: contents; }
+  .title { grid-area: 1 / 1; font-size: clamp(27px, 9vw, 42px); line-height: 1.04; }
+  .introArch > :first-child { grid-area: 1 / 2; }
+  .introArch > :nth-child(2) { grid-area: 2 / 1 / auto / -1; justify-self: end; text-align: right; }
+  .facts { grid-column: 1 / -1; grid-row: 3; margin-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .back, .back svg, .destination { transition: none; }

@@ -99,17 +99,14 @@ export function TripForm({ trip, initial, titleId, submit, onCancel }: Props) {
     void send(null);
   }
 
-  const problemText = problem === null ? null : {
-    "planned-days": labels.errors.unknown,
-    "removed-days": labels.errors.unknown,
-    session: labels.errors.unknown,
-    unknown: labels.errors.unknown,
+  const messages: Partial<Record<TripFormProblem["kind"], string>> = {
     invalid: labels.errors.invalid,
     "trip-limit": labels.errors.tripLimit,
     "destination-limit": labels.destinationLimit(TRIP_LIMITS.destinations),
     "not-found": labels.errors.tripGone,
     "destination-not-found": labels.errors.destinationGone,
-  }[problem];
+  };
+  const problemText = problem && (messages[problem] ?? labels.errors.unknown);
   const alert = (
     <div role="alert">
       {problemText && <p className={styles.problem}><span className={styles.problemMark} aria-hidden="true">!</span><span>{problemText}</span></p>}

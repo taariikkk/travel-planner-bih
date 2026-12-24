@@ -53,6 +53,7 @@ public sealed class SavedPlaceRepository(ApplicationDbContext context) : ISavedP
     public async Task<IReadOnlyList<SavedPlace>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
         await context.SavedPlaces
             .AsNoTracking()
+            .Include(place => place.Place)
             .Where(place => place.UserId == userId)
             .OrderByDescending(place => place.CreatedAt)
             .ToListAsync(cancellationToken);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatTripDates, formatTripDay, text } from "./i18n.ts";
+import { formatDayDate, formatTripDates, formatTripDay, text } from "./i18n.ts";
 import {
   addDays, dayCountBetween, endDateFor, groupTrips, localToday, maxStartDate, plannedItemsBeyond, tripProblem, tripStatus,
 } from "./trips.ts";
@@ -111,6 +111,16 @@ test("tripProblem reads 409 codes", () => {
   assert.deepEqual(tripProblem(409, { code: "destination-limit" }), { kind: "destination-limit" });
 });
 
+test("tripProblem tells apart what changed under an itinerary", () => {
+  for (const code of ["day-not-found", "item-not-found", "place-not-found"]) {
+    assert.deepEqual(tripProblem(404, { code }), { kind: code });
+  }
+  for (const code of ["item-limit", "stale-itinerary"]) assert.deepEqual(tripProblem(409, { code }), { kind: code });
+  // A code only counts with its own status.
+  assert.deepEqual(tripProblem(404, { code: "stale-itinerary" }), { kind: "not-found" });
+  assert.deepEqual(tripProblem(409, { code: "item-not-found" }), { kind: "unknown" });
+});
+
 test("tripProblem falls back to unknown", () => {
   assert.deepEqual(tripProblem(500, { code: "trip-limit" }), { kind: "unknown" });
   for (const body of [{ code: "other" }, { code: "planned-days", itemCount: "3" }, { code: "planned-days", itemCount: 0 }, { code: "planned-days", itemCount: 1.5 }, null, "text"]) {
@@ -150,4 +160,9 @@ test("trips copy counts travellers and planned days", () => {
   assert.equal(text.bs.trips.form.plannedDays.warning(5, 5, 1), "Dan 5 ima 1 stavku koja će biti obrisana.");
   assert.equal(text.en.trips.form.plannedDays.warning(4, 5, 3), "Days 4–5 have 3 items that will be deleted.");
   assert.equal(text.en.trips.form.plannedDays.warning(5, 5, 1), "Day 5 has 1 item that will be deleted.");
+});
+
+test("formatDayDate is the date alone, for the strip of days", () => {
+  assert.equal(formatDayDate("2027-05-14", "bs"), "pet 14. 5.");
+  assert.equal(formatDayDate("2027-05-14", "en"), "Fri May 14");
 });
