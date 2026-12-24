@@ -273,9 +273,11 @@ Plan odobren 2026-12-23. Dani nastaju iz putovanja (Trip CRUD), pa nema endpoint
 - [x] Zahtjev nad zastarjelim danom (stavka ili dan obrisani u drugom tabu) vraća 409 `stale-itinerary`
 
 **PR 2: uređivanje dana**
-- [ ] Tip `ItineraryItem` u `web/app/lib/api.ts` prati API (`place` može biti `null`, nova polja)
-- [ ] Prikaz stavki po danima, birač mjesta (pretraga, vrste, sačuvana), napomena, trajanje, fiksno vrijeme
-- [ ] Prevlačenje unutar dana i između dana, uz tastaturu i meni; "Poništi" za brisanje i premještanje
+- [x] Tip `ItineraryItem` u `web/app/lib/api.ts` prati API (`place` može biti `null`, nova polja)
+- [x] Prikaz stavki po danima, birač mjesta (pretraga, vrste, sačuvana), napomena, trajanje, fiksno vrijeme
+- [x] Prevlačenje unutar dana i između dana, uz tastaturu i meni; "Poništi" za brisanje i premještanje
+- [x] `GET /api/saved-places` uz `placeId` vraća i mjesto, da birač ponudi sva sačuvana (odluka 2026-12-24)
+- [x] Zaglavlje putovanja na mobitelu: mali luk desno od naslova, kredit u svom redu
 
 **PR 3: ruta, mapa i raspored**
 - [ ] `GET /api/trips/{id}/days/{dayNumber}/route` (Mapbox Directions, wrapper iz Sedmice 3-4), limit po

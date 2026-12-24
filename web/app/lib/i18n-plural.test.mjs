@@ -20,3 +20,13 @@ test("names the counted results without the number, for the animated count", () 
   assert.equal(text.en.explore.resultsWord(1), "destination");
   assert.equal(text.en.explore.resultsWord(0), "destinations");
 });
+
+test("counts itinerary items in both languages", () => {
+  assert.deepEqual([1, 3, 5, 12].map(text.bs.trips.itinerary.count), ["1 stavka", "3 stavke", "5 stavki", "12 stavki"]);
+  assert.deepEqual([1, 3].map(text.en.trips.itinerary.count), ["1 item", "3 items"]);
+});
+
+test("itinerary texts exist in both languages", () => {
+  const keys = (value) => Object.entries(value).flatMap(([key, entry]) => (entry && typeof entry === "object" && !Array.isArray(entry) ? keys(entry).map((inner) => `${key}.${inner}`) : [key]));
+  assert.deepEqual(keys(text.bs.trips.itinerary), keys(text.en.trips.itinerary));
+});

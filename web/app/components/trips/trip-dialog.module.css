@@ -20,11 +20,26 @@
 }
 .close:hover { border-color: var(--limestone); background: var(--night-high); }
 
+/* A panel holds a long list: it keeps its height and the list scrolls inside it. */
+.dialog[data-variant="panel"][open] { grid-template-rows: minmax(0, 1fr); }
+.dialog[data-variant="panel"] .sheet { display: flex; flex-direction: column; max-width: 680px; height: min(820px, 100%); }
+.dialog[data-variant="panel"] .content { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-bottom: 0; }
+
 @media (max-width: 640px) {
   .dialog { padding: 32px 0 0; }
   .sheet { margin-block: auto 0; border-width: 1px 0 0; border-radius: 28px 28px 0 0; }
   .content { padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); }
   .close { top: 18px; right: 16px; }
+  .dialog[data-variant="panel"] { padding: 0; }
+  .dialog[data-variant="panel"] .sheet { height: 100%; border: 0; border-radius: 0; }
+  .dialog[data-variant="panel"] .content { padding-top: calc(22px + env(safe-area-inset-top)); padding-bottom: 0; }
+  .dialog[data-variant="panel"] .close { top: calc(16px + env(safe-area-inset-top)); }
+}
+/* Too low for a list between a search and a foot, such as a phone on its side: the whole panel scrolls. */
+@media (max-height: 520px) {
+  .dialog[data-variant="panel"][open] { grid-template-rows: auto; padding: 0; }
+  .dialog[data-variant="panel"] .sheet { height: auto; min-height: 100%; border: 0; border-radius: 0; }
+  .dialog[data-variant="panel"] .content { flex: 1 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dialog::backdrop { animation: none; }

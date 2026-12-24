@@ -43,5 +43,6 @@ public static class SavedPlaceEndpoints
     }
 
     private static SavedPlaceResponse ToResponse(SavedPlace savedPlace) =>
-        new(savedPlace.Id, savedPlace.DestinationId, savedPlace.PlaceId, savedPlace.CreatedAt);
+        new(savedPlace.Id, savedPlace.DestinationId, savedPlace.PlaceId, savedPlace.CreatedAt,
+            savedPlace.Place is { } place ? new TripPlaceResponse(place.Id, place.Name, place.Category, place.Location.Y, place.Location.X) : null);
 }

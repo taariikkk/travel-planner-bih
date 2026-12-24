@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { useAuth } from "../components/auth-provider";
 import { apiFetch, type TripDetails, type TripRequest, type TripSummary } from "../lib/api";
 import { getAuthModeHref } from "../lib/auth-return-to";
+import { type ItineraryChange, itineraryRequest } from "../lib/itinerary-sync";
 import { tripProblem, type TripProblem } from "../lib/trips";
 
 export type TripResult<T> = { ok: true; data: T } | { ok: false; problem: TripProblem };
@@ -46,6 +47,12 @@ export function deleteTrip(token: string, id: string): Promise<TripResult<null>>
 
 export function addTripDestination(token: string, id: string, destinationId: string): Promise<TripResult<TripDetails>> {
   return send(`${tripPath(id)}/destinations`, { method: "POST", body: JSON.stringify({ destinationId }) }, token, readJson<TripDetails>);
+}
+
+/** One change to the day-by-day plan. Every one of them answers with the whole trip. */
+export function changeItinerary(token: string, id: string, change: ItineraryChange): Promise<TripResult<TripDetails>> {
+  const { method, path, body } = itineraryRequest(change);
+  return send(`${tripPath(id)}${path}`, { method, body: body && JSON.stringify(body) }, token, readJson<TripDetails>);
 }
 
 /** What to do with a `session` problem: sign out and come back to `returnTo` after login. */

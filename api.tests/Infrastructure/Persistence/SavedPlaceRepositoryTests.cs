@@ -75,6 +75,31 @@ public sealed class SavedPlaceRepositoryTests
     }
 
     [PostgisFact]
+    public async Task List_loads_the_saved_place_itself()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var destinationId = await SeededDestinationIdAsync(context, "sarajevo");
+        var place = new Place
+        {
+            Id = Guid.NewGuid(), DestinationLinks = [new() { DestinationId = destinationId, IsManual = true }], Name = "Saved place list test", Category = "museum",
+            Source = "manual", Location = new NetTopologySuite.Geometries.Point(18.429, 43.859) { SRID = 4326 }
+        };
+        context.Places.Add(place);
+        await context.SaveChangesAsync();
+        var repository = new SavedPlaceRepository(context);
+        await repository.AddAsync(new SavedPlace(user.Id, null, place.Id), default);
+        context.ChangeTracker.Clear();
+
+        var saved = Assert.Single(await repository.ListForUserAsync(user.Id, default));
+
+        Assert.Equal("Saved place list test", saved.Place?.Name);
+        Assert.Equal(43.859, saved.Place!.Location.Y);
+        await DeleteUserAsync(context, user.Id);
+        await context.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM \"Place\" WHERE \"Id\" = {place.Id}");
+    }
+
+    [PostgisFact]
     public async Task Database_enforces_exactly_one_target_and_unique_targets_per_user()
     {
         await using var context = CreateContext();

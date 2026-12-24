@@ -356,8 +356,21 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 - **Limiti stavki**: 15 po danu (meki, 409 `item-limit`), naziv 1-120 znakova, napomena do 500, trajanje
   5-720 min, vrijeme u cijelim minutama. Baza čuva sve osim broja stavki i cijelih minuta
   (`CK_ItineraryItem_*`, dužine kolona).
-- **Ekran itinerera** (još nije u aplikaciji) je opisan u
+- **Ekran itinerera** (`web/app/trips/[id]/`) je opisan u
   `docs/superpowers/specs/2026-12-23-itinerary-design.md`: raspored po širinama, dodir, tastatura i API.
+  Uređivanje dana je gotovo; mapa, ruta i živi raspored još nisu.
+- **Svaka izmjena plana u browseru ide kroz `createItinerarySync`** (`web/app/lib/itinerary-sync.ts`), ne
+  direktno na API: odmah se vidi, a na server ide jedna po jedna. Ekran je zadnji odgovor servera plus izmjene
+  koje čekaju, pa se neuspjela izmjena sama vrati. `stale-itinerary`, `day-not-found` i `item-not-found` prazne
+  red i ponovo učitaju putovanje. Stavka na ekranu zadržava svoj id i kad joj server dodijeli drugi. `PUT`
+  stavke mijenja sva polja, pa se šalje `detailsOf(item)` uz izmjenu (inače nestane npr. `travelMode`). Forma
+  putovanja prije snimanja čeka `settled()`, a poslije zove `replace()`.
+- **Pravila itinerera na klijentu** (trajanje po kategoriji, raspored dok se stavka drži, mjesto umetanja) su u
+  `web/app/lib/itinerary.ts`. Prevlačenje je `Reorder.Board` iz `motion`; sekcija dana ne smije praviti svoj
+  stacking context (transform, `z-index`), inače prevučena stavka ode ispod sljedećeg dana.
+- **Birač mjesta** (`place-picker.tsx`) čita `/map-places` destinacija putovanja, sačuvana mjesta i bilo koju
+  drugu destinaciju iz pretrage. `GET /api/saved-places` zato uz `placeId` vraća i `place`. Udaljenost u biraču
+  je zračna linija računata u browseru, samo za redoslijed i prikaz; sve što se čuva računa PostGIS.
 - **Limiti putovanja**: naslov 1-100 znakova (trim), 1-30 dana, 1-20 putnika, najviše 10
   destinacija po putovanju (bez duplikata, poredane), najviše 50 putovanja po korisniku
   (meki limit), `startDate` od 2000-01-01 do danas + 5 godina. 409 nosi `code`

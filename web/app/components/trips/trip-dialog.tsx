@@ -8,7 +8,14 @@ import { useLanguage } from "../language-provider";
 import { easeOutExpo } from "../tok/motion-presets";
 import styles from "./trip-dialog.module.css";
 
-type Props = { open: boolean; onClose(): void; labelledBy: string; children: ReactNode };
+type Props = {
+  open: boolean;
+  onClose(): void;
+  labelledBy: string;
+  /** A panel keeps its height while the list inside it scrolls; on phones it takes the whole screen. */
+  variant?: "sheet" | "panel";
+  children: ReactNode;
+};
 
 /**
  * A native modal dialog for the trip form and its confirmations. Its content lives only while it is open,
@@ -18,7 +25,7 @@ export function TripDialog({ open, ...props }: Props) {
   return open ? <OpenDialog {...props} /> : null;
 }
 
-function OpenDialog({ onClose, labelledBy, children }: Omit<Props, "open">) {
+function OpenDialog({ onClose, labelledBy, variant = "sheet", children }: Omit<Props, "open">) {
   const labels = text[useLanguage()].trips.form;
   const reduce = useReducedMotion();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -29,6 +36,10 @@ function OpenDialog({ onClose, labelledBy, children }: Omit<Props, "open">) {
     if (!dialog) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const unlockScroll = lockPageScroll(document.documentElement, window.innerWidth);
+    // A panel starts with its search. On touch screens that would raise the keyboard over the list, so there the
+    // focus goes to the heading.
+    const heading = variant === "panel" && window.matchMedia("(pointer: coarse)").matches ? document.getElementById(labelledBy) : null;
+    heading?.setAttribute("autofocus", "");
     dialog.showModal();
     // Also runs when the page changes under an open dialog, so the next page can scroll.
     return () => {
@@ -36,12 +47,13 @@ function OpenDialog({ onClose, labelledBy, children }: Omit<Props, "open">) {
       unlockScroll();
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [labelledBy, variant]);
 
   return (
     <dialog
       ref={dialogRef}
       className={styles.dialog}
+      data-variant={variant}
       aria-labelledby={labelledBy}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
