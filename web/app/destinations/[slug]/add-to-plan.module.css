@@ -1,4 +1,4 @@
-/* "Dodaj u plan": the list of trips in the shared dialog and the outcome below the navbar. */
+/* "Dodaj u plan" and "Dodaj u dan": the lists of trips and days in the shared dialog, and what came of it. */
 .chooser { display: grid; gap: 22px; }
 .title {
   margin: 0; padding-right: 60px; font-family: var(--font-editorial); font-weight: 400;
@@ -18,12 +18,22 @@
 .trip[data-full] { border-style: dashed; color: var(--mist); }
 .tripCopy { display: grid; flex: 1; gap: 3px; min-width: 0; }
 .tripTitle { font-family: var(--font-editorial); font-size: 21px; line-height: 1.2; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.dayTitle { font-size: 16px; font-weight: 500; line-height: 1.35; font-variant-numeric: tabular-nums lining-nums; }
 .tripDates { color: var(--stone); font-size: 13.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .tripState { flex: none; max-width: 40%; color: var(--jade); font-size: 13px; line-height: 1.4; text-align: right; }
 .trip[data-full] .tripState { color: var(--stone); }
 .chooser > [role="alert"]:empty { display: none; }
 .error { margin: 0; padding: 14px 18px; border: 1px solid var(--hairline-strong); border-radius: 18px; background: var(--night); font-size: 14px; line-height: 1.55; }
 .actions { padding-top: 22px; border-top: 1px solid var(--hairline); }
+
+/* The trip whose days are offered, and the way to another one. */
+.chosenTrip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin: 10px 0 0; }
+.otherTrip { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--jade); font-size: 14px; font-weight: 500; }
+.otherTrip:hover { color: var(--limestone); }
+
+/* Beside the place itself: the page's own message would be behind the places on the whole screen. */
+.added { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; color: var(--limestone); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.added:not(:empty) { margin-top: 8px; }
 
 /* ---------- Outcome: below the navbar, since the foot of the first screen holds the page's own buttons ---------- */
 .notice {

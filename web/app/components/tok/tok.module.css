@@ -46,6 +46,14 @@
   border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Waiting for something as large as a map: a ring of light. */
+.ring {
+  display: block; width: 52px; height: 52px; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, rgb(93 193 172 / 60%) 100%);
+  -webkit-mask: radial-gradient(circle, transparent 24px, #000 25px);
+  mask: radial-gradient(circle, transparent 24px, #000 25px);
+  animation: spin 1.4s linear infinite;
+}
 
 /* ---------- Type and texture ---------- */
 /* Clips past the line box, where the carons and descenders of tight titles reach, without moving the layout.
@@ -67,7 +75,7 @@
 @media (prefers-reduced-motion: reduce) {
   .primary::before, .ghost::before { transition: none; }
   .primary:hover .buttonIcon svg, .ghost:hover .buttonIcon svg { animation: none; }
-  .grain { animation: none; }
+  .grain, .ring { animation: none; }
   .spinner { border-right-color: currentColor; animation: breathe 1.6s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .35; } }
 }

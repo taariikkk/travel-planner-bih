@@ -81,6 +81,24 @@ Položeni tablet i desktop         Uspravni tablet            Mobitel
 - Kartica na mapi je ista na svim širinama: prvo cijeli dan, zatim `‹ ›` kroz stavke redom. Izbor
   na mapi dovodi stavku u vidno polje liste, a izbor u listi pomjera mapu.
 
+### Svjetlo dana
+
+- Dan sa datumom ispod naslova ima traku neba od 04:00 do 24:00. Noć, zora, podne i sumrak padaju u stvarno vrijeme tog
+  datuma i mjesta, a tačna minuta izlaska i zalaska stoji crticom i vremenom ispod trake.
+- Stavke sa poznatim vremenom stoje u nebu kao blokovi. Hover i izbor su isti kao u listi i na mapi.
+- "Sada" stoji samo na današnjem danu, po satu u Sarajevu.
+- Prognoza ima svoj red iznad trake, rezervisan i prije odgovora, da se lista ne pomjeri. Zimi su izlazak i zalazak
+  preblizu da bi tekst stao između njih, kako je bilo u prototipu.
+- Dan bez datuma nema traku.
+
+### "Dodaj u dan" sa stranice destinacije
+
+- Dugme stoji uz svako mjesto, pored "Sačuvaj". Prvo se bira putovanje, pa dan. Jedino putovanje se preskoči, a sljedeće
+  mjesto kreće od putovanja u koje je otišlo zadnje, uz "Drugo putovanje".
+- Mjesto ide na kraj dana. Dan u kojem je već se i dalje može izabrati, a pun dan ne može.
+- Poruka ostaje uz mjesto i vodi na putovanje, na taj dan (`/trips/{id}#day-N`). Poruka cijele stranice bi bila iza
+  explorera.
+
 ### Birač mjesta
 
 - Otvara se za kraj dana ili "poslije stavke X". Više dodavanja zaredom ostaje u redu kojim su
@@ -95,9 +113,9 @@ Položeni tablet i desktop         Uspravni tablet            Mobitel
 - `:hover` stilovi važe samo uz `(hover: hover)`. Bez toga dugme poslije dodira ostane obojeno.
 - Meni stavke je na mobitelu donji panel sa nazivom stavke, a na većem ekranu stoji uz dugme.
 - Na mapi jedan prst pomjera, dva prsta zumiraju oko sebe. Točak miša skrola stranicu, a zumira samo
-  uz Ctrl ili štipanje na trackpadu. Za PR 3 provjeriti kako se to postavlja u Mapboxu:
-  `cooperativeGestures` traži dva prsta i za pomjeranje, što ovdje nije potrebno jer mapa nije u toku
-  stranice.
+  uz Ctrl ili štipanje na trackpadu. U Mapboxu to radi događaj `wheel` sa `preventDefault()`, koji stranici
+  ostavlja njen skrol. `cooperativeGestures` se ne koristi, jer traži dva prsta i za pomjeranje, a mapa
+  ovdje nije u toku stranice.
 
 ### Tastatura i čitači ekrana
 
@@ -125,6 +143,13 @@ Položeni tablet i desktop         Uspravni tablet            Mobitel
 - Rute se ne čuvaju u bazi, serverskom kešu ni `localStorage`-u i ne izvoze se (Mapbox Product Terms
   §2.10.1, moje čitanje uslova).
 - Ruta se traži samo za dan na kojem se korisnik zadrži, ne i za dane kroz koje samo proskrola.
+
+**Svjetlo i vrijeme:**
+- Izlazak i zalazak računa browser po kratkoj NOAA formuli, do 3,4 minute od njenog punog postupka. Planine se ne računaju.
+- Dan je tamo gdje je njegovo prvo mjesto, prazan dan gdje je zadnje mjesto prije njega, inače prva destinacija.
+- Prognoza dolazi iz `GET /api/weather`: najviša dnevna temperatura i opis, za danas i narednih 15 dana. Kasnije piše
+  "Prosjek za maj: 18°", jer API zna samo prosjek dana i noći za mjesec. Prošli dan nema prognozu.
+- Traži se samo za dane na kojima se korisnik zadrži, jednom po mjestu i sedmici. Neuspjeh ne prikazuje ništa.
 
 **Najkraći redoslijed:** računa se kod nas nad zračnom linijom. Prva, fiksne i slobodne stavke ostaju
 na mjestu. Prvo pregled, pa potvrda, pa mogućnost poništavanja.
@@ -199,7 +224,7 @@ istovremena zahtjeva upisala isti broj.
 | 404 | `item-not-found` | Stavka nije na ovom putovanju |
 | 404 | `place-not-found` | Mjesto ne postoji |
 | 409 | `item-limit` | Dan već ima 15 stavki |
-| 409 | `stale-itinerary` | Redoslijed ne sadrži tačno stavke tog dana, pozicija više ne postoji ili je red u bazi u međuvremenu nestao |
+| 409 | `stale-itinerary` | Redoslijed ne sadrži tačno stavke tog dana, pozicija više ne postoji, red u bazi je u međuvremenu nestao ili ga je drugi zahtjev već dodao |
 
 Nema rate limita: endpointi traže prijavu, ne zovu eksterne API-je i ulaz im je ograničen. Limit od 15
 je meki, kao i limit od 50 putovanja: dva istovremena zahtjeva ga mogu preći za jednu stavku. Takav dan
@@ -227,11 +252,12 @@ se i dalje može preurediti, a nova stavka ne može ući.
 
 **PR 3** je 2026-12-25 podijeljen na `feature/itinerary-route` (ruta i raspored u listi) i `feature/itinerary-map`
 (mapa); plan je u `docs/superpowers/plans/2026-12-25-itinerary-route.md`. Zajedno donose: `GET /days/{dayNumber}/route` (limit 30/min po korisniku, dnevni
-plafon 3.000 zahtjeva, `no-store`), mapa, živi raspored i najkraći redoslijed. `UseRateLimiter` ide
+plafon od 300 zahtjeva, `no-store`), mapa, živi raspored i najkraći redoslijed. `UseRateLimiter` ide
 iza `UseAuthentication`. Uz rutu stoji upozorenje koje Mapbox traži.
 
-**PR 4, `feature/itinerary-day-light`:** traka svjetla sa prognozom, "Dodaj u dan" sa stranice
-destinacije, popravka dva istovremena `POST /{id}/destinations`.
+**PR 4:** traka svjetla sa prognozom, "Dodaj u dan" sa stranice destinacije i dva istovremena `POST /{id}/destinations`:
+ista destinacija se doda jednom i oba zahtjeva dobiju putovanje, a dvije različite ostaju obje. Plan za mapu i PR 4 je u
+`docs/superpowers/plans/2026-12-25-itinerary-map-and-light.md`.
 
 ## 5. Nalazi iz prototipa
 

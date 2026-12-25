@@ -1,0 +1,107 @@
+/* The frame of the map and what stands over it. It is one element on every screen (data-view): beside the list, docked
+   under it on an upright tablet, over the whole page on a phone, and there with its card at the side when the phone lies. */
+.frame { position: relative; overflow: hidden; background: var(--night-deep); color: var(--limestone); font-family: var(--font-body); }
+.frame:focus { outline: none; }
+/* Always as tall, so a header that comes and goes only moves it. */
+.frame[data-view="side"] {
+  --card: 150px;
+  position: sticky; top: max(calc(var(--chrome-top, 88px) + 12px), 68px); height: max(300px, calc(100dvh - 136px)); border-radius: 28px; transition: top .6s var(--ease-out);
+}
+.frame[data-view="dock"] {
+  position: fixed; z-index: 35; right: var(--page-gutter); bottom: calc(12px + env(safe-area-inset-bottom)); left: var(--page-gutter); max-width: 760px; height: var(--dock); margin-inline: auto;
+  border-radius: 28px; box-shadow: 0 -18px 60px 10px rgb(11 24 21 / 85%); transition: transform .5s var(--ease-out), visibility .5s;
+}
+.frame[data-view="dock"][data-away] { visibility: hidden; transform: translateY(calc(100% + 40px)); }
+/* Above the header of the site. It opens softly and closes at once: what is under it has already moved on. */
+.frame:is([data-view="full"], [data-view="low"]) { --signs: env(safe-area-inset-bottom, 0px); position: fixed; z-index: 55; inset: 0; transition: opacity .3s var(--ease-out); }
+.frame:is([data-view="full"], [data-view="low"])[data-away] { visibility: hidden; opacity: 0; transition: none; }
+.frame[data-view="full"] { --card: 170px; }
+/* Where height is scarce the card stands beside the map and not over it. */
+.frame:is([data-view="dock"], [data-view="low"]) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(216px, 32%, 280px); }
+.frame:is([data-view="side"], [data-view="dock"])::after { content: ""; position: absolute; z-index: 3; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--hairline); pointer-events: none; }
+
+.area { position: absolute; inset: 0; }
+.frame:is([data-view="dock"], [data-view="low"]) .area { position: relative; }
+
+/* ---------- Buttons over the map ---------- */
+.top {
+  position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; background: linear-gradient(var(--night-deep) 60%, transparent);
+  padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+}
+.tools { position: absolute; z-index: 1; top: 14px; right: 14px; left: 14px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: none; }
+.frame:is([data-view="full"], [data-view="low"]) .tools { top: calc(76px + env(safe-area-inset-top)); }
+.tool, .pill {
+  display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--hairline-strong); border-radius: 999px; background: rgb(21 41 36 / 92%);
+  color: var(--limestone); font: 500 14px/1 var(--font-body); pointer-events: auto; transition: border-color .3s var(--ease-out), background-color .3s var(--ease-out);
+}
+.pill { width: auto; padding: 0 18px; }
+/* The way to the map on a screen that has no room for it, and back to one that was put away. */
+.open {
+  position: fixed; z-index: 40; right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); left: 0; display: grid; justify-items: center; pointer-events: none;
+  transition: opacity .25s var(--ease-out);
+}
+.open > button { pointer-events: auto; }
+.open[data-away] { opacity: 0; }
+
+/* ---------- The card: the day, then stop by stop ---------- */
+/* Mapbox's own signs stay in sight below it. */
+.card {
+  position: absolute; z-index: 1; right: 14px; bottom: calc(36px + var(--signs, 0px)); left: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px;
+  padding: 10px 10px 12px; border: 1px solid var(--hairline); border-radius: 26px; background: rgb(21 41 36 / 94%);
+}
+.walk { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; min-height: 52px; }
+.about { display: grid; flex: 1; gap: 2px; min-width: 0; margin: 0; padding-inline: 4px; text-align: center; font-variant-numeric: tabular-nums lining-nums; }
+.about strong {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-family: var(--font-editorial); font-weight: 400; font-size: 19px; line-height: 1.3;
+  letter-spacing: -.01em; overflow-wrap: anywhere;
+}
+.about span { color: var(--mist); font-size: 14px; line-height: 1.45; }
+.step {
+  display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--hairline-strong); border-radius: 50%; background: transparent;
+  color: var(--limestone); transition: border-color .3s var(--ease-out), background-color .3s var(--ease-out);
+}
+.step[aria-disabled] { color: rgb(236 230 218 / 30%); cursor: default; }
+/* The lines as the map draws them. */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 12px; color: var(--mist); font-size: 14px; line-height: 1.45; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 26px; height: 4px; border-radius: 4px; background: var(--jade); }
+.legend i[data-kind="walk"] { border-radius: 0; background: radial-gradient(circle, var(--jade) 1.9px, transparent 2.1px) 0 50% / 8.6px 4px; }
+.legend i[data-kind="straight"] { height: 2px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--stone) 0 6px, transparent 6px 10px); }
+.caution { margin: 0 12px; color: var(--stone); font-size: 13px; line-height: 1.45; }
+.empty { flex: 1; margin: 0; padding: 10px 12px 8px; color: var(--mist); font-size: 15px; line-height: 1.5; text-align: center; }
+
+.frame:is([data-view="dock"], [data-view="low"]) .card {
+  position: static; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; padding: 16px 14px; overflow-y: auto; overscroll-behavior: contain;
+  border-width: 0 0 0 1px; border-radius: 0; background: var(--night-raised);
+}
+/* In the middle, but never cut off at the top when there is more than fits. */
+.frame:is([data-view="dock"], [data-view="low"]) .card > :first-child { margin-top: auto; }
+.frame:is([data-view="dock"], [data-view="low"]) .card > :last-child { margin-bottom: auto; }
+.frame:is([data-view="dock"], [data-view="low"]) .walk { flex: none; flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
+.frame:is([data-view="dock"], [data-view="low"]) .about { flex: 1 0 100%; order: -1; padding: 0; }
+.frame:is([data-view="dock"], [data-view="low"]) .about strong { -webkit-line-clamp: 3; }
+.frame:is([data-view="dock"], [data-view="low"]) .legend { justify-content: center; margin-inline: 0; }
+.frame:is([data-view="dock"], [data-view="low"]) .caution { margin-inline: 0; text-align: center; }
+/* Below the bar with the days, which runs over it. */
+.frame[data-view="low"] .card { padding: calc(70px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) 14px; }
+
+/* ---------- Before there is anything to map: the country, and where the trip goes ---------- */
+.country { position: absolute; inset: 28px 28px 104px; display: grid; place-items: center; container-type: size; }
+.shape { position: relative; width: min(100cqw, 103cqh); }
+.shape svg { display: block; width: 100%; height: auto; }
+.land { fill: rgb(236 230 218 / 3%); stroke: rgb(236 230 218 / 30%); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.water { fill: none; stroke: #1b4c44; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.town { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 0 5px rgb(93 193 172 / 18%); translate: -50% -50%; }
+.town b { position: absolute; top: 50%; left: calc(100% + 7px); font-weight: 500; font-size: 14px; line-height: 1.2; white-space: nowrap; translate: 0 -50%; }
+.town[data-side="left"] b { right: calc(100% + 7px); left: auto; }
+
+@media (hover: hover) {
+  .tool:hover, .pill:hover, .step:not([aria-disabled]):hover { border-color: var(--limestone); background: var(--night-high); }
+}
+/* A phone on its side: at the thumb, and out of the way of the list. */
+@media (max-width: 959px) and (max-height: 500px) {
+  .open { right: calc(16px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); justify-items: end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame[data-view], .open, .tool, .pill, .step { transition: none; }
+}

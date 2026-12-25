@@ -287,14 +287,15 @@ Plan odobren 2026-12-23. Dani nastaju iz putovanja (Trip CRUD), pa nema endpoint
 - [x] Živi raspored: slobodno vrijeme i upozorenje na kašnjenje
 - [x] Najkraći redoslijed dana (računa se kod nas, hodanje se broji teže od vožnje)
 
-**PR 3b: mapa**
-- [ ] Mapa koja prati dan na svim širinama ekrana, pribadače i kartica dana
-- [ ] Zaglavlje putovanja uz listu na desktopu
+**PR 3b: mapa** (plan za PR 3b i PR 4: `docs/superpowers/plans/2026-12-25-itinerary-map-and-light.md`)
+- [x] Mapa koja prati dan na svim širinama ekrana, pribadače i kartica dana
+- [x] Zaglavlje putovanja uz listu na desktopu
+- [x] Dnevni plafon ruta spušten sa 3.000 na 300: nalog bez kartice ima 10.000 mjesečno
 
 **PR 4: svjetlo dana**
-- [ ] Traka izlaska i zalaska sunca sa prognozom i oznakom "sada"
-- [ ] "Dodaj u dan" sa stranice destinacije
-- [ ] Dva istovremena `POST /api/trips/{id}/destinations` ne smiju dati 500
+- [x] Traka izlaska i zalaska sunca sa prognozom i oznakom "sada"
+- [x] "Dodaj u dan" sa stranice destinacije
+- [x] Dva istovremena `POST /api/trips/{id}/destinations` ne smiju dati 500
 
 Izbačeno iz MVP-a: rute do graničnih gradova (Dubrovnik, Split, Beograd) idu u V2; izvoz u kalendar
 (.ics) se ne radi jer bi izvozio vremena izvedena iz Mapbox ruta.

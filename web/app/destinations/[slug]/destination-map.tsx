@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { type CSSProperties, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { GeoJSONSource, Map as MapboxMap, MapMouseEvent, SymbolLayerSpecification } from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { springSnappy } from "../../components/tok/motion-presets";
@@ -9,6 +9,7 @@ import tok from "../../components/tok/tok.module.css";
 import { photoThumbnail } from "../../lib/commons-image";
 import { text, type Language } from "../../lib/i18n";
 import { creditHtml, type PhotoCredit } from "../../lib/photo-credit";
+import { useCountdown } from "../../lib/use-countdown";
 import { createClusteredPlaceSource, createPlaceFeatureCollection, getMapBoundsCoordinates } from "./destination-map-data";
 import { MAP_COLORS, MAP_ICON_PATHS, mapAnimationDuration, mapFitPadding, mapFocusPadding, markerSvg, observeMapSize, selectedMapPlace, type MapIconKind } from "./map-presentation";
 import { formatCountdown, getMapRecovery, MAP_BASEMAP, MAP_STYLES, mapHttpStatus, rateLimitedMode, type MapMode } from "./map-recovery";
@@ -57,21 +58,6 @@ type Sprite = { id: string; image: HTMLImageElement };
 function iconData(places: readonly Place[]) {
   const data = createPlaceFeatureCollection(places);
   return { ...data, features: data.features.map(feature => ({ ...feature, properties: { ...feature.properties, icon: getPlaceMarkerKind(feature.properties.category) } })) };
-}
-
-// Whole seconds left until `until`. Ticks only while a countdown is running and
-// shown, and renders once per second (the snapshot is an integer).
-function useCountdown(until: number | null, enabled: boolean): number {
-  const subscribe = useCallback((onTick: () => void) => {
-    if (!enabled || until === null) return () => {};
-    const timer = window.setInterval(() => {
-      onTick();
-      if (Date.now() >= until) window.clearInterval(timer);
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [enabled, until]);
-  const seconds = useCallback(() => (until === null ? 0 : Math.max(0, Math.ceil((until - Date.now()) / 1000))), [until]);
-  return useSyncExternalStore(subscribe, seconds, () => 0);
 }
 
 const ICONS = {
@@ -384,7 +370,7 @@ export default function DestinationMap({ token, center, destinationName, lensPho
     <div ref={container} className={styles.canvas} role="region" aria-label={copy.region(destinationName)} />
 
     {phase === "loading" && !showOverlay ? <div className={styles.loading} role="status">
-      <span className={styles.spinner} aria-hidden="true" />
+      <span className={tok.ring} aria-hidden="true" />
       <span className={tok.visuallyHidden}>{copy.loading}</span>
     </div> : null}
 

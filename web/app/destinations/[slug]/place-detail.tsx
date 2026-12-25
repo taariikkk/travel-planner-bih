@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Arrow } from "../../components/tok/arrow";
 import tok from "../../components/tok/tok.module.css";
 import { text, type Language } from "../../lib/i18n";
+import { AddedToDay, AddToDayButton } from "./add-to-plan";
 import { MAP_ICON_PATHS, validMapPlace } from "./map-presentation";
 import { getPlaceMarkerKind } from "./place-explorer-data";
 import { placeDescription } from "./place-format";
@@ -114,11 +115,13 @@ export function PlaceDetail({ place, distance, language, saved, savePending, sav
           <span className={tok.buttonLabel}>{saved ? labels.saved : labels.save}</span>
           <span className={tok.buttonIcon}><HeartIcon filled={saved} /></span>
         </button>
+        <AddToDayButton place={place} />
         {validMapPlace(place) ? <a className={`${tok.ghost} ${tok.small}`} href={directionsUrl(place.latitude, place.longitude)} target="_blank" rel="noopener noreferrer">
           <span className={tok.buttonLabel}>{labels.directions}</span>
           <span className={tok.buttonIcon}><Arrow size={15} /></span>
         </a> : null}
       </div>
+      <AddedToDay placeId={place.id} />
       <p className={styles.saveStatus} aria-live="polite">{saveMessage}</p>
 
       {metadata?.source === "manual" || metadata?.source === "osm" ? <p className={styles.source}>
