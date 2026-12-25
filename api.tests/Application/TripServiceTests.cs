@@ -268,6 +268,46 @@ public sealed class TripServiceTests
     }
 
     [Fact]
+    public async Task AddDestination_that_another_request_added_first_returns_the_trip()
+    {
+        var trip = await service.CreateAsync(UserId, Create(destinationIds: [sarajevo]), default);
+        repository.NextSaveLosesTo = () => repository.Stored(trip.Id).SetDestinations([sarajevo, mostar], Now);
+
+        var details = await service.AddDestinationAsync(UserId, trip.Id, new AddTripDestinationRequest(mostar), default);
+
+        Assert.Equal(["sarajevo", "mostar"], details!.Destinations.Select(destination => destination.Slug));
+    }
+
+    [Fact]
+    public async Task AddDestination_that_lost_to_another_change_is_stale_and_to_a_deleted_trip_not_found()
+    {
+        var trip = await service.CreateAsync(UserId, Create(destinationIds: [sarajevo]), default);
+
+        repository.NextSaveLosesTo = () => repository.Stored(trip.Id).SetDestinations([sarajevo], Now);
+        await Assert.ThrowsAsync<StaleItineraryException>(() =>
+            service.AddDestinationAsync(UserId, trip.Id, new AddTripDestinationRequest(mostar), default));
+
+        repository.NextSaveLosesTo = () => repository.DeleteAsync(trip.Id, UserId, default);
+        Assert.Null(await service.AddDestinationAsync(UserId, trip.Id, new AddTripDestinationRequest(mostar), default));
+    }
+
+    [Fact]
+    public async Task Destinations_that_share_a_position_keep_one_order()
+    {
+        Guid[] added = [mostar, AddDestination("trebinje"), AddDestination("jajce")];
+        var trip = await service.CreateAsync(UserId, Create(destinationIds: [sarajevo, .. added.OrderDescending()]), default);
+        // Requests that each add a destination at the same moment all give it the same position. The domain never does,
+        // so the test writes it the way EF Core loads it.
+        var position = typeof(TripDestination).GetProperty(nameof(TripDestination.Position))!;
+        foreach (var link in repository.Stored(trip.Id).Destinations.Where(link => link.DestinationId != sarajevo))
+            position.SetValue(link, 1);
+
+        var details = await service.GetAsync(UserId, trip.Id, default);
+
+        Assert.Equal([sarajevo, .. added.Order()], details!.Destinations.Select(destination => destination.Id));
+    }
+
+    [Fact]
     public async Task Details_hide_images_without_full_attribution()
     {
         var uncredited = AddDestination("bez-kredita");

@@ -78,8 +78,18 @@ public sealed class TripService(ITripRepository trips, TimeProvider clock) : ITr
             throw new TripDestinationLimitException();
 
         trip.AddDestination(destinationId, clock.GetUtcNow());
-        await trips.SaveChangesAsync(cancellationToken);
-        return await GetAsync(userId, tripId, cancellationToken);
+        try
+        {
+            return await SaveAsync(userId, tripId, cancellationToken);
+        }
+        catch (StaleItineraryException)
+        {
+            // Another request got there first. If it added this very destination, the user has what they asked for.
+            var stored = await GetAsync(userId, tripId, cancellationToken);
+            if (stored is null || stored.Destinations.Any(destination => destination.Id == destinationId))
+                return stored;
+            throw;
+        }
     }
 
     public async Task<TripDetailsResponse?> AddItemAsync(

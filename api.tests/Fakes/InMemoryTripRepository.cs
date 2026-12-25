@@ -1,4 +1,5 @@
 using TravelPlanner.Api.Domain.Entities;
+using TravelPlanner.Application.Exceptions;
 using TravelPlanner.Application.Interfaces;
 
 namespace TravelPlanner.Api.Tests.Fakes;
@@ -18,6 +19,12 @@ internal sealed class InMemoryTripRepository : ITripRepository
 
     /// <summary>Inserts plus SaveChangesAsync calls, so tests can tell a no-op from a write.</summary>
     public int Writes { get; private set; }
+
+    /// <summary>
+    /// Makes the next save come second: this leaves the store as the other request did, and the save throws as
+    /// TripRepository's does.
+    /// </summary>
+    public Action? NextSaveLosesTo { get; set; }
 
     /// <summary>The stored trip, for tests that arrange its state directly.</summary>
     public Trip Stored(Guid tripId) => trips.Single(trip => trip.Id == tripId);
@@ -58,6 +65,12 @@ internal sealed class InMemoryTripRepository : ITripRepository
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
+        if (NextSaveLosesTo is { } otherRequest)
+        {
+            NextSaveLosesTo = null;
+            otherRequest();
+            throw new StaleItineraryException();
+        }
         Writes++;
         return Task.CompletedTask;
     }

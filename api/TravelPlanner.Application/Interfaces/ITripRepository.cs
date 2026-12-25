@@ -28,7 +28,7 @@ public interface ITripRepository
 
     /// <summary>
     /// Saves a trip from <see cref="FindForUpdateAsync"/>. Throws <see cref="Exceptions.StaleItineraryException"/>
-    /// when a row it changes or points to was deleted since it was read.
+    /// when, since it was read, a row it changes or points to was deleted, or the same day or destination was added.
     /// </summary>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

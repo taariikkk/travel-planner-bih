@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using NetTopologySuite.Geometries;
 using Npgsql;
 using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Api.Infrastructure.Persistence;
+using TravelPlanner.Application.DTOs;
 using TravelPlanner.Application.Exceptions;
+using TravelPlanner.Application.Services;
 using TravelPlanner.Infrastructure.Repositories;
 using Xunit;
 
@@ -410,6 +413,61 @@ public sealed class TripRepositoryTests
     }
 
     [PostgisFact]
+    public async Task A_day_that_another_request_has_already_added_is_reported_as_stale()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var trip = Trip.Plan(user.Id, "Trip", null, 2, 2, [], Now);
+        await new TripRepository(context).AddAsync(trip, default);
+        void AddDay(Trip tracked) => tracked.Reschedule(startDate: null, dayCount: 3, removePlannedDays: false, Now);
+
+        await Assert.ThrowsAsync<StaleItineraryException>(() => ChangeAsync(trip, AddDay, meanwhile: () => ChangeAsync(trip, AddDay)));
+
+        Assert.Equal(3, await context.TripDays.CountAsync(day => day.TripId == trip.Id));
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
+    public async Task Two_requests_that_add_the_same_destination_at_once_both_get_the_trip_with_it()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var sarajevo = await SeededDestinationIdAsync(context, "sarajevo");
+        var mostar = await SeededDestinationIdAsync(context, "mostar");
+        var trip = Trip.Plan(user.Id, "Trip", null, 2, 2, [sarajevo], Now);
+        await new TripRepository(context).AddAsync(trip, default);
+
+        IEnumerable<Guid>? first = null;
+        var second = await AddDestinationAsync(trip, mostar, meanwhile: async () => first = await AddDestinationAsync(trip, mostar));
+
+        Assert.Equal([sarajevo, mostar], first);
+        Assert.Equal([sarajevo, mostar], second);
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
+    public async Task Two_destinations_added_at_once_both_stay_and_the_next_change_numbers_them_again()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var sarajevo = await SeededDestinationIdAsync(context, "sarajevo");
+        var mostar = await SeededDestinationIdAsync(context, "mostar");
+        var trebinje = await SeededDestinationIdAsync(context, "trebinje");
+        var trip = Trip.Plan(user.Id, "Trip", null, 2, 2, [sarajevo], Now);
+        await new TripRepository(context).AddAsync(trip, default);
+        Task<List<int>> PositionsAsync() => context.TripDestinations.Where(link => link.TripId == trip.Id)
+            .OrderBy(link => link.Position).Select(link => link.Position).ToListAsync();
+
+        var shown = await AddDestinationAsync(trip, mostar, meanwhile: () => AddDestinationAsync(trip, trebinje));
+
+        Assert.Equal([sarajevo, .. new[] { mostar, trebinje }.Order()], shown);
+        Assert.Equal([0, 1, 1], await PositionsAsync());
+        await ChangeAsync(trip, tracked => tracked.SetDestinations([.. shown!], Now));
+        Assert.Equal([0, 1, 2], await PositionsAsync());
+        await DeleteUserAsync(context, user.Id);
+    }
+
+    [PostgisFact]
     public async Task PlaceExists_knows_only_stored_places()
     {
         await using var context = CreateContext();
@@ -456,6 +514,18 @@ public sealed class TripRepositoryTests
         if (meanwhile is not null)
             await meanwhile();
         await repository.SaveChangesAsync(default);
+    }
+
+    /// <summary>
+    /// One request to add a destination, from the service down to the database; the destinations it answers with.
+    /// <paramref name="meanwhile"/> runs after it has read the trip and before it writes.
+    /// </summary>
+    private static async Task<List<Guid>?> AddDestinationAsync(Trip trip, Guid destinationId, Func<Task>? meanwhile = null)
+    {
+        await using var context = CreateContext(meanwhile);
+        var details = await new TripService(new TripRepository(context), TimeProvider.System)
+            .AddDestinationAsync(trip.UserId, trip.Id, new AddTripDestinationRequest(destinationId), default);
+        return details?.Destinations.Select(destination => destination.Id).ToList();
     }
 
     /// <summary>The stored plan as "day:title:order" rows.</summary>
@@ -531,8 +601,20 @@ public sealed class TripRepositoryTests
         return place;
     }
 
-    private static ApplicationDbContext CreateContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()
-        .UseNpgsql(Environment.GetEnvironmentVariable("TEST_POSTGIS_CONNECTION"), options => options.UseNetTopologySuite()).Options);
+    private static ApplicationDbContext CreateContext(Func<Task>? beforeSave = null) => new(new DbContextOptionsBuilder<ApplicationDbContext>()
+        .UseNpgsql(Environment.GetEnvironmentVariable("TEST_POSTGIS_CONNECTION"), options => options.UseNetTopologySuite())
+        .AddInterceptors(new BeforeSave(beforeSave)).Options);
+
+    private sealed class BeforeSave(Func<Task>? run) : SaveChangesInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (run is not null)
+                await run();
+            return result;
+        }
+    }
 
     // A fixed seeded destination, not an arbitrary row: other test classes commit and delete temporary destinations.
     private static Task<Guid> SeededDestinationIdAsync(ApplicationDbContext context, string slug) =>
