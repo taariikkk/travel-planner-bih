@@ -7,7 +7,8 @@ export type ItineraryChange =
   | { kind: "add"; itemId: string; dayNumber: number; position: number | null; place: TripPlace | null; details: ItineraryDetails }
   | { kind: "update"; itemId: string; details: ItineraryDetails }
   | { kind: "move"; itemId: string; dayNumber: number; position: number }
-  | { kind: "remove"; itemId: string };
+  | { kind: "remove"; itemId: string }
+  | { kind: "order"; dayNumber: number; itemIds: string[] };
 
 type Answer = { ok: true; data: TripDetails } | { ok: false; problem: TripProblem };
 
@@ -17,15 +18,13 @@ export type ItineraryApi = {
   reload(): Promise<Answer>;
 };
 
-/** The last removal or move, for as long as it can be undone. `dayNumber` and `position` are where a moved item went. */
-export type ItineraryUndo = {
-  id: number;
-  kind: "remove" | "move";
-  item: ItineraryItem;
-  fromDay: number;
-  dayNumber: number;
-  position: number;
-};
+/**
+ * The last change that can be undone. `fromDay` is where the traveller was; `dayNumber` and `position` are where a
+ * moved item went.
+ */
+export type ItineraryUndo =
+  | { id: number; kind: "remove" | "move"; item: ItineraryItem; fromDay: number; dayNumber: number; position: number }
+  | { id: number; kind: "order"; fromDay: number; dayNumber: number };
 
 export type ItinerarySnapshot = {
   /** The trip with every change made here, whether or not the server has it yet. */
@@ -63,6 +62,12 @@ function withItems(day: TripDay, items: readonly ItineraryItem[]): TripDay {
   return { ...day, items: items.map((item, order) => (item.order === order ? item : { ...item, order })) };
 }
 
+/** The items in the order of `itemIds`, those it does not name after them. */
+function arrange(items: readonly ItineraryItem[], itemIds: readonly string[]): ItineraryItem[] {
+  const rank = new Map(itemIds.map((id, index) => [id, index]));
+  return [...items].sort((left, right) => (rank.get(left.id) ?? itemIds.length) - (rank.get(right.id) ?? itemIds.length));
+}
+
 function findItem(days: readonly TripDay[], itemId: string): { item: ItineraryItem; dayNumber: number; position: number } | null {
   for (const { dayNumber, items } of days) {
     const position = items.findIndex((item) => item.id === itemId);
@@ -84,6 +89,9 @@ function applyChange(days: readonly TripDay[], change: ItineraryChange): readonl
   if (change.kind === "add") {
     return insertItem(days, { ...change.details, id: change.itemId, order: -1, place: change.place }, change.dayNumber, change.position);
   }
+  if (change.kind === "order") {
+    return days.map((day) => (day.dayNumber === change.dayNumber ? withItems(day, arrange(day.items, change.itemIds)) : day));
+  }
   const found = findItem(days, change.itemId);
   if (!found) return days;
   if (change.kind === "remove") return removeItem(days, change.itemId);
@@ -101,6 +109,7 @@ export function itineraryRequest(change: ItineraryChange): { method: "POST" | "P
     const { dayNumber, position, place, details } = change;
     return { method: "POST", path: `/days/${dayNumber}/items`, body: { ...details, placeId: place?.id ?? null, position } };
   }
+  if (change.kind === "order") return { method: "PUT", path: `/days/${change.dayNumber}/order`, body: { itemIds: change.itemIds } };
   const path = `/items/${encodeURIComponent(change.itemId)}`;
   if (change.kind === "update") return { method: "PUT", path, body: change.details };
   if (change.kind === "move") return { method: "POST", path: `${path}/move`, body: { dayNumber: change.dayNumber, position: change.position } };
@@ -149,6 +158,12 @@ export function createItinerarySync(initial: TripDetails, api: ItineraryApi) {
 
   /** The change as the server knows it, or null when its item is not there (it was never added, or is already gone). */
   function requestFor(change: ItineraryChange): ItineraryChange | null {
+    if (change.kind === "order") {
+      const itemIds = change.itemIds.map((id) => serverIds.get(id) ?? id);
+      const day = server.days.find(({ dayNumber }) => dayNumber === change.dayNumber);
+      // The API wants every item of the day: without one that was never added, with one whose removal failed.
+      return { ...change, itemIds: day ? arrange(day.items, itemIds).map((item) => item.id) : itemIds };
+    }
     const itemId = change.kind === "add" ? change.itemId : serverIds.get(change.itemId) ?? change.itemId;
     if (change.kind !== "add" && !findItem(server.days, itemId)) return null;
     if (change.kind === "remove" || change.kind === "update" || change.position === null) return { ...change, itemId };
@@ -264,6 +279,14 @@ export function createItinerarySync(initial: TripDetails, api: ItineraryApi) {
       enqueue({ kind: "remove", itemId }, { id: counter += 1, kind: "remove", item, fromDay: dayNumber, dayNumber, position, change: back });
     },
 
+    /** Gives a day a new order. */
+    reorder(dayNumber: number, itemIds: readonly string[]) {
+      const now = snapshot.trip.days.find((day) => day.dayNumber === dayNumber)?.items.map((item) => item.id);
+      if (!now || now.join() === itemIds.join()) return;
+      enqueue({ kind: "order", dayNumber, itemIds: [...itemIds] },
+        { id: counter += 1, kind: "order", fromDay: dayNumber, dayNumber, change: { kind: "order", dayNumber, itemIds: now } });
+    },
+
     /** Removes an item that was only just added. That already is the undo, so it offers no other. */
     takeBack(itemId: string) {
       if (findItem(snapshot.trip.days, itemId)) enqueue({ kind: "remove", itemId }, null);
@@ -281,11 +304,11 @@ export function createItinerarySync(initial: TripDetails, api: ItineraryApi) {
     release,
 
     /** Undoes the change behind the message with this id; a message that is on its way out no longer counts. */
-    undo(id: number): ItineraryItem | null {
-      if (undo?.id !== id) return null;
-      const { change, item } = undo;
-      enqueue(change, null);
-      return item;
+    undo(id: number): ItineraryUndo | null {
+      const undone = undo;
+      if (undone?.id !== id) return null;
+      enqueue(undone.change, null);
+      return undone;
     },
     dismissUndo() {
       undo = null;

@@ -76,6 +76,16 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0,
             AutoReplenishment = true
         }));
+    // Per user, not per address: a household or a mobile network shares one. Falls back to the address when not signed in.
+    options.AddPolicy(TripEndpoints.RouteRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.TryGetUserId(out var userId) ? userId.ToString() : context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("RateLimiting:TripRoutePermitLimit", 30),
+            Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:TripRouteWindowSeconds", 60)),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
 });
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:3000"])
@@ -143,8 +153,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors();
-app.UseRateLimiter();
 app.UseAuthentication();
+// After authentication: the trip-route limit counts per user.
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapAuthEndpoints();
 app.MapDestinationEndpoints();

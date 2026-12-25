@@ -5,9 +5,8 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../components/language-provider";
 import type { TripDay } from "../../lib/api";
 import { formatDayDate, text } from "../../lib/i18n";
+import { dayElementId, observeDays } from "./use-days-on-screen";
 import styles from "./itinerary.module.css";
-
-export const dayElementId = (dayNumber: number, part?: "title" | "add") => (part ? `day-${dayNumber}-${part}` : `day-${dayNumber}`);
 
 /** The part of the screen that counts as "being read": a band in its upper half. */
 const READING_BAND = "-30% 0px -55% 0px";
@@ -25,26 +24,15 @@ function useDayBeingRead(dayCount: number) {
     return () => { for (const name of events) window.removeEventListener(name, letGo); };
   }, []);
 
-  useEffect(() => {
-    const inBand = new Set<number>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        const dayNumber = Number((target as HTMLElement).dataset.day);
-        if (isIntersecting) inBand.add(dayNumber);
-        else inBand.delete(dayNumber);
-      }
-      if (inBand.size > 0 && !chosen.current) setActive(Math.min(...inBand));
-    }, { rootMargin: READING_BAND });
-    for (let dayNumber = 1; dayNumber <= dayCount; dayNumber += 1) {
-      const section = document.getElementById(dayElementId(dayNumber));
-      if (section) observer.observe(section);
-    }
-    return () => observer.disconnect();
-  }, [dayCount]);
+  useEffect(() => observeDays(dayCount, READING_BAND, ([first]) => {
+    if (first !== undefined && !chosen.current) setActive(first);
+  }), [dayCount]);
+
   function choose(dayNumber: number) {
     chosen.current = true;
     setActive(dayNumber);
   }
+
   return [Math.min(active, dayCount), choose] as const;
 }
 

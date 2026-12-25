@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { useAuth } from "../components/auth-provider";
-import { apiFetch, type TripDetails, type TripRequest, type TripSummary } from "../lib/api";
+import { apiFetch, type DayRoute, type TripDetails, type TripRequest, type TripSummary } from "../lib/api";
 import { getAuthModeHref } from "../lib/auth-return-to";
 import { type ItineraryChange, itineraryRequest } from "../lib/itinerary-sync";
 import { tripProblem, type TripProblem } from "../lib/trips";
@@ -53,6 +53,11 @@ export function addTripDestination(token: string, id: string, destinationId: str
 export function changeItinerary(token: string, id: string, change: ItineraryChange): Promise<TripResult<TripDetails>> {
   const { method, path, body } = itineraryRequest(change);
   return send(`${tripPath(id)}${path}`, { method, body: body && JSON.stringify(body) }, token, readJson<TripDetails>);
+}
+
+/** The ways between the places of one day. */
+export function getDayRoute(token: string, id: string, dayNumber: number, signal?: AbortSignal): Promise<TripResult<DayRoute>> {
+  return send(`${tripPath(id)}/days/${dayNumber}/route`, { signal }, token, readJson<DayRoute>);
 }
 
 /** What to do with a `session` problem: sign out and come back to `returnTo` after login. */

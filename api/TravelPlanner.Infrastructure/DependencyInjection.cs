@@ -45,7 +45,8 @@ public static class DependencyInjection
             || importOptions.DefaultSuggestedStayMaxDays < importOptions.DefaultSuggestedStayMinDays)
             throw new InvalidOperationException("Destination import configuration is invalid.");
         var mapboxOptions = configuration.GetSection(MapboxOptions.SectionName).Get<MapboxOptions>() ?? new MapboxOptions();
-        if (!Uri.TryCreate(mapboxOptions.BaseUrl, UriKind.Absolute, out var mapboxBaseUri) || mapboxOptions.TimeoutSeconds <= 0)
+        if (!Uri.TryCreate(mapboxOptions.BaseUrl, UriKind.Absolute, out var mapboxBaseUri)
+            || mapboxOptions.TimeoutSeconds <= 0 || mapboxOptions.DailyRequestLimit <= 0)
             throw new InvalidOperationException("Mapbox configuration is invalid.");
         var weatherOptions = configuration.GetSection(WeatherOptions.SectionName).Get<WeatherOptions>() ?? new WeatherOptions();
         var openMeteoOptions = configuration.GetSection(OpenMeteoOptions.SectionName).Get<OpenMeteoOptions>() ?? new OpenMeteoOptions();
@@ -131,6 +132,7 @@ public static class DependencyInjection
         services.AddScoped<IDestinationDataProvider, WikidataProvider>();
         services.AddScoped<IWikipediaSummaryProvider, WikipediaSummaryProvider>();
         services.AddScoped<IImageProvider, WikimediaCommonsImageProvider>();
+        services.AddSingleton<MapboxRequestBudget>();
         services.AddScoped<IRoutingProvider, MapboxDirectionsProvider>();
         services.AddScoped<IWeatherProvider, OpenMeteoWeatherProvider>();
         services.AddScoped<IWeatherSnapshotRepository, WeatherSnapshotRepository>();

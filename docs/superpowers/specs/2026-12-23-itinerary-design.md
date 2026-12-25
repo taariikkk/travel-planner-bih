@@ -225,7 +225,8 @@ se i dalje može preurediti, a nova stavka ne može ući.
   nov id), premještanje vraća `move`, a najkraći redoslijed vraća `order`.
 - Uređivanje skuplja promjene i šalje jedan `PUT` kad korisnik zastane ili zatvori polje.
 
-**PR 3, `feature/itinerary-route`:** `GET /days/{dayNumber}/route` (limit 30/min po korisniku, dnevni
+**PR 3** je 2026-12-25 podijeljen na `feature/itinerary-route` (ruta i raspored u listi) i `feature/itinerary-map`
+(mapa); plan je u `docs/superpowers/plans/2026-12-25-itinerary-route.md`. Zajedno donose: `GET /days/{dayNumber}/route` (limit 30/min po korisniku, dnevni
 plafon 3.000 zahtjeva, `no-store`), mapa, živi raspored i najkraći redoslijed. `UseRateLimiter` ide
 iza `UseAuthentication`. Uz rutu stoji upozorenje koje Mapbox traži.
 

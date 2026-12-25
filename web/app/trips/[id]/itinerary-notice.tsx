@@ -9,6 +9,15 @@ import type { ItineraryUndo } from "../../lib/itinerary-sync";
 import { ItineraryIcon } from "./itinerary-icon";
 import styles from "./itinerary.module.css";
 
+type Labels = (typeof text)["bs" | "en"]["trips"]["itinerary"]["notice"];
+
+function outcomeOf(undo: ItineraryUndo, labels: Labels): string {
+  if (undo.kind === "order") return labels.reordered(undo.dayNumber);
+  const name = itemName(undo.item);
+  if (undo.kind === "remove") return labels.removed(name);
+  return undo.dayNumber === undo.fromDay ? labels.movedTo(name, undo.position + 1) : labels.movedToDay(name, undo.dayNumber);
+}
+
 type Props = {
   undo: ItineraryUndo | null;
   problem: string | null;
@@ -23,8 +32,7 @@ type Props = {
  */
 export function ItineraryNotice({ undo, problem, onUndo, onDismissUndo, onDismissProblem }: Props) {
   const labels = text[useLanguage()].trips.itinerary.notice;
-  const outcome = undo && (undo.kind === "remove" ? labels.removed(itemName(undo.item))
-    : undo.dayNumber === undo.fromDay ? labels.movedTo(itemName(undo.item), undo.position + 1) : labels.movedToDay(itemName(undo.item), undo.dayNumber));
+  const outcome = undo && outcomeOf(undo, labels);
   const slide = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 12 }, transition: { duration: 0.4, ease: easeOutExpo } };
 
   return (

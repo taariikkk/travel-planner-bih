@@ -128,6 +128,25 @@ export type ItineraryItem = ItineraryDetails & { id: string; order: number; plac
 
 export type TripDay = { id: string; dayNumber: number; date: string | null; items: ItineraryItem[] };
 
+/** The way from one place of a day to the next. Everything after `available` is null when it is false. */
+export type RouteLeg = {
+  fromPlaceId: string;
+  toPlaceId: string;
+  /** What the traveller chose; null when it was left to the distance. */
+  requestedMode: "walk" | "drive" | null;
+  travelMode: "walk" | "drive";
+  available: boolean;
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+  /** Set when the route stops well short of the place. */
+  gapMeters: number | null;
+  /** [longitude, latitude] pairs. */
+  geometry: [number, number][] | null;
+};
+
+/** GET /api/trips/{id}/days/{dayNumber}/route. Mapbox does not allow it to be stored: keep it in memory only. */
+export type DayRoute = { dayNumber: number; legs: RouteLeg[] };
+
 /** GET /api/trips/{id}, also the answer to creating and updating a trip. */
 export type TripDetails = TripSummary & { days: TripDay[]; createdAt: string };
 

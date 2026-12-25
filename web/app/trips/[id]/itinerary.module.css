@@ -1,7 +1,7 @@
-/* The plan of a trip: every day on one river. Days are rings on the line, places its numbered stops, free items
-   the diamonds between them, and the button that adds a place waits at the end of the day. */
+/* The plan of a trip: every day on one river, with the times beside it. Days are rings on the line, places its
+   numbered stops, free items the diamonds between them, and the river runs longer where the way does. */
 .itinerary {
-  --rail: 28px; --rail-gap: 14px; --strip-h: 0px;
+  --strip-h: 0px;
   /* What sticks to the top of the screen; a focused or linked element stops below it. */
   --covered: calc(var(--chrome-top, 88px) + var(--strip-h) + 20px);
   display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 760px); align-items: start; gap: 28px clamp(32px, 5vw, 88px);
@@ -28,36 +28,49 @@
 
 /* ---------- A day. No stacking context here: an item dragged out of it must stay above the next one. ---------- */
 .days { min-width: 0; container: itinerary / inline-size; }
-.day { position: relative; padding-bottom: 44px; scroll-margin-top: var(--covered); }
+.day {
+  --when: 46px; --rail: 28px; --rail-gap: 14px;
+  /* Where the river and the words beside it start. */
+  --river: calc(var(--when) + var(--rail-gap)); --words: calc(var(--river) + var(--rail) + var(--rail-gap));
+  position: relative; padding-bottom: 44px; scroll-margin-top: var(--covered);
+}
 .day:last-child { padding-bottom: 0; }
-.day::before { content: ""; position: absolute; top: 17px; bottom: -17px; left: calc(var(--rail) / 2 - .5px); width: 1px; background: rgb(93 193 172 / 40%); }
+.day::before { content: ""; position: absolute; top: 17px; bottom: -17px; left: calc(var(--river) + var(--rail) / 2 - .5px); width: 1px; background: rgb(93 193 172 / 40%); }
 .day:last-child::before { bottom: 24px; }
-.dayHead { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 0 0 10px calc(var(--rail) + var(--rail-gap)); }
+.dayHead { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 0 0 10px var(--words); }
 .dayHead::before {
-  content: ""; position: absolute; top: 10px; left: calc(var(--rail) / 2 - 7px); width: 14px; height: 14px;
+  content: ""; position: absolute; top: 10px; left: calc(var(--river) + var(--rail) / 2 - 7px); width: 14px; height: 14px;
   border: 1.5px solid var(--jade); border-radius: 50%; background: var(--night);
 }
 .day[data-planned] .dayHead::before { background: var(--jade); }
 .dayTitle { margin: 0; border-radius: 6px; font-family: var(--font-editorial); font-weight: 400; font-size: 25px; line-height: 1.35; letter-spacing: -.018em; font-variant-numeric: tabular-nums lining-nums; }
 .dayTitle:focus-visible { outline: 2px solid var(--jade); outline-offset: 4px; }
-.dayHead p { margin: 0; color: var(--stone); font-size: 13.5px; line-height: 1.5; }
+.dayHead p { margin: 0; color: var(--stone); font-size: 13.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dayHead .retry { color: var(--mist); }
+.dayHead .retry button { min-width: 44px; padding-inline: 6px; font-size: inherit; }
 
 .stops { display: grid; }
 .items, .emptyDay { grid-area: 1 / 1; }
 .items { margin: 0; padding: 0; list-style: none; }
 /* An empty day keeps some height, so there is something to drop an item on. */
-.items[data-empty] { min-height: 60px; margin-left: calc(var(--rail) + var(--rail-gap) - 14px); border: 1px dashed transparent; border-radius: 18px; transition: border-color .3s var(--ease-out); }
+.items[data-empty] { min-height: 60px; margin-left: calc(var(--words) - 14px); border: 1px dashed transparent; border-radius: 18px; transition: border-color .3s var(--ease-out); }
 .itinerary[data-dragging] .items[data-empty] { border-color: rgb(93 193 172 / 55%); }
-.emptyDay { align-self: center; margin: 0; padding-left: calc(var(--rail) + var(--rail-gap)); color: var(--mist); font-size: 14.5px; line-height: 1.55; pointer-events: none; }
+.emptyDay { align-self: center; margin: 0; padding-left: var(--words); color: var(--mist); font-size: 14.5px; line-height: 1.55; pointer-events: none; }
 
 /* ---------- An item ---------- */
 .item { position: relative; border-radius: 20px; scroll-margin-block: var(--covered) 110px; }
 .item:focus { outline: none; }
-.item:focus-visible, .item[data-held="keyboard"] { z-index: 2; outline: 2px solid var(--jade); outline-offset: 4px; }
+.item:focus-visible, .item[data-held="keyboard"] { z-index: 2; }
+/* The outline goes around the stop alone, not around the way before it. */
+.item:focus-visible { outline: none; }
+.item:focus-visible .stop, .item[data-held="keyboard"] .stop { outline: 2px solid var(--jade); outline-offset: 4px; }
 .stop {
-  position: relative; isolation: isolate; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr) auto; align-items: start;
-  column-gap: var(--rail-gap); padding: 7px 0;
+  position: relative; isolation: isolate; display: grid; grid-template-columns: var(--when) var(--rail) minmax(0, 1fr) auto; align-items: start;
+  column-gap: var(--rail-gap); padding: 7px 0; border-radius: 20px;
 }
+/* The name beside it is 24px high too, so both stand on one line. */
+.when { display: grid; margin: 0; padding-top: 7px; font-size: 15px; line-height: 24px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.when small { color: var(--stone); font-size: 12.5px; line-height: 1.3; }
 /* The card an item becomes in the hand; it hides the line below it. */
 .stop::before {
   content: ""; position: absolute; z-index: -1; inset: 0 -12px; border: 1px solid var(--hairline-strong); border-radius: 20px; background: var(--night-high);
@@ -81,6 +94,36 @@
 .facts .fixed, .fixed svg { color: var(--jade); }
 .notes { max-width: 62ch; margin: 0 0 8px; color: var(--mist); font-size: 14.5px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 
+.late {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; width: fit-content; margin: 4px 0 8px; padding: 0 16px;
+  border: 1px solid rgb(236 230 218 / 50%); border-radius: 22px; font-size: 14.5px; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.late > span { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; }
+.late svg { flex: none; }
+
+/* ---------- The way to a stop: a stretch of the river ---------- */
+/* As wide as its buttons, which reach past the edge: what sticks out would be cut off. */
+.way { overflow: hidden; margin-right: -12px; padding-right: 12px; }
+.item[data-held] .way { visibility: hidden; }
+.leg { position: relative; display: grid; grid-template-columns: var(--when) var(--rail) minmax(0, 1fr) auto; align-items: center; column-gap: var(--rail-gap); }
+/* Its background hides the thin line that runs through the whole day. Out of the flow: an image would stretch the row. */
+.river { position: absolute; top: 0; left: var(--river); width: var(--rail); height: 100%; background: var(--night); }
+.river path { fill: none; stroke: var(--jade); stroke-width: 2.5; stroke-linecap: round; }
+.river[data-kind="walk"] path { stroke-width: 3.5; stroke-dasharray: .1 8; }
+.river[data-kind="idle"] path, .river[data-kind="down"] path { stroke: var(--stone); stroke-width: 1.5; stroke-dasharray: 6 6; }
+.river[data-kind="pending"] path { stroke-width: 1.5; stroke-dasharray: 3 7; animation: flow 1.2s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -20; } }
+.legText { grid-column: 3; display: grid; gap: 1px; margin: 0; padding-block: 6px; color: var(--mist); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.legText small { color: var(--stone); font-size: 13px; }
+.modes { grid-column: 4; display: flex; margin-right: -12px; }
+.mode { position: relative; isolation: isolate; display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--stone); transition: color .3s var(--ease-out); }
+.mode::before { content: ""; position: absolute; z-index: -1; inset: 5px; border-radius: 50%; background: var(--jade-wash); opacity: 0; transition: opacity .3s var(--ease-out); }
+.mode[aria-pressed="true"] { color: var(--jade); }
+.mode[aria-pressed="true"]::before { opacity: 1; }
+.mode:focus-visible { outline-offset: -4px; }
+.free { display: flex; align-items: center; gap: 8px; min-height: 34px; margin: 0; padding-left: var(--words); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.free svg { flex: none; color: var(--jade); }
+
 .tools { display: flex; margin-right: -12px; }
 .grip, .more { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--stone); }
 .grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -92,13 +135,13 @@
 
 /* On the edge of the item, so it takes no room and moves nothing. Only for the keyboard. */
 .keyHint {
-  display: none; position: absolute; z-index: 1; bottom: -4px; left: calc(var(--rail) + var(--rail-gap)); margin: 0; padding: 4px 12px; border-radius: 999px;
+  display: none; position: absolute; z-index: 1; bottom: -4px; left: var(--words); margin: 0; padding: 4px 12px; border-radius: 999px;
   background: var(--jade); color: var(--night); font-size: 12.5px; font-weight: 500; line-height: 1.4; transform: translateY(50%);
 }
 .item:focus-visible .keyHint, .item[data-held="keyboard"] .keyHint { display: block; }
 
 /* ---------- Details, in place ---------- */
-.editor { grid-column: 2 / -1; display: grid; gap: 18px; padding: 10px 0 14px; }
+.editor { grid-column: 3 / -1; display: grid; gap: 18px; padding: 10px 0 14px; }
 .editorRow { display: flex; flex-wrap: wrap; gap: 18px 32px; }
 .field { display: grid; justify-items: start; align-content: start; gap: 8px; min-width: 0; }
 .field label, .fieldLabel { color: var(--stone); font-size: 13px; line-height: 1.4; }
@@ -127,16 +170,36 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
 /* ---------- The end of a day ---------- */
 .dayFoot { display: grid; justify-items: start; padding-top: 4px; }
 .add {
-  display: flex; align-items: center; gap: var(--rail-gap); min-height: 44px; padding: 0 14px 0 0; border: 0; border-radius: 999px; background: transparent;
+  margin-left: var(--river); display: flex; align-items: center; gap: var(--rail-gap); min-height: 44px; padding: 0 14px 0 0; border: 0; border-radius: 999px; background: transparent;
   color: var(--jade); font-size: 15px; font-weight: 500; line-height: 1.4; text-align: left; scroll-margin-block: var(--covered) 110px;
 }
 .addMark {
   display: grid; flex: none; place-items: center; width: var(--rail); height: var(--rail); border: 1.5px solid var(--jade); border-radius: 50%; background: var(--night);
   transition: background-color .3s var(--ease-out), color .3s var(--ease-out);
 }
+/* The offer of a shorter order: as easy to reach as the button above it, but not as loud. */
+.add[data-quiet] { color: var(--limestone); font-weight: 400; }
+.add[data-quiet] .addMark { border-color: var(--hairline-strong); color: var(--jade); }
+.offer {
+  display: grid; justify-self: stretch; gap: 14px; max-width: 520px; margin: 6px 0 10px var(--words); padding: 18px 20px 12px;
+  border: 1px solid var(--hairline-strong); border-radius: 20px; background: var(--night-raised);
+}
+.offer p { margin: 0; }
+.offerFacts { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 15.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.offerItems { display: grid; gap: 6px; margin: 0; padding: 0 0 0 24px; color: var(--mist); font-size: 14.5px; line-height: 1.45; list-style: decimal; }
+.offerItems li { padding-left: 4px; overflow-wrap: anywhere; }
+.offerItems li::marker { color: var(--stone); font-variant-numeric: tabular-nums; }
+.offerItems li[data-moved] { color: var(--limestone); }
+.offerItems li[data-moved]::marker { color: var(--jade); }
+.offerNote { color: var(--stone); font-size: 13px; line-height: 1.55; }
+.offerActions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.done[data-primary] { border-color: var(--jade); color: var(--jade); }
 .add[aria-disabled] { color: var(--stone); cursor: default; }
 .add[aria-disabled] .addMark { border-color: var(--stone); }
-.full { margin: 0; padding-left: calc(var(--rail) + var(--rail-gap)); color: var(--mist); font-size: 14px; line-height: 1.5; }
+.full { margin: 0; padding-left: var(--words); color: var(--mist); font-size: 14px; line-height: 1.5; }
+
+.routeNote { max-width: 68ch; margin: 10px 0 0; padding-left: var(--words); color: var(--stone); font-size: 13px; line-height: 1.55; }
+.routeNote a { display: inline-block; padding-block: 4px; color: inherit; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; white-space: nowrap; }
 
 /* ---------- What just happened ---------- */
 .notices {
@@ -160,17 +223,24 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
   .stripDay:hover { color: var(--limestone); }
   .open:hover .name, .quiet:hover, .noticeAction:hover { color: var(--limestone); }
   .open:hover .name { color: var(--jade); }
-  .grip:hover { color: var(--limestone); }
+  .grip:hover, .mode:hover, .routeNote a:hover { color: var(--limestone); }
+  .mode[aria-pressed="true"]:hover { color: var(--jade); }
   .more:hover, .noticeClose:hover { background: var(--night-high); color: var(--limestone); }
   .noticeClose:hover { background: var(--night); }
   .round:not([aria-disabled]):hover, .done:hover { border-color: var(--jade); background: var(--jade-wash); }
-  .add:not([aria-disabled]):hover .addMark { background: var(--jade); color: var(--night); }
+  .add:not([aria-disabled]):hover .addMark { border-color: var(--jade); background: var(--jade); color: var(--night); }
 }
 
 /* The list tightens by its own width, not the screen's: on wide screens the map will stand beside it. */
 @container itinerary (max-width: 480px) {
-  .stop { column-gap: 12px; }
+  .day { --when: 40px; --rail-gap: 12px; }
+  /* Below the name everything has the whole width: the buttons stand over the end of its first line. */
+  .stop { grid-template-columns: var(--when) var(--rail) minmax(0, 1fr); }
+  .tools { position: absolute; top: 7px; right: 0; }
+  .name { padding-right: 74px; }
+  .when { font-size: 14.5px; }
   .grip { width: 38px; }
+  .offer { margin-left: var(--river); padding-inline: 16px; }
   .editor { grid-column: 1 / -1; padding-inline: 2px; }
   .field:has(textarea), .field:has(input:not([type="time"])) { width: 100%; }
 }
@@ -200,5 +270,6 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
   .strip { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .side, .strip, .stripDay, .items, .stop::before, .name, .more, .input, .round, .done, .addMark, .notices { transition: none; }
+  .river[data-kind="pending"] path { animation: none; }
+  .side, .strip, .stripDay, .items, .stop::before, .name, .more, .mode, .mode::before, .input, .round, .done, .addMark, .notices { transition: none; }
 }

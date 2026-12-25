@@ -279,12 +279,17 @@ Plan odobren 2026-12-23. Dani nastaju iz putovanja (Trip CRUD), pa nema endpoint
 - [x] `GET /api/saved-places` uz `placeId` vraća i mjesto, da birač ponudi sva sačuvana (odluka 2026-12-24)
 - [x] Zaglavlje putovanja na mobitelu: mali luk desno od naslova, kredit u svom redu
 
-**PR 3: ruta, mapa i raspored**
-- [ ] `GET /api/trips/{id}/days/{dayNumber}/route` (Mapbox Directions, wrapper iz Sedmice 3-4), limit po
-      korisniku; rute se ne čuvaju u bazi ni kešu
-- [ ] Mapa koja prati dan, pješke ili autom po dionici, vrijeme i dužina puta
-- [ ] Živi raspored: slobodno vrijeme i upozorenje na kašnjenje
-- [ ] Najkraći redoslijed dana (računa se kod nas, hodanje se broji teže od vožnje)
+**PR 3a: ruta i raspored u listi** (PR 3 podijeljen 2026-12-25, plan:
+`docs/superpowers/plans/2026-12-25-itinerary-route.md`)
+- [x] `GET /api/trips/{id}/days/{dayNumber}/route` (Mapbox Directions, wrapper iz Sedmice 3-4), limit po
+      korisniku i dnevni plafon; rute se ne čuvaju u bazi ni kešu
+- [x] Pješke ili autom po dionici, vrijeme i dužina puta u listi
+- [x] Živi raspored: slobodno vrijeme i upozorenje na kašnjenje
+- [x] Najkraći redoslijed dana (računa se kod nas, hodanje se broji teže od vožnje)
+
+**PR 3b: mapa**
+- [ ] Mapa koja prati dan na svim širinama ekrana, pribadače i kartica dana
+- [ ] Zaglavlje putovanja uz listu na desktopu
 
 **PR 4: svjetlo dana**
 - [ ] Traka izlaska i zalaska sunca sa prognozom i oznakom "sada"
