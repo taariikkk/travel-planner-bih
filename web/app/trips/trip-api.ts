@@ -49,6 +49,11 @@ export function addTripDestination(token: string, id: string, destinationId: str
   return send(`${tripPath(id)}/destinations`, { method: "POST", body: JSON.stringify({ destinationId }) }, token, readJson<TripDetails>);
 }
 
+/** Puts a place at the end of a day, from a page that does not show the plan. */
+export function addPlaceToDay(token: string, id: string, dayNumber: number, placeId: string): Promise<TripResult<TripDetails>> {
+  return send(`${tripPath(id)}/days/${dayNumber}/items`, { method: "POST", body: JSON.stringify({ placeId }) }, token, readJson<TripDetails>);
+}
+
 /** One change to the day-by-day plan. Every one of them answers with the whole trip. */
 export function changeItinerary(token: string, id: string, change: ItineraryChange): Promise<TripResult<TripDetails>> {
   const { method, path, body } = itineraryRequest(change);

@@ -71,9 +71,12 @@ public sealed class TripRepository(ApplicationDbContext context) : ITripReposito
         {
             await context.SaveChangesAsync(cancellationToken);
         }
-        // A row this change updates or deletes is gone, or a new row points to one that is.
+        // A row this change updates or deletes is gone, a new row points to one that is, or another request was first to add it.
         catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
-            || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+            || exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.UniqueViolation
+            })
         {
             throw new StaleItineraryException(exception);
         }

@@ -275,11 +275,16 @@ export function holdsDestination(trip: Pick<TripSummary, "destinations">, destin
   return trip.destinations.some((destination) => destination.id === destinationId);
 }
 
+/** The trips that are not over, in the order of the trips page. */
+export function tripsAhead(trips: readonly TripSummary[], today: string): TripSummary[] {
+  return groupTrips(trips, today).filter((group) => group.status !== "past").flatMap((group) => group.trips);
+}
+
 export type TripChoice = { trip: TripSummary; state: "available" | "added" | "full" };
 
-/** The trips a destination can still go to, in the order of the trips page; past ones are left out. */
+/** The trips ahead, and whether the destination can still go to them. */
 export function tripChoices(trips: readonly TripSummary[], destinationId: string, today: string): TripChoice[] {
-  return groupTrips(trips, today).filter((group) => group.status !== "past").flatMap((group) => group.trips).map((trip) => {
+  return tripsAhead(trips, today).map((trip) => {
     const added = holdsDestination(trip, destinationId);
     return { trip, state: added ? "added" : trip.destinations.length >= TRIP_LIMITS.destinations ? "full" : "available" };
   });

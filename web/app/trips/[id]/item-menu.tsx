@@ -13,7 +13,7 @@ import { ItineraryIcon } from "./itinerary-icon";
 import styles from "./item-menu.module.css";
 
 export type ItemAction =
-  | { kind: "edit" | "add-after" | "up" | "down" | "remove" }
+  | { kind: "edit" | "show" | "add-after" | "up" | "down" | "remove" }
   | { kind: "to-day"; dayNumber: number };
 
 type Props = {
@@ -31,7 +31,7 @@ type Props = {
 const GAP = 6;
 const EDGE = 12;
 /** The tallest the menu gets; it opens upward when there is no such room below. */
-const ROOM = 380;
+const ROOM = 424;
 
 /** Where the menu opens beside its button. Phones ignore this: there it is a sheet at the bottom (CSS). */
 function placeBeside(anchor: HTMLElement): CSSProperties {
@@ -134,6 +134,7 @@ export function ItemMenu({ item, days, dayNumber, index, count, anchor, onAction
         ) : (
           <>
             <button {...option({ kind: "edit" })}>{labels.menu.edit}</button>
+            {item.place && <button {...option({ kind: "show" })}>{labels.map.show}</button>}
             <button {...option({ kind: "add-after" }, full)}>{labels.menu.addAfter}</button>
             <div className={styles.pair} role="none">
               <button {...option({ kind: "up" }, index === 0)} aria-label={labels.menu.upLabel}><ItineraryIcon name="up" />{labels.menu.up}</button>

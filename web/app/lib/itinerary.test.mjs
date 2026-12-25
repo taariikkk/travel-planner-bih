@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   dayItems, defaultDuration, distanceBetween, formatClock, formatDuration, insertPosition, ITINERARY_LIMITS, itemName, lastPlaceBefore, layoutOf,
-  moveBetween, nearestTo, neighbourOf, normalizeNotes, normalizeTitle, plannedDays, reorderDay, stepDuration, syncLayout,
+  moveBetween, nearestTo, neighbourOf, normalizeNotes, normalizeTitle, placeOfDay, plannedDays, reorderDay, stepDuration, syncLayout, weatherPoint,
 } from "./itinerary.ts";
 
 function place(id, category = "attraction", latitude = 43.337, longitude = 17.815) {
@@ -144,6 +144,27 @@ test("nearestTo skips destinations without a known location", () => {
   const destinations = [at("mostar", 43.34, 17.81), at("unknown", null, null), at("sarajevo", 43.86, 18.41)];
   assert.equal(nearestTo(destinations, { latitude: 43.8, longitude: 18.3 }).id, "sarajevo");
   assert.equal(nearestTo([at("unknown", null, null)], { latitude: 43.8, longitude: 18.3 }), null);
+});
+
+test("a day is where its first place is, else where the days before it ended, else at the first destination", () => {
+  const at = (id, order, latitude, longitude) => item(id, order, { place: place(id, "historic", latitude, longitude) });
+  const free = item("lunch", 0, { place: null, title: "Ručak" });
+  const days = [day(1), { ...day(2), items: [at("tekija", 2, 43.257, 17.903), at("most", 1, 43.337, 17.815), free] }, { ...day(3), items: [free] }, day(4)];
+  const destinations = [{ latitude: null, longitude: null }, { latitude: 44.34, longitude: 17.27 }];
+  const where = (dayNumber, trip = { days, destinations }) => { const point = placeOfDay(trip, dayNumber); return point && [point.latitude, point.longitude]; };
+  assert.deepEqual([1, 2, 3, 4].map((dayNumber) => where(dayNumber)), [[44.34, 17.27], [43.337, 17.815], [43.257, 17.903], [43.257, 17.903]]);
+  assert.equal(where(1, { days: [day(1)], destinations: [{ latitude: null, longitude: null }] }), null);
+});
+
+test("a place close to a destination of the trip has the weather of that destination, a far one its own", () => {
+  const mostar = { latitude: 43.3436, longitude: 17.8078 };
+  const blagaj = { latitude: 43.2561, longitude: 17.8903 };
+  const at = (latitude, longitude, destinations = [{ latitude: null, longitude: null }, mostar, blagaj]) => weatherPoint({ latitude, longitude }, destinations);
+  assert.deepEqual(at(43.337, 17.815), mostar);
+  assert.deepEqual(at(43.257, 17.903), blagaj);
+  // Kravica is some 25 km from both.
+  assert.deepEqual(at(43.156, 17.608), { latitude: 43.156, longitude: 17.608 });
+  assert.deepEqual(at(43.337, 17.815, []), { latitude: 43.337, longitude: 17.815 });
 });
 
 test("an item is called by its place, a free one by its own title", () => {

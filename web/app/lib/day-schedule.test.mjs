@@ -131,10 +131,10 @@ test("a missed fixed time can move to the next five minutes, but not past midnig
 test("the summary has the end of the day and the travel, once both are known", () => {
   const items = [stop("a", 0), stop("b", 1), stop("c", 2)];
 
-  assert.deepEqual(summaryOf(plan(items)), { end: 650, travelMinutes: 20 });
-  assert.deepEqual(summaryOf(plan(items, { [legKey("a", "b", null)]: "pending" })), { end: null, travelMinutes: null });
+  assert.deepEqual(summaryOf(plan(items)), { end: 650, travelMinutes: 20, travelMetres: 900 });
+  assert.deepEqual(summaryOf(plan(items, { [legKey("a", "b", null)]: "pending" })), { end: null, travelMinutes: null, travelMetres: null });
   // A fixed time brings the end of the day back, but not the travel before it.
   const fixed = [items[0], items[1], { ...items[2], startTime: "12:00:00" }];
-  assert.deepEqual(summaryOf(plan(fixed, { [legKey("a", "b", null)]: "pending" })), { end: 750, travelMinutes: null });
-  assert.deepEqual(summaryOf([]), { end: null, travelMinutes: 0 });
+  assert.deepEqual(summaryOf(plan(fixed, { [legKey("a", "b", null)]: "pending" })), { end: 750, travelMinutes: null, travelMetres: null });
+  assert.deepEqual(summaryOf([]), { end: null, travelMinutes: 0, travelMetres: 0 });
 });

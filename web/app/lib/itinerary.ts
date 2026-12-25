@@ -136,7 +136,32 @@ export function plannedDays(days: readonly TripDay[]): Map<string, number[]> {
   return planned;
 }
 
+/* ---------- "Add to a day" on the page of a destination ---------- */
+
+export type DayChoice = { day: TripDay; count: number; state: "available" | "added" | "full" };
+
+/** The days a place can go to. One that has it already can be chosen again: the same place may be visited twice. */
+export function dayChoices({ days }: { days: readonly TripDay[] }, placeId: string): DayChoice[] {
+  return days.map((day) => {
+    const count = day.items.length;
+    const added = day.items.some(({ place }) => place?.id === placeId);
+    return { day, count, state: count >= ITINERARY_LIMITS.itemsPerDay ? "full" : added ? "added" : "available" };
+  });
+}
+
+/** The day that the end of an address leads to ("#day-2", the id of the day on the page); null when the trip has no such day. */
+export function dayOfHash(hash: string, dayCount: number): number | null {
+  const dayNumber = Number(/^#day-([1-9]\d?)$/.exec(hash)?.[1]);
+  return dayNumber <= dayCount ? dayNumber : null;
+}
+
+/* ---------- Where things are ---------- */
+
 type Point = { latitude: number; longitude: number };
+/** A destination that was imported without coordinates has no known location. */
+type MaybePlaced = { latitude: number | null; longitude: number | null };
+
+export const isPlaced = <T extends MaybePlaced>(option: T): option is T & Point => option.latitude !== null && option.longitude !== null;
 
 const EARTH_RADIUS_KM = 6371;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -160,13 +185,27 @@ export function lastPlaceBefore(days: readonly TripDay[], dayNumber: number, pos
 }
 
 /** The option closest to `point`; those without a known location are left out. */
-export function nearestTo<T extends { latitude: number | null; longitude: number | null }>(options: readonly T[], point: Point): T | null {
-  let nearest: T | null = null;
+export function nearestTo<T extends MaybePlaced>(options: readonly T[], point: Point): (T & Point) | null {
+  let nearest: (T & Point) | null = null;
   let nearestKm = Number.POSITIVE_INFINITY;
-  for (const option of options) {
-    if (option.latitude === null || option.longitude === null) continue;
-    const km = distanceBetween(point, { latitude: option.latitude, longitude: option.longitude });
+  for (const option of options.filter(isPlaced)) {
+    const km = distanceBetween(point, option);
     if (km < nearestKm) [nearest, nearestKm] = [option, km];
   }
   return nearest;
+}
+
+/** Where a day is: at its first place, else where the days before it ended, else at the first destination of the trip. */
+export function placeOfDay({ days, destinations }: { days: readonly TripDay[]; destinations: readonly MaybePlaced[] }, dayNumber: number): Point | null {
+  const items = inOrder(days.find((day) => day.dayNumber === dayNumber)?.items ?? []);
+  return items.find((item) => item.place)?.place ?? lastPlaceBefore(days, dayNumber, 0) ?? destinations.find(isPlaced) ?? null;
+}
+
+const SAME_WEATHER_KM = 15;
+
+/** Where to ask for the weather of a place. Close to a destination of the trip it is that destination, so a whole stay asks once. */
+export function weatherPoint(place: Point, destinations: readonly MaybePlaced[]): Point {
+  const nearest = nearestTo(destinations, place);
+  const { latitude, longitude } = nearest && distanceBetween(place, nearest) <= SAME_WEATHER_KM ? nearest : place;
+  return { latitude, longitude };
 }

@@ -3,40 +3,56 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, type ReactNode, type RefObject, useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, type RefObject, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../components/auth-provider";
 import { useLanguage } from "../../components/language-provider";
 import { Arrow } from "../../components/tok/arrow";
-import { MagneticButton } from "../../components/tok/magnetic-link";
 import { easeOutExpo } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
 import { TripDialog } from "../../components/trips/trip-dialog";
-import { TripForm } from "../../components/trips/trip-form";
-import type { TripRequest, TripSummary } from "../../lib/api";
+import type { TripSummary } from "../../lib/api";
 import { getAuthModeHref } from "../../lib/auth-return-to";
-import { formatTripDates, text } from "../../lib/i18n";
-import { draftFromDestination, holdsDestination, localToday, TRIP_LIMITS, type TripChoice, tripChoices, type TripProblem } from "../../lib/trips";
-import { addTripDestination, createTrip, listTrips, useSessionExpiry } from "../../trips/trip-api";
+import { text } from "../../lib/i18n";
+import { holdsDestination, TRIP_LIMITS, tripChoices } from "../../lib/trips";
+import { addTripDestination, useSessionExpiry } from "../../trips/trip-api";
+import { dayElementId } from "../../trips/[id]/use-days-on-screen";
+import { AddToDay, type PlannedPlace } from "./add-to-day";
+import { type PlannedDestination, TripChooser } from "./trip-chooser";
 import styles from "./add-to-plan.module.css";
 
-type Destination = { id: string; slug: string; name: string; suggestedStayMinDays: number; suggestedStayRecommendedDays?: number | null };
-type SavedTrip = Pick<TripSummary, "id" | "title" | "destinations">;
-type AddToPlanState = { guest: boolean; disabled: boolean; open(opener: HTMLElement): void };
+type AddedPlace = { placeId: string; trip: TripSummary; dayNumber: number };
+type AddToPlanState = {
+  guest: boolean;
+  disabled: boolean;
+  /** The last place that was put in a day, until something else is added. */
+  added: AddedPlace | null;
+  /** Without a place it is the destination that is added. */
+  open(opener: HTMLElement, place?: PlannedPlace): void;
+};
 
 const AddToPlanContext = createContext<AddToPlanState | null>(null);
 
+function useAddToPlan(): AddToPlanState {
+  const plan = useContext(AddToPlanContext);
+  if (!plan) throw new Error("Adding to a plan must be rendered inside AddToPlanProvider.");
+  return plan;
+}
+
 /**
- * One dialog and one outcome message for every "Dodaj u plan" button on the page. Guests go to login and
- * come back here; everyone else stays on the page after adding.
+ * One dialog for every "Dodaj u plan" and "Dodaj u dan" button on the page. Guests go to login and come back here;
+ * everyone else stays on the page after adding.
  */
-export function AddToPlanProvider({ children, ...destination }: Destination & { children: ReactNode }) {
+export function AddToPlanProvider({ children, ...destination }: PlannedDestination & { children: ReactNode }) {
   const { status } = useAuth();
   const labels = text[useLanguage()].trips;
   const router = useRouter();
   const reduce = useReducedMotion();
   const titleId = useId();
-  const [open, setOpen] = useState(false);
-  const [savedTrip, setSavedTrip] = useState<SavedTrip | null>(null);
+  const [adding, setAdding] = useState<"destination" | PlannedPlace | null>(null);
+  const [savedTrip, setSavedTrip] = useState<TripSummary | null>(null);
+  const [added, setAdded] = useState<AddedPlace | null>(null);
+  /** The trip of the last place, also once its message is gone. */
+  const [lastTrip, setLastTrip] = useState<TripSummary | null>(null);
   /** Set while a trip is being saved: the dialog stays, and no second request starts. */
   const busyRef = useRef(false);
   const openerRef = useRef<HTMLElement>(null);
@@ -46,16 +62,18 @@ export function AddToPlanProvider({ children, ...destination }: Destination & { 
   const value = useMemo<AddToPlanState>(() => ({
     guest: status === "guest",
     disabled: status === "checking",
-    open(opener) {
+    added,
+    open(opener, place) {
       if (status === "guest") {
         router.push(getAuthModeHref("/login", pagePath));
         return;
       }
       openerRef.current = opener;
       setSavedTrip(null);
-      setOpen(true);
+      setAdded(null);
+      setAdding(place ?? "destination");
     },
-  }), [pagePath, router, status]);
+  }), [added, pagePath, router, status]);
 
   // The closing dialog gives the focus back to its button first; the message is far from it in the tab order,
   // so the focus moves on to the message, and returns to the button when the message is closed.
@@ -69,20 +87,24 @@ export function AddToPlanProvider({ children, ...destination }: Destination & { 
   }
 
   function close() {
-    if (!busyRef.current) setOpen(false);
-  }
-
-  function onSaved(trip: SavedTrip) {
-    busyRef.current = false;
-    setOpen(false);
-    setSavedTrip(trip);
+    if (!busyRef.current) setAdding(null);
   }
 
   return (
     <AddToPlanContext.Provider value={value}>
       {children}
-      <TripDialog open={open} onClose={close} labelledBy={titleId}>
-        <TripChooser destination={destination} titleId={titleId} busyRef={busyRef} onClose={close} onSaved={onSaved} />
+      <TripDialog open={adding !== null} onClose={close} labelledBy={titleId}>
+        {adding === "destination" ? (
+          <AddDestination
+            destination={destination} titleId={titleId} busyRef={busyRef} onClose={close}
+            onSaved={(trip) => { setAdding(null); setSavedTrip(trip); }}
+          />
+        ) : adding && (
+          <AddToDay
+            place={adding} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
+            onAdded={(trip, dayNumber) => { setAdding(null); setLastTrip(trip); setAdded({ placeId: adding.id, trip, dayNumber }); }}
+          />
+        )}
       </TripDialog>
       {/* Stays until closed: it holds a link, and a message that leaves by itself is easy to miss. */}
       <div role="status" className={styles.notice}>
@@ -109,18 +131,26 @@ export function AddToPlanProvider({ children, ...destination }: Destination & { 
   );
 }
 
-/** Tok pill that opens the shared dialog. */
+/** Tok pill that opens the shared dialog for the destination of the page. */
 export function AddToPlanButton() {
-  const plan = useContext(AddToPlanContext);
   const labels = text[useLanguage()].trips.add;
-  if (!plan) throw new Error("AddToPlanButton must be rendered inside AddToPlanProvider.");
+  return <AddButton label={labels.button} loginRequired={labels.loginRequired} />;
+}
 
+/** The same for one place of the destination. */
+export function AddToDayButton({ place }: { place: PlannedPlace }) {
+  const labels = text[useLanguage()].trips.add;
+  return <AddButton place={place} label={labels.dayButton} loginRequired={labels.dayLoginRequired} />;
+}
+
+function AddButton({ place, label, loginRequired }: { place?: PlannedPlace; label: string; loginRequired: string }) {
+  const plan = useAddToPlan();
   return (
     <button
       type="button" className={`${tok.ghost} ${tok.small}`} disabled={plan.disabled} aria-haspopup={plan.guest ? undefined : "dialog"}
-      title={plan.guest ? labels.loginRequired : undefined} onClick={(event) => plan.open(event.currentTarget)}
+      title={plan.guest ? loginRequired : undefined} onClick={(event) => plan.open(event.currentTarget, place && { id: place.id, name: place.name })}
     >
-      <span className={tok.buttonLabel}>{labels.button}</span>
+      <span className={tok.buttonLabel}>{label}</span>
       <span className={tok.buttonIcon}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -130,139 +160,55 @@ export function AddToPlanButton() {
   );
 }
 
-type ChooserProps = {
-  destination: Destination;
+/** Where the place went. It stands beside the place: the page's own message is behind the places on the whole screen. */
+export function AddedToDay({ placeId }: { placeId: string }) {
+  const labels = text[useLanguage()].trips.add;
+  const { added } = useAddToPlan();
+  return (
+    <p role="status" className={styles.added}>
+      {added?.placeId === placeId && (
+        <>
+          <span>{labels.dayDone(added.trip.title, added.dayNumber)}</span>
+          <Link href={`/trips/${added.trip.id}#${dayElementId(added.dayNumber)}`} className={styles.noticeLink}>{labels.open}<Arrow size={16} /></Link>
+        </>
+      )}
+    </p>
+  );
+}
+
+type DestinationProps = {
+  destination: PlannedDestination;
   titleId: string;
   busyRef: RefObject<boolean>;
   onClose(): void;
-  onSaved(trip: SavedTrip): void;
+  onSaved(trip: TripSummary): void;
 };
-type Load = { status: "loading" | "error" } | { status: "ready"; choices: TripChoice[] };
 
-/** Pick one of the trips ahead, or start a new one; with no trip to pick it is the new-trip form at once. */
-function TripChooser({ destination, titleId, busyRef, onClose, onSaved }: ChooserProps) {
-  const language = useLanguage();
-  const labels = text[language].trips;
+function AddDestination({ destination, titleId, busyRef, onClose, onSaved }: DestinationProps) {
+  const labels = text[useLanguage()].trips;
   const { token } = useAuth();
   const expireSession = useSessionExpiry(`/destinations/${destination.slug}`);
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const [retrying, setRetrying] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [addingId, setAddingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
 
-  const onSessionExpired = useEffectEvent(expireSession);
-  const choices = load.status === "ready" ? load.choices : [];
-  const view = load.status !== "ready" ? load.status : creating || choices.length === 0 ? "form" : "list";
-
-  useEffect(() => {
-    // Another request on the page found the session expired and signed out; nothing here can load or save.
-    if (!token) return onSessionExpired();
-    const controller = new AbortController();
-    listTrips(token, controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setRetrying(false);
-        if (result.ok) setLoad({ status: "ready", choices: tripChoices(result.data, destination.id, localToday(new Date())) });
-        else if (result.problem.kind === "session") onSessionExpired();
-        else setLoad({ status: "error" });
-      })
-      .catch((reason: unknown) => {
-        if (!controller.signal.aborted) throw reason;
-      });
-    return () => controller.abort();
-  }, [attempt, destination.id, token]);
-
-  // Each view replaces the one that had the focus, so it moves to the new heading.
-  useEffect(() => {
-    if (view !== "loading") document.getElementById(titleId)?.focus();
-  }, [titleId, view]);
-
-  async function add(trip: TripSummary) {
-    if (!token || busyRef.current) return;
-    busyRef.current = true;
-    setAddingId(trip.id);
-    setError("");
+  async function add(trip: TripSummary): Promise<string | null> {
+    if (!token) return null;
     const result = await addTripDestination(token, trip.id, destination.id);
-    if (result.ok) return onSaved(result.data);
-    busyRef.current = false;
-    if (result.problem.kind === "session") return expireSession();
-    setAddingId(null);
-    const { kind } = result.problem;
-    if (kind === "destination-limit") setError(labels.form.destinationLimit(TRIP_LIMITS.destinations));
-    else if (kind === "destination-not-found") setError(labels.add.notPlannable);
-    else setError(kind === "not-found" ? labels.add.gone : labels.add.error);
-  }
-
-  async function create(request: TripRequest): Promise<TripProblem | null> {
-    if (!token) return { kind: "session" };
-    busyRef.current = true;
-    const result = await createTrip(token, request);
     if (result.ok) {
       onSaved(result.data);
       return null;
     }
-    busyRef.current = false;
-    if (result.problem.kind === "session") expireSession();
-    return result.problem;
-  }
-
-  if (view === "form") {
-    return (
-      <TripForm
-        initial={draftFromDestination(destination)} titleId={titleId} submit={create}
-        onCancel={choices.length > 0 ? () => setCreating(false) : onClose}
-      />
-    );
+    switch (result.problem.kind) {
+      case "session": expireSession(); return null;
+      case "destination-limit": return labels.form.destinationLimit(TRIP_LIMITS.destinations);
+      case "destination-not-found": return labels.add.notPlannable;
+      case "not-found": return labels.add.gone;
+      default: return labels.add.error;
+    }
   }
 
   return (
-    <div className={styles.chooser}>
-      <h2 id={titleId} tabIndex={-1} className={styles.title}>{labels.add.title(destination.name)}</h2>
-      {view === "loading" && <p role="status" className={styles.text}>{labels.loading}</p>}
-      {view === "error" && (
-        <>
-          <p role="alert" className={styles.text}>{labels.loadError}</p>
-          <div>
-            <MagneticButton variant="ghost" pending={retrying} onClick={() => { setRetrying(true); setAttempt((current) => current + 1); }}>
-              {labels.retry}
-            </MagneticButton>
-          </div>
-        </>
-      )}
-      {view === "list" && (
-        <>
-          <ul className={styles.trips}>
-            {choices.map(({ trip, state }) => {
-              const copy = (
-                <span className={styles.tripCopy}>
-                  <span className={styles.tripTitle}>{trip.title}</span>
-                  <span className={styles.tripDates}>{formatTripDates(trip.startDate, trip.endDate, trip.dayCount, language)}</span>
-                </span>
-              );
-              return (
-                <li key={trip.id}>
-                  {state === "added" ? (
-                    <Link href={`/trips/${trip.id}`} className={styles.trip}>{copy}<span className={styles.tripState}>{labels.add.added}</span></Link>
-                  ) : state === "full" ? (
-                    <div className={styles.trip} data-full="">{copy}<span className={styles.tripState}>{labels.add.full(TRIP_LIMITS.destinations)}</span></div>
-                  ) : (
-                    <button type="button" className={styles.trip} aria-busy={addingId === trip.id || undefined} onClick={() => void add(trip)}>
-                      {copy}
-                      {addingId === trip.id && <span className={styles.tripState}>{labels.add.adding}</span>}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <div role="alert">{error && <p className={styles.error}>{error}</p>}</div>
-          <div className={styles.actions}>
-            <MagneticButton variant="ghost" onClick={() => { if (!busyRef.current) { setError(""); setCreating(true); } }}>{labels.newTrip}</MagneticButton>
-          </div>
-        </>
-      )}
-    </div>
+    <TripChooser
+      title={labels.add.title(destination.name)} titleId={titleId} destination={destination} busyRef={busyRef}
+      choose={(trips, today) => tripChoices(trips, destination.id, today)} onPick={add} onCreated={onSaved} onClose={onClose}
+    />
   );
 }

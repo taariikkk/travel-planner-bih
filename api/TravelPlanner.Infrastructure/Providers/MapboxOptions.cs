@@ -7,6 +7,9 @@ public sealed class MapboxOptions
     public string BaseUrl { get; init; } = "https://api.mapbox.com/";
     public string? AccessToken { get; init; }
     public int TimeoutSeconds { get; init; } = 10;
-    /// <summary>3,000 a day stays below the 100,000 free Directions requests a month.</summary>
-    public int DailyRequestLimit { get; init; } = 3000;
+    /// <summary>
+    /// 300 a day stays below the 10,000 Directions requests a month of an account without a payment method.
+    /// Over that Mapbox turns off all of its services, the maps included.
+    /// </summary>
+    public int DailyRequestLimit { get; init; } = 300;
 }

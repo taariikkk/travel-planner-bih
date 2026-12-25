@@ -25,8 +25,11 @@ import styles from "./trip.module.css";
 
 type Load = { status: "loading" | "error" | "not-found" } | { status: "ready"; sync: ItinerarySync; routes: DayRoutes };
 
-/** One trip: its dates, travellers and destinations, the plan of its days, and the dialogs that edit and delete it. */
-export function TripView({ id }: { id: string }) {
+/**
+ * One trip: its dates, travellers and destinations, the plan of its days, and the dialogs that edit and delete it.
+ * `mapToken` is Mapbox's public token; without one the trip works, but shows no map.
+ */
+export function TripView({ id, mapToken }: { id: string; mapToken: string | null }) {
   const labels = text[useLanguage()].trips;
   const { token } = useAuth();
   const expireSession = useSessionExpiry(`/trips/${id}`);
@@ -64,7 +67,7 @@ export function TripView({ id }: { id: string }) {
     setAttempt((current) => current + 1);
   }
 
-  if (load.status === "ready" && token) return <TripScreen id={id} token={token} sync={load.sync} routes={load.routes} onSessionExpired={expireSession} />;
+  if (load.status === "ready" && token) return <TripScreen id={id} token={token} mapToken={mapToken} sync={load.sync} routes={load.routes} onSessionExpired={expireSession} />;
   if (load.status === "not-found") return <MissingTrip />;
   if (load.status === "error") {
     return (
@@ -93,9 +96,9 @@ function MissingTrip() {
   return <TripState title={labels.notFound}><MagneticLink href="/trips">{labels.back}</MagneticLink></TripState>;
 }
 
-type ScreenProps = { id: string; token: string; sync: ItinerarySync; routes: DayRoutes; onSessionExpired(): void };
+type ScreenProps = { id: string; token: string; mapToken: string | null; sync: ItinerarySync; routes: DayRoutes; onSessionExpired(): void };
 
-function TripScreen({ id, token, sync, routes, onSessionExpired }: ScreenProps) {
+function TripScreen({ id, token, mapToken, sync, routes, onSessionExpired }: ScreenProps) {
   const language = useLanguage();
   const labels = text[language].trips;
   const router = useRouter();
@@ -148,53 +151,57 @@ function TripScreen({ id, token, sync, routes, onSessionExpired }: ScreenProps) 
     transition: { duration: 0.9, delay, ease: easeOutExpo },
   });
 
+  const intro = (
+    <>
+      <Link href="/trips" className={styles.back}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M20 12H5m6 6-6-6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        {labels.details.back}
+      </Link>
+
+      <header className={styles.intro}>
+        <div className={styles.introCopy}>
+          <h1 className={styles.title}>
+            <span className={tok.lineMask}>
+              <motion.span
+                className={tok.line}
+                initial={reduce ? false : { y: LINE_HIDDEN }}
+                animate={{ y: "0%" }}
+                transition={{ duration: 1.1, delay: 0.1, ease: easeOutExpo }}
+              >
+                {trip.title}
+              </motion.span>
+            </span>
+          </h1>
+          <motion.div className={styles.facts} {...reveal(0.35)}>
+            <p className={styles.dates}>{formatTripDates(trip.startDate, trip.endDate, trip.dayCount, language)}</p>
+            <p className={styles.travelers}>{labels.travelers(trip.travelers)}</p>
+            {trip.destinations.length > 0 ? (
+              <ol className={styles.destinations} aria-label={labels.form.destinations}>
+                {trip.destinations.map((destination) => (
+                  <li key={destination.id}>
+                    <Link href={`/destinations/${encodeURIComponent(destination.slug)}`} className={styles.destination}>{destination.name}</Link>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className={styles.travelers}>{labels.noDestinations}</p>}
+            <div className={styles.actions}>
+              <MagneticButton variant="ghost" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("edit"); }}>{labels.details.edit}</MagneticButton>
+              <MagneticButton variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("delete"); }}>{labels.details.delete}</MagneticButton>
+              <p className={styles.saved} aria-live="polite">{saved ? labels.details.saved : ""}</p>
+            </div>
+          </motion.div>
+        </div>
+        <TripArch destination={trip.destinations[0]} sizes="(min-width: 960px) 200px, (min-width: 600px) 260px, 116px" className={styles.introArch} />
+      </header>
+    </>
+  );
+
   return (
     <main className={styles.page}>
       <div className={styles.inner}>
-        <Link href="/trips" className={styles.back}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M20 12H5m6 6-6-6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          {labels.details.back}
-        </Link>
-
-        <header className={styles.intro}>
-          <div className={styles.introCopy}>
-            <h1 className={styles.title}>
-              <span className={tok.lineMask}>
-                <motion.span
-                  className={tok.line}
-                  initial={reduce ? false : { y: LINE_HIDDEN }}
-                  animate={{ y: "0%" }}
-                  transition={{ duration: 1.1, delay: 0.1, ease: easeOutExpo }}
-                >
-                  {trip.title}
-                </motion.span>
-              </span>
-            </h1>
-            <motion.div className={styles.facts} {...reveal(0.35)}>
-              <p className={styles.dates}>{formatTripDates(trip.startDate, trip.endDate, trip.dayCount, language)}</p>
-              <p className={styles.travelers}>{labels.travelers(trip.travelers)}</p>
-              {trip.destinations.length > 0 ? (
-                <ol className={styles.destinations} aria-label={labels.form.destinations}>
-                  {trip.destinations.map((destination) => (
-                    <li key={destination.id}>
-                      <Link href={`/destinations/${encodeURIComponent(destination.slug)}`} className={styles.destination}>{destination.name}</Link>
-                    </li>
-                  ))}
-                </ol>
-              ) : <p className={styles.travelers}>{labels.noDestinations}</p>}
-              <div className={styles.actions}>
-                <MagneticButton variant="ghost" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("edit"); }}>{labels.details.edit}</MagneticButton>
-                <MagneticButton variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("delete"); }}>{labels.details.delete}</MagneticButton>
-                <p className={styles.saved} aria-live="polite">{saved ? labels.details.saved : ""}</p>
-              </div>
-            </motion.div>
-          </div>
-          <TripArch destination={trip.destinations[0]} sizes="(min-width: 960px) 44vw, (min-width: 600px) 260px, 116px" className={styles.introArch} />
-        </header>
-
-        <Itinerary sync={sync} snapshot={snapshot} routes={routes} />
+        <Itinerary intro={intro} mapToken={mapToken} sync={sync} snapshot={snapshot} routes={routes} />
       </div>
 
       <TripDialog open={dialog === "edit"} onClose={closeForm} labelledBy={`${ids}-form`}>

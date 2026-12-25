@@ -1,42 +1,57 @@
 /* The plan of a trip: every day on one river, with the times beside it. Days are rings on the line, places its
    numbered stops, free items the diamonds between them, and the river runs longer where the way does. */
+.itinerary, .notices { --dock: clamp(280px, 32dvh, 380px); }
 .itinerary {
-  --strip-h: 0px;
-  /* What sticks to the top of the screen; a focused or linked element stops below it. */
-  --covered: calc(var(--chrome-top, 88px) + var(--strip-h) + 20px);
-  display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 760px); align-items: start; gap: 28px clamp(32px, 5vw, 88px);
-  margin-top: clamp(72px, 11vh, 128px); padding-top: 32px; border-top: 1px solid var(--hairline);
+  --strip-h: 60px;
+  /* What lies over the top and the foot of the screen; a focused or linked element stops between them. */
+  --covered: calc(var(--chrome-top, 88px) + var(--strip-h) + 20px); --under: 110px;
+  /* The header and the days on the left, the map that follows them on the right. Below 960px the map lies over the page. */
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); align-items: start; gap: clamp(24px, 3.6vw, 64px);
 }
-.side { position: sticky; top: calc(var(--chrome-top, 88px) + 24px); display: grid; gap: 22px; transition: top .6s var(--ease-out); }
-.title { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; letter-spacing: -.02em; }
-.title:focus { outline: none; }
+.itinerary[data-map="dock"] { --under: calc(var(--dock) + 40px); padding-bottom: var(--dock); }
+.plan { min-width: 0; }
+/* As tall as the plan, so the map can go along with it to the end. */
+.mapSlot { align-self: stretch; min-width: 0; }
 
 /* ---------- Every day of the trip ---------- */
-.stripTrack {
-  position: relative; display: grid; gap: 2px; max-height: calc(100dvh - var(--chrome-top, 88px) - 140px); margin: 0; padding: 4px;
-  overflow-y: auto; overscroll-behavior: contain; list-style: none; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent;
+.strip {
+  --edge: 14px;
+  position: sticky; z-index: 20; top: var(--chrome-top, 88px); margin: clamp(28px, 4.5vh, 48px) calc(var(--edge) * -1) 0;
+  background: linear-gradient(var(--night) 82%, transparent); transition: top .6s var(--ease-out);
 }
+.stripTrack {
+  position: relative; display: flex; gap: 4px; margin: 0; padding: 7px var(--edge); overflow: auto hidden; overscroll-behavior: contain auto; list-style: none; scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
+}
+.stripTrack::-webkit-scrollbar { display: none; }
+.stripTrack li { flex: none; }
 .stripDay {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-height: 44px; padding: 11px 16px; border-radius: 22px;
-  color: var(--mist); font-size: 14.5px; line-height: 1.5; transition: color .3s var(--ease-out), background-color .3s var(--ease-out);
+  display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 11px 14px; border: 0; border-radius: 22px; background: transparent;
+  color: var(--mist); font-size: 14.5px; line-height: 1.5; white-space: nowrap; transition: color .3s var(--ease-out), background-color .3s var(--ease-out);
 }
 .stripDay:focus-visible { outline-offset: 0; }
 .stripDay::before { content: ""; align-self: center; width: 7px; height: 7px; border: 1.5px solid var(--jade); border-radius: 50%; }
 .stripDay[data-planned]::before { background: var(--jade); }
 .stripDay[aria-current] { background: var(--jade-wash); color: var(--limestone); }
 .stripDate { color: var(--stone); font-size: 13px; font-variant-numeric: tabular-nums; }
+/* The same days over the open map, in the bar that has its own background. */
+.mapStrip { --edge: 14px; flex: 1; min-width: 0; }
+.mapStrip .stripTrack { padding-block: 0; }
 
 /* ---------- A day. No stacking context here: an item dragged out of it must stay above the next one. ---------- */
-.days { min-width: 0; container: itinerary / inline-size; }
+.days { min-width: 0; margin-top: 22px; container: itinerary / inline-size; }
 .day {
   --when: 46px; --rail: 28px; --rail-gap: 14px;
   /* Where the river and the words beside it start. */
   --river: calc(var(--when) + var(--rail-gap)); --words: calc(var(--river) + var(--rail) + var(--rail-gap));
-  position: relative; padding-bottom: 44px; scroll-margin-top: var(--covered);
+  scroll-margin-top: var(--covered);
 }
-.day:last-child { padding-bottom: 0; }
-.day::before { content: ""; position: absolute; top: 17px; bottom: -17px; left: calc(var(--river) + var(--rail) / 2 - .5px); width: 1px; background: rgb(93 193 172 / 40%); }
-.day:last-child::before { bottom: 24px; }
+.dayBody { position: relative; padding-bottom: 44px; }
+.day:last-child .dayBody { padding-bottom: 0; }
+/* The map shows the day in the upper half of the screen, and the last one could never get there by itself. */
+.itinerary:is([data-map="side"], [data-map="dock"]) .day:last-child:not(:first-child) { min-height: 58dvh; }
+.dayBody::before { content: ""; position: absolute; top: 17px; bottom: -17px; left: calc(var(--river) + var(--rail) / 2 - .5px); width: 1px; background: rgb(93 193 172 / 40%); }
+.day:last-child .dayBody::before { bottom: 24px; }
 .dayHead { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 0 0 10px var(--words); }
 .dayHead::before {
   content: ""; position: absolute; top: 10px; left: calc(var(--river) + var(--rail) / 2 - 7px); width: 14px; height: 14px;
@@ -58,7 +73,7 @@
 .emptyDay { align-self: center; margin: 0; padding-left: var(--words); color: var(--mist); font-size: 14.5px; line-height: 1.55; pointer-events: none; }
 
 /* ---------- An item ---------- */
-.item { position: relative; border-radius: 20px; scroll-margin-block: var(--covered) 110px; }
+.item { position: relative; border-radius: 20px; scroll-margin-block: var(--covered) var(--under); }
 .item:focus { outline: none; }
 .item:focus-visible, .item[data-held="keyboard"] { z-index: 2; }
 /* The outline goes around the stop alone, not around the way before it. */
@@ -81,11 +96,16 @@
   display: grid; place-items: center; width: var(--rail); height: var(--rail); margin-top: 7px; border-radius: 50%;
   background: var(--jade); color: var(--night); font-size: 13px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
 }
+/* The number of a place shows it on the map. It stays small, but a finger has all the room around it. */
+button.mark { position: relative; padding: 0; border: 0; transition: background-color .25s var(--ease-out); }
+button.mark::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.item[data-on] button.mark { background: var(--limestone); }
+.mark:focus-visible { outline-offset: 3px; }
 .mark[data-free] { width: 14px; height: 14px; margin: 14px 7px 0; border: 1.5px solid var(--jade); border-radius: 3px; background: var(--night); transform: rotate(45deg); }
 .copy { min-width: 0; }
 .open {
   display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 7px 0; border: 0; border-radius: 12px; background: transparent; color: var(--limestone);
-  text-align: left; scroll-margin-block: var(--covered) 110px;
+  text-align: left; scroll-margin-block: var(--covered) var(--under);
 }
 .name { font-size: 17px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; transition: color .3s var(--ease-out); }
 .facts { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--mist); font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
@@ -127,7 +147,7 @@
 .tools { display: flex; margin-right: -12px; }
 .grip, .more { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--stone); }
 .grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.more { scroll-margin-block: var(--covered) 110px; transition: background-color .3s var(--ease-out), color .3s var(--ease-out); }
+.more { scroll-margin-block: var(--covered) var(--under); transition: background-color .3s var(--ease-out), color .3s var(--ease-out); }
 .more:focus-visible { outline-offset: -2px; }
 .more[aria-expanded="true"] { background: var(--night-high); color: var(--limestone); }
 .itinerary[data-dragging] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
@@ -147,7 +167,7 @@
 .field label, .fieldLabel { color: var(--stone); font-size: 13px; line-height: 1.4; }
 .input {
   width: 100%; min-height: 48px; padding: 11px 16px; border: 1px solid var(--hairline-strong); border-radius: 16px; background: var(--night-deep);
-  color: var(--limestone); font: 400 16px/1.5 var(--font-body); caret-color: var(--jade); color-scheme: dark; scroll-margin-block: var(--covered) 110px;
+  color: var(--limestone); font: 400 16px/1.5 var(--font-body); caret-color: var(--jade); color-scheme: dark; scroll-margin-block: var(--covered) var(--under);
   transition: border-color .4s var(--ease-out), box-shadow .4s var(--ease-out);
 }
 .input[type="time"] { width: 150px; }
@@ -171,7 +191,7 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
 .dayFoot { display: grid; justify-items: start; padding-top: 4px; }
 .add {
   margin-left: var(--river); display: flex; align-items: center; gap: var(--rail-gap); min-height: 44px; padding: 0 14px 0 0; border: 0; border-radius: 999px; background: transparent;
-  color: var(--jade); font-size: 15px; font-weight: 500; line-height: 1.4; text-align: left; scroll-margin-block: var(--covered) 110px;
+  color: var(--jade); font-size: 15px; font-weight: 500; line-height: 1.4; text-align: left; scroll-margin-block: var(--covered) var(--under);
 }
 .addMark {
   display: grid; flex: none; place-items: center; width: var(--rail); height: var(--rail); border: 1.5px solid var(--jade); border-radius: 50%; background: var(--night);
@@ -207,6 +227,10 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
   pointer-events: none; transition: opacity .25s var(--ease-out);
 }
 .itinerary[data-dragging] ~ .notices { opacity: 0; }
+/* Clear of the map: over the list beside it, above it, or above the button that opens it. */
+.itinerary[data-map="side"] ~ .notices { right: calc(50% + 12px); left: var(--page-gutter); }
+.itinerary[data-map="dock"] ~ .notices { bottom: calc(var(--dock) + 28px + env(safe-area-inset-bottom)); }
+.itinerary[data-map="button"] ~ .notices { bottom: calc(86px + env(safe-area-inset-bottom)); }
 .notice {
   display: flex; align-items: center; gap: 2px 14px; width: fit-content; max-width: min(620px, 100%); margin-inline: auto; padding: 6px 6px 6px 22px;
   border: 1px solid rgb(93 193 172 / 45%); border-radius: 28px; background: var(--night-high); color: var(--limestone);
@@ -231,7 +255,7 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
   .add:not([aria-disabled]):hover .addMark { border-color: var(--jade); background: var(--jade); color: var(--night); }
 }
 
-/* The list tightens by its own width, not the screen's: on wide screens the map will stand beside it. */
+/* The list tightens by its own width, not the screen's: on wide screens the map stands beside it. */
 @container itinerary (max-width: 480px) {
   .day { --when: 40px; --rail-gap: 12px; }
   /* Below the name everything has the whole width: the buttons stand over the end of its first line. */
@@ -246,30 +270,19 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
 }
 
 @media (max-width: 959px) {
-  /* Not a grid: there the strip could only stick within its own row. */
-  .itinerary { --strip-h: 60px; display: block; }
-  .side { display: contents; }
-  .title { margin-bottom: 14px; }
+  .itinerary { display: block; }
   .days { max-width: 760px; margin-top: 28px; }
   /* Across the whole screen, so nothing shows beside it while the days pass below. */
-  .strip {
-    position: sticky; z-index: 20; top: var(--chrome-top, 72px); margin-inline: calc(var(--page-gutter) * -1);
-    border-bottom: 1px solid var(--hairline); background: rgb(16 33 29 / 96%); transition: top .6s var(--ease-out);
-  }
-  .stripTrack {
-    display: flex; gap: 4px; max-height: none; padding: 7px var(--page-gutter); overflow: auto hidden; scrollbar-width: none;
-    mask-image: linear-gradient(90deg, transparent, #000 var(--page-gutter), #000 calc(100% - var(--page-gutter)), transparent);
-  }
-  .stripTrack::-webkit-scrollbar { display: none; }
-  .stripTrack li { flex: none; }
-  .stripDay { flex-wrap: nowrap; padding-inline: 14px; white-space: nowrap; }
+  .strip { --edge: var(--page-gutter); top: var(--chrome-top, 72px); border-bottom: 1px solid var(--hairline); background: rgb(16 33 29 / 96%); }
 }
 /* A phone on its side has no height to give away. */
 @media (max-width: 959px) and (max-height: 500px) {
   .itinerary { --strip-h: 0px; }
   .strip { position: static; }
+  /* Beside the button, which stands in the corner. */
+  .itinerary[data-map="button"] ~ .notices { right: 166px; bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .river[data-kind="pending"] path { animation: none; }
-  .side, .strip, .stripDay, .items, .stop::before, .name, .more, .mode, .mode::before, .input, .round, .done, .addMark, .notices { transition: none; }
+  .strip, .stripDay, .items, .stop::before, .name, .mark, .more, .mode, .mode::before, .input, .round, .done, .addMark, .notices { transition: none; }
 }

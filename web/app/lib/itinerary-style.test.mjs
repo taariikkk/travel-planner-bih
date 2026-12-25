@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const css = readFileSync(new URL("../trips/[id]/itinerary.module.css", import.meta.url), "utf8").replace(/\/\*[^]*?\*\//g, "");
-const [normal, reduced] = css.split(/@media \(prefers-reduced-motion: reduce\) \{/);
+const read = (file) => readFileSync(new URL(`../trips/[id]/${file}`, import.meta.url), "utf8").replace(/\/\*[^]*?\*\//g, "").split(/@media \(prefers-reduced-motion: reduce\) \{/);
+const [normal, reduced] = read("itinerary.module.css");
+const [light] = read("day-light.module.css");
 
-/** The declarations of the rule with exactly this selector. */
-function rule(selector) {
-  const found = [...normal.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.split(",").some((one) => one.trim() === selector));
-  return found?.[2] ?? assert.fail(`no rule for ${selector}`);
+/** The declarations of all rules with exactly this selector. */
+function rule(selector, css = normal) {
+  const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors.split(",").some((one) => one.trim() === selector));
+  assert.ok(found.length > 0, `no rule for ${selector}`);
+  return found.map(([, , declarations]) => declarations).join(";");
 }
 
 test("every animation stops for people who asked for less motion", () => {
@@ -23,4 +25,25 @@ test("the walk and drive buttons are not cut off by the way they stand in", () =
   assert.match(rule(".way"), /overflow:\s*hidden/);
   assert.equal(rule(".way").match(/padding-right:\s*(\d+)px/)?.[1], outside);
   assert.equal(rule(".way").match(/margin-right:\s*-(\d+)px/)?.[1], outside);
+});
+
+test("nothing around the days and the map gets a layer of its own", () => {
+  // A dragged item would go under the next day, and the docked map would stand in its column instead of on the screen.
+  for (const selector of [".itinerary", ".plan", ".mapSlot", ".day"]) {
+    assert.doesNotMatch(rule(selector), /(?<![\w-])(transform|translate|scale|rotate|filter|backdrop-filter|isolation|contain|container|perspective|will-change|z-index|opacity):/, selector);
+  }
+});
+
+test("a stop that is lit in the sky of a day stays under an item that is dragged over it", () => {
+  assert.match(rule(".block[data-on]", light), /z-index:/);
+  assert.match(rule(".sky", light), /isolation:\s*isolate/);
+});
+
+test("the weather has its line before it comes, so nothing below it moves", () => {
+  assert.match(rule(".light .weather", light), /min-height:\s*22px/);
+});
+
+test("the name of the stop under the mouse is not covered by the mark of now", () => {
+  const layer = (selector) => Number(rule(selector, light).match(/z-index:\s*(\d+)/)?.[1] ?? 0);
+  assert.ok(layer(".block:hover") > layer(".now"));
 });

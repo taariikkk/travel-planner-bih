@@ -64,14 +64,6 @@
   position: absolute; inset: 0; z-index: 1; display: grid; place-items: center;
   padding-left: var(--map-panel-inset, 0px); pointer-events: none;
 }
-.spinner {
-  width: 52px; height: 52px; border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0 62%, rgb(93 193 172 / 60%) 100%);
-  -webkit-mask: radial-gradient(circle, transparent 24px, #000 25px);
-  mask: radial-gradient(circle, transparent 24px, #000 25px);
-  animation: spin 1.4s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
 
 .overlay {
   position: absolute; inset: 0; z-index: 4; display: grid; place-items: center;
@@ -98,5 +90,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .canvas, .mode { transition: none; }
-  .spinner { animation: none; }
 }

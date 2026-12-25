@@ -123,13 +123,14 @@ export function daySchedule(items: readonly ItineraryItem[], legOf: (key: string
   });
 }
 
-/** When the day ends and how much of it is spent on the way. Null while a part of it is not known. */
-export function summaryOf(stops: readonly StopTimes[]): { end: number | null; travelMinutes: number | null } {
-  let travelMinutes: number | null = 0;
-  for (const { leg } of stops) {
-    if (leg && travelMinutes !== null) travelMinutes = leg.minutes === null ? null : travelMinutes + leg.minutes;
-  }
-  return { end: stops.at(-1)?.end ?? null, travelMinutes };
+/** When the day ends, how much of it is spent on the way and how long that way is. Null while a part of it is not known. */
+export function summaryOf(stops: readonly StopTimes[]): { end: number | null; travelMinutes: number | null; travelMetres: number | null } {
+  const legs = stops.flatMap((stop) => stop.leg ?? []);
+  const total = (of: (leg: DayLeg) => number | null) => legs.reduce<number | null>((sum, leg) => {
+    const value = of(leg);
+    return sum === null || value === null ? null : sum + value;
+  }, 0);
+  return { end: stops.at(-1)?.end ?? null, travelMinutes: total((leg) => leg.minutes), travelMetres: total((leg) => leg.metres) };
 }
 
 /** Minutes after midnight as "09:05". */
