@@ -4,17 +4,20 @@ import { Reorder, useDragControls } from "motion/react";
 import { type KeyboardEvent, useState } from "react";
 import { useLanguage } from "../../components/language-provider";
 import { springSnappy } from "../../components/tok/motion-presets";
+import tok from "../../components/tok/tok.module.css";
 import { PlaceIcon } from "../../destinations/[slug]/place-detail";
 import type { ItineraryDetails, ItineraryItem as Item, TripDay } from "../../lib/api";
+import { clockOf, type LegMode, moveTo, type StopTimes } from "../../lib/day-schedule";
 import { text } from "../../lib/i18n";
-import { defaultDuration, formatClock, formatDuration, itemName } from "../../lib/itinerary";
+import { formatClock, formatDuration, itemName } from "../../lib/itinerary";
 import { ItemEditor } from "./item-editor";
 import { type ItemAction, ItemMenu } from "./item-menu";
 import { ItineraryIcon } from "./itinerary-icon";
+import { LegRow } from "./leg-row";
 import styles from "./itinerary.module.css";
 
-/** Ids of the parts that take the focus after a change. */
-export const itemElementId = (itemId: string, part?: "open" | "menu") => (part ? `item-${itemId}-${part}` : `item-${itemId}`);
+/** Ids of the parts that take the focus after a change, and of the way before the item, which is measured. */
+export const itemElementId = (itemId: string, part?: "open" | "menu" | "way") => (part ? `item-${itemId}-${part}` : `item-${itemId}`);
 
 type Props = {
   item: Item;
@@ -22,12 +25,18 @@ type Props = {
   dayNumber: number;
   index: number;
   count: number;
-  /** Its number among the places of the day; free items have none. */
-  number: number | null;
+  stop: StopTimes;
+  /** The height of the way before it while an item is held; null when it is free to change. */
+  wayHeight: number | null;
+  /** Says how late the traveller is; `stop`, except while an item is held. */
+  late: StopTimes;
   held: "pointer" | "keyboard" | null;
   open: boolean;
   onOpen(open: boolean): void;
   onEdit(details: ItineraryDetails): void;
+  onMode(mode: LegMode): void;
+  /** Moves its fixed time to when the traveller can be there. */
+  onLater(time: string): void;
   onAction(action: ItemAction): void;
   onDragStart(): void;
   onDrop(): void;
@@ -35,14 +44,18 @@ type Props = {
 };
 
 /** One stop of a day. It moves by its grip, by keyboard (Reorder.Board has the arrow keys) and from its menu. */
-export function ItineraryItem({ item, days, dayNumber, index, count, number, held, open, onOpen, onEdit, onAction, onDragStart, onDrop, onItemKey }: Props) {
+export function ItineraryItem({
+  item, days, dayNumber, index, count, stop, wayHeight, late, held, open, onOpen, onEdit, onMode, onLater, onAction, onDragStart, onDrop, onItemKey,
+}: Props) {
   const language = useLanguage();
   const labels = text[language].trips.itinerary;
   const categories = text[language].destinationExtras.categories;
   const controls = useDragControls();
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const name = itemName(item);
-  const duration = formatDuration(item.durationMinutes ?? defaultDuration(item));
+  const duration = formatDuration(stop.minutes);
+  const arrival = stop.arrive === null ? null : clockOf(stop.arrive);
+  const later = late.late > 0 && late.arrive !== null ? moveTo(late.arrive) : null;
   const category = item.place ? categories[item.place.category as keyof typeof categories] ?? item.place.category : labels.freeItem;
   const editorId = `${itemElementId(item.id)}-editor`;
 
@@ -64,8 +77,12 @@ export function ItineraryItem({ item, days, dayNumber, index, count, number, hel
       dragListener={false} dragControls={controls} onDragStart={onDragStart} onDragEnd={onDrop}
       onKeyDown={onItemKey} onBlur={(event) => { if (held === "keyboard" && event.target === event.currentTarget) onDrop(); }}
     >
+      <LegRow id={itemElementId(item.id, "way")} name={name} stop={stop} height={wayHeight} onMode={onMode} />
       <div className={styles.stop}>
-        <span className={styles.mark} data-free={number === null || undefined} aria-hidden="true">{number}</span>
+        <p className={styles.when}>
+          {arrival && <><span className={tok.visuallyHidden}>{labels.arrival}: </span><span>{arrival.time}</span>{arrival.nextDay && <small>{labels.nextDay}</small>}</>}
+        </p>
+        <span className={styles.mark} data-free={stop.number === null || undefined} aria-hidden="true">{stop.number}</span>
         <div className={styles.copy}>
           <button
             type="button" id={itemElementId(item.id, "open")} className={styles.open} aria-expanded={open} aria-controls={open ? editorId : undefined}
@@ -74,10 +91,16 @@ export function ItineraryItem({ item, days, dayNumber, index, count, number, hel
             <span className={styles.name}>{name}</span>
             <span className={styles.facts}>
               <span>{item.place ? <PlaceIcon category={item.place.category} size={15} /> : <ItineraryIcon name="free" size={15} />}{category}</span>
-              <span>{item.durationMinutes === null ? labels.about(duration) : duration}</span>
+              <span>{stop.estimated ? labels.about(duration) : duration}</span>
               {item.startTime && <span className={styles.fixed}><ItineraryIcon name="clock" size={15} />{labels.fixedAt(formatClock(item.startTime))}</span>}
             </span>
           </button>
+          {late.late > 0 && (
+            <p className={styles.late}>
+              <span><ItineraryIcon name="alert" size={17} />{(late.arrive === null ? labels.lateAtLeast : labels.late)(formatDuration(late.late))}</span>
+              {later && <button type="button" className={styles.quiet} onClick={() => onLater(later)}>{labels.moveTo(later)}</button>}
+            </p>
+          )}
           {item.notes && !open && <p className={styles.notes}>{item.notes}</p>}
         </div>
         <div className={styles.tools}>

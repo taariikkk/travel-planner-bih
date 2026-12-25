@@ -358,7 +358,7 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   (`CK_ItineraryItem_*`, dužine kolona).
 - **Ekran itinerera** (`web/app/trips/[id]/`) je opisan u
   `docs/superpowers/specs/2026-12-23-itinerary-design.md`: raspored po širinama, dodir, tastatura i API.
-  Uređivanje dana je gotovo; mapa, ruta i živi raspored još nisu.
+  Uređivanje dana, ruta i živi raspored su gotovi; mapa još nije.
 - **Svaka izmjena plana u browseru ide kroz `createItinerarySync`** (`web/app/lib/itinerary-sync.ts`), ne
   direktno na API: odmah se vidi, a na server ide jedna po jedna. Ekran je zadnji odgovor servera plus izmjene
   koje čekaju, pa se neuspjela izmjena sama vrati. `stale-itinerary`, `day-not-found` i `item-not-found` prazne
@@ -368,6 +368,25 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 - **Pravila itinerera na klijentu** (trajanje po kategoriji, raspored dok se stavka drži, mjesto umetanja) su u
   `web/app/lib/itinerary.ts`. Prevlačenje je `Reorder.Board` iz `motion`; sekcija dana ne smije praviti svoj
   stacking context (transform, `z-index`), inače prevučena stavka ode ispod sljedećeg dana.
+- **Ruta dana** (`GET /api/trips/{id}/days/{dayNumber}/route`, `TripRouteService`) prima samo putovanje i dan,
+  nikad koordinate. Do 1,5 km zračne linije ide pješke, preko toga autom, osim ako stavka ima `travelMode`.
+  Uzastopne dionice istog načina idu u jedan Mapbox zahtjev. Dionica bez rute je `available: false`, a ostale
+  ostaju. Rute se **ne čuvaju** (baza, serverski keš, `localStorage`) i ne izvoze se; u browseru žive samo u
+  memoriji otvorene stranice (`day-routes.ts`). Uz rutu uvijek stoje upozorenje i "© Mapbox © OpenStreetMap".
+- **Limiti rute**: `trip-route` 30/min po korisniku (ne po IP-u, zato je `UseRateLimiter` iza
+  `UseAuthentication`) i `Mapbox:DailyRequestLimit` (3.000 zahtjeva po UTC danu). Plafon troši svaki HTTP poziv
+  provajdera i broji se u memoriji jedne instance: restart ga vraća na nulu. Dijele ga svi korisnici, a jedan nalog ga
+  sa svojih 30 ruta u minuti može potrošiti, pa prije javnog deploya treba i dnevni limit po korisniku.
+- **Živi raspored** (`day-schedule.ts`) računa sva vremena iz stavki i dionica; u bazi su samo fiksno vrijeme i
+  trajanje. Dionica se prepoznaje po paru mjesta i traženom načinu (`legKey`), nikad po id-u stavke, jer se id na
+  ekranu i na serveru razlikuju. Poslije dionice bez rute nema vremena do sljedećeg fiksnog, osim ako je ono sigurno
+  propušteno (`late` bez `arrive` je najmanje kašnjenje). Fiksno vrijeme više od 12 h prije dolaska je naredna noć.
+  Izbor jednak automatskom čuva se kao `null` (`storedMode`).
+- **Kad se ruta traži**: samo za dane na ekranu (`use-days-on-screen.ts`), poslije 600 ms, i nikad dok je
+  stavka u ruci, birač otvoren ili izmjena na putu. Neuspjeh čeka "Pokušaj ponovo". Dok je stavka u ruci ništa u
+  listi ne smije mijenjati visinu (`Held.before`), jer bi se lista pomjerila pod prstom.
+- **Najkraći redoslijed** (`shortest-order.ts`) se računa u browseru nad zračnom linijom. Prvo mjesto, fiksne i
+  slobodne stavke ostaju gdje jesu; upis ide jednim `PUT /days/{n}/order` kroz `sync.reorder`.
 - **Birač mjesta** (`place-picker.tsx`) čita `/map-places` destinacija putovanja, sačuvana mjesta i bilo koju
   drugu destinaciju iz pretrage. `GET /api/saved-places` zato uz `placeId` vraća i `place`. Udaljenost u biraču
   je zračna linija računata u browseru, samo za redoslijed i prikaz; sve što se čuva računa PostGIS.

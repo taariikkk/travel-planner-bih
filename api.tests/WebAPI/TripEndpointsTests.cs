@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NetTopologySuite.Geometries;
@@ -248,7 +249,7 @@ public sealed class TripEndpointsTests
 
         foreach (var body in new[] { "", "{}", """{"title":"Ručak","startTime":"25:00","dayNumber":"x","itemIds":["x"]}""" })
         {
-            foreach (var request in ItineraryRequests(trip.Id, item).Where(request => request.Method != HttpMethod.Delete))
+            foreach (var request in ItineraryRequests(trip.Id, item).Where(request => request.Content is not null))
             {
                 request.Content = Json(body);
                 Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(request)).StatusCode);
@@ -296,6 +297,64 @@ public sealed class TripEndpointsTests
         await IsRefusedAsync(HttpStatusCode.Conflict, "stale-itinerary", client.PutAsJsonAsync($"{root}/days/1/order", new { itemIds = Array.Empty<Guid>() }));
     }
 
+    [Fact]
+    public async Task Day_route_returns_its_legs_and_forbids_storing_them()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.SignedInClientAsync();
+        var trip = await CreateAsync(client, NewTrip());
+        var (bridge, bazaar) = (factory.KnownPlace(43.337), factory.KnownPlace(43.338));
+        foreach (var placeId in new[] { bridge, bazaar })
+            await OkTripAsync(client.PostAsJsonAsync($"/api/trips/{trip.Id}/days/2/items", new { placeId }));
+
+        var response = await client.GetAsync($"/api/trips/{trip.Id}/days/2/route");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+        var body = await ReadJsonAsync(response);
+        Assert.Equal(2, body.GetProperty("dayNumber").GetInt32());
+        var leg = Assert.Single(body.GetProperty("legs").EnumerateArray());
+        Assert.Equal((bridge, bazaar), (leg.GetProperty("fromPlaceId").GetGuid(), leg.GetProperty("toPlaceId").GetGuid()));
+        Assert.Equal(JsonValueKind.Null, leg.GetProperty("requestedMode").ValueKind);
+        Assert.Equal("walk", leg.GetProperty("travelMode").GetString());
+        Assert.True(leg.GetProperty("available").GetBoolean());
+        Assert.Equal(17.815, leg.GetProperty("geometry")[0][0].GetDouble());
+    }
+
+    [Fact]
+    public async Task Day_route_is_refused_for_another_users_trip_and_an_unknown_day()
+    {
+        using var factory = new ApiFactory();
+        using var owner = await factory.SignedInClientAsync("owner@example.com");
+        using var other = await factory.SignedInClientAsync("other@example.com");
+        var trip = await CreateAsync(owner, NewTrip());
+
+        var foreign = await other.GetAsync($"/api/trips/{trip.Id}/days/1/route");
+
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.False((await ReadJsonAsync(foreign)).TryGetProperty("code", out _));
+        await IsRefusedAsync(HttpStatusCode.NotFound, "day-not-found", owner.GetAsync($"/api/trips/{trip.Id}/days/4/route"));
+    }
+
+    [Fact]
+    public async Task Day_route_is_limited_per_user_and_not_per_address()
+    {
+        using var factory = new ApiFactory(routePermitLimit: 2);
+        using var first = await factory.SignedInClientAsync("first@example.com");
+        using var second = await factory.SignedInClientAsync("second@example.com");
+        var firstTrip = await CreateAsync(first, NewTrip());
+        var secondTrip = await CreateAsync(second, NewTrip());
+
+        var statuses = new List<HttpStatusCode>();
+        for (var index = 0; index < 3; index++)
+            statuses.Add((await first.GetAsync($"/api/trips/{firstTrip.Id}/days/1/route")).StatusCode);
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests], statuses);
+        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync($"/api/trips/{secondTrip.Id}/days/1/route")).StatusCode);
+        // Only the route is limited: the plan itself stays editable.
+        Assert.Equal(HttpStatusCode.OK, (await first.GetAsync($"/api/trips/{firstTrip.Id}")).StatusCode);
+    }
+
     /// <summary>One valid request per itinerary route.</summary>
     private static HttpRequestMessage[] ItineraryRequests(Guid trip, Guid item) =>
     [
@@ -304,6 +363,7 @@ public sealed class TripEndpointsTests
         new(HttpMethod.Post, $"/api/trips/{trip}/items/{item}/move") { Content = JsonContent.Create(new { dayNumber = 2 }) },
         new(HttpMethod.Put, $"/api/trips/{trip}/days/1/order") { Content = JsonContent.Create(new { itemIds = new[] { item } }) },
         new(HttpMethod.Delete, $"/api/trips/{trip}/items/{item}"),
+        new(HttpMethod.Get, $"/api/trips/{trip}/days/1/route"),
     ];
 
     private static async Task<TripDetailsResponse> OkTripAsync(Task<HttpResponseMessage> request)
@@ -340,7 +400,7 @@ public sealed class TripEndpointsTests
         return (await response.Content.ReadFromJsonAsync<TripDetailsResponse>())!;
     }
 
-    private sealed class ApiFactory : TestApiFactory
+    private sealed class ApiFactory(int routePermitLimit = 30) : TestApiFactory
     {
         private readonly InMemoryUsers users = new();
         private readonly InMemoryTripRepository trips = new();
@@ -358,9 +418,9 @@ public sealed class TripEndpointsTests
         }
 
         /// <summary>Adds a place the itinerary can hold and returns its id.</summary>
-        public Guid KnownPlace()
+        public Guid KnownPlace(double latitude = 43.337)
         {
-            var place = new Place { Id = Guid.NewGuid(), Name = "Stari most", Category = "historic", Location = new Point(17.815, 43.337) { SRID = 4326 } };
+            var place = new Place { Id = Guid.NewGuid(), Name = "Stari most", Category = "historic", Location = new Point(17.815, latitude) { SRID = 4326 } };
             trips.Places[place.Id] = place;
             return place.Id;
         }
@@ -376,8 +436,14 @@ public sealed class TripEndpointsTests
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimiting:TripRoutePermitLimit"] = routePermitLimit.ToString()
+            }));
             builder.ConfigureTestServices(services =>
             {
+                services.RemoveAll<IRoutingProvider>();
+                services.AddSingleton<IRoutingProvider>(new FakeRoutingProvider());
                 services.RemoveAll<IUserRepository>();
                 services.RemoveAll<ITripRepository>();
                 services.AddSingleton<IUserRepository>(users);

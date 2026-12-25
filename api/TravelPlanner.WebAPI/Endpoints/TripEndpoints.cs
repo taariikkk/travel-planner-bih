@@ -8,10 +8,14 @@ namespace TravelPlanner.WebAPI.Endpoints;
 
 /// <summary>
 /// The signed-in user's trips. Another user's trip answers 404 like an unknown id, so ids cannot be probed.
-/// No rate limit: every route requires sign-in, calls no external API, and its input is bounded by the service.
+/// Only the day route has a rate limit, because it spends the shared Mapbox quota. Everything else requires sign-in,
+/// calls no external API, and its input is bounded by the service.
 /// </summary>
 public static class TripEndpoints
 {
+    /// <summary>The rate limit of the day route, counted per user.</summary>
+    public const string RouteRateLimit = "trip-route";
+
     private const string BodyRequired = "A request body is required.";
     private const string TripNotFound = "Trip was not found.";
 
@@ -29,6 +33,7 @@ public static class TripEndpoints
         trips.MapPut("/{id:guid}/items/{itemId:guid}", UpdateItemAsync);
         trips.MapDelete("/{id:guid}/items/{itemId:guid}", RemoveItemAsync);
         trips.MapPost("/{id:guid}/items/{itemId:guid}/move", MoveItemAsync);
+        trips.MapGet("/{id:guid}/days/{dayNumber:int}/route", GetDayRouteAsync).RequireRateLimiting(RouteRateLimit);
         return app;
     }
 
@@ -119,8 +124,17 @@ public static class TripEndpoints
         return await MapErrorsAsync(async () => OkOrNotFound(await trips.MoveItemAsync(userId, id, itemId, request, cancellationToken)));
     }
 
-    private static IResult OkOrNotFound(TripDetailsResponse? details) =>
-        details is null ? Results.NotFound(new { message = TripNotFound }) : Results.Ok(details);
+    private static async Task<IResult> GetDayRouteAsync(
+        Guid id, int dayNumber, ClaimsPrincipal principal, HttpResponse response, ITripRouteService routes, CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
+        // Mapbox does not allow its routes to be stored, and a browser cache would.
+        response.Headers.CacheControl = "no-store";
+        return await MapErrorsAsync(async () => OkOrNotFound(await routes.GetDayRouteAsync(userId, id, dayNumber, cancellationToken)));
+    }
+
+    private static IResult OkOrNotFound<T>(T? found) where T : class =>
+        found is null ? Results.NotFound(new { message = TripNotFound }) : Results.Ok(found);
 
     private static async Task<IResult> MapErrorsAsync(Func<Task<IResult>> action)
     {

@@ -13,15 +13,17 @@ import { TripArch } from "../../components/trips/trip-arch";
 import { TripDialog } from "../../components/trips/trip-dialog";
 import { TripForm } from "../../components/trips/trip-form";
 import type { TripRequest } from "../../lib/api";
+import { createDayRoutes, type DayRoutes } from "../../lib/day-routes";
+import { legKey } from "../../lib/day-schedule";
 import { formatTripDates, text } from "../../lib/i18n";
 import { createItinerarySync, type ItineraryChange, type ItinerarySync } from "../../lib/itinerary-sync";
 import { type RemovedDays, saveTripEdit, type TripFormProblem } from "../../lib/trips";
-import { changeItinerary, getTrip, updateTrip, useSessionExpiry } from "../trip-api";
+import { changeItinerary, getDayRoute, getTrip, updateTrip, useSessionExpiry } from "../trip-api";
 import { DeleteTripDialog } from "./delete-trip-dialog";
 import { Itinerary } from "./itinerary";
 import styles from "./trip.module.css";
 
-type Load = { status: "loading" | "error" | "not-found" } | { status: "ready"; sync: ItinerarySync };
+type Load = { status: "loading" | "error" | "not-found" } | { status: "ready"; sync: ItinerarySync; routes: DayRoutes };
 
 /** One trip: its dates, travellers and destinations, the plan of its days, and the dialogs that edit and delete it. */
 export function TripView({ id }: { id: string }) {
@@ -42,7 +44,12 @@ export function TripView({ id }: { id: string }) {
         setRetrying(false);
         if (result.ok) {
           const api = { send: (change: ItineraryChange) => changeItinerary(token, id, change), reload: () => getTrip(token, id) };
-          setLoad({ status: "ready", sync: createItinerarySync(result.data, api) });
+          const routes = createDayRoutes(async (dayNumber, signal) => {
+            const answer = await getDayRoute(token, id, dayNumber, signal);
+            if (!answer.ok && answer.problem.kind === "session") onSessionExpired();
+            return answer;
+          }, legKey);
+          setLoad({ status: "ready", sync: createItinerarySync(result.data, api), routes });
         } else if (result.problem.kind === "session") onSessionExpired();
         else setLoad({ status: result.problem.kind === "not-found" ? "not-found" : "error" });
       })
@@ -57,7 +64,7 @@ export function TripView({ id }: { id: string }) {
     setAttempt((current) => current + 1);
   }
 
-  if (load.status === "ready" && token) return <TripScreen id={id} token={token} sync={load.sync} onSessionExpired={expireSession} />;
+  if (load.status === "ready" && token) return <TripScreen id={id} token={token} sync={load.sync} routes={load.routes} onSessionExpired={expireSession} />;
   if (load.status === "not-found") return <MissingTrip />;
   if (load.status === "error") {
     return (
@@ -86,9 +93,9 @@ function MissingTrip() {
   return <TripState title={labels.notFound}><MagneticLink href="/trips">{labels.back}</MagneticLink></TripState>;
 }
 
-type ScreenProps = { id: string; token: string; sync: ItinerarySync; onSessionExpired(): void };
+type ScreenProps = { id: string; token: string; sync: ItinerarySync; routes: DayRoutes; onSessionExpired(): void };
 
-function TripScreen({ id, token, sync, onSessionExpired }: ScreenProps) {
+function TripScreen({ id, token, sync, routes, onSessionExpired }: ScreenProps) {
   const language = useLanguage();
   const labels = text[language].trips;
   const router = useRouter();
@@ -187,7 +194,7 @@ function TripScreen({ id, token, sync, onSessionExpired }: ScreenProps) {
           <TripArch destination={trip.destinations[0]} sizes="(min-width: 960px) 44vw, (min-width: 600px) 260px, 116px" className={styles.introArch} />
         </header>
 
-        <Itinerary sync={sync} snapshot={snapshot} />
+        <Itinerary sync={sync} snapshot={snapshot} routes={routes} />
       </div>
 
       <TripDialog open={dialog === "edit"} onClose={closeForm} labelledBy={`${ids}-form`}>

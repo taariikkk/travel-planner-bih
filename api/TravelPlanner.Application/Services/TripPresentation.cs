@@ -16,6 +16,9 @@ internal static class TripPresentation
         new(trip.Id, trip.Title, trip.StartDate, trip.EndDate, trip.DayCount, trip.Travelers, Destinations(trip),
             trip.Days.OrderBy(day => day.DayNumber).Select(ToDay).ToList(), trip.CreatedAt, trip.UpdatedAt);
 
+    /// <summary>The mode as the API writes it.</summary>
+    internal static string ModeName(TravelMode mode) => mode == TravelMode.Walk ? Walk : Drive;
+
     private static List<TripDestinationResponse> Destinations(Trip trip) =>
         trip.Destinations.OrderBy(link => link.Position).Select(link => ToDestination(link.Destination)).ToList();
 
@@ -32,6 +35,6 @@ internal static class TripPresentation
 
     private static ItineraryItemResponse ToItem(ItineraryItem item) =>
         new(item.Id, item.Order, item.Title, item.StartTime, item.DurationMinutes,
-            item.TravelMode switch { null => null, TravelMode.Walk => Walk, _ => Drive }, item.Notes,
+            item.TravelMode is { } mode ? ModeName(mode) : null, item.Notes,
             item.Place is { } place ? new TripPlaceResponse(place.Id, place.Name, place.Category, place.Location.Y, place.Location.X) : null);
 }

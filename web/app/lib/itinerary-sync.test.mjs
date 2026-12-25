@@ -39,6 +39,13 @@ function server(initial) {
       failure = null;
       return { ok: false, problem };
     }
+    if (request.kind === "order") {
+      const now = state.days.find((day) => day.dayNumber === request.dayNumber)?.items.map((item) => item.id);
+      if (!now) return { ok: false, problem: { kind: "day-not-found" } };
+      if (now.length !== request.itemIds.length || !now.every((id) => request.itemIds.includes(id))) return { ok: false, problem: { kind: "stale-itinerary" } };
+      days((items, dayNumber) => (dayNumber === request.dayNumber ? request.itemIds.map((id) => items.find((item) => item.id === id)) : items));
+      return { ok: true, data: state };
+    }
     if (request.kind !== "add" && !find(request.itemId)) return { ok: false, problem: { kind: "item-not-found" } };
     const insert = (item) => days((items, dayNumber) => {
       if (dayNumber === request.dayNumber) items.splice(request.position ?? items.length, 0, item);
@@ -210,7 +217,7 @@ test("undoing a move goes back to the day and place it came from", async () => {
   sync.move("b", 2, 0);
   const { undo } = sync.getSnapshot();
   assert.deepEqual([undo.kind, undo.dayNumber, undo.position], ["move", 2, 0]);
-  sync.undo(undo.id);
+  assert.equal(sync.undo(undo.id), undo);
   assert.deepEqual(shown(sync), [["a", "b", "c"], ["d"]]);
   assert.equal(sync.getSnapshot().undo, null);
   await backend.answer();
@@ -442,6 +449,69 @@ test("a change made while an answer is being announced still waits its turn", as
   assert.equal(backend.requests.length, 3);
 });
 
+test("a new order of a day shows at once and can be undone", async () => {
+  const { backend, sync } = open(["a", "b", "c"], ["d"]);
+  sync.reorder(1, ["a", "c", "b"]);
+  assert.deepEqual(shown(sync), [["a", "c", "b"], ["d"]]);
+  assert.deepEqual(backend.requests[0], { kind: "order", dayNumber: 1, itemIds: ["a", "c", "b"] });
+  await backend.answer();
+  const { undo } = sync.getSnapshot();
+  assert.deepEqual([undo.kind, undo.dayNumber, undo.fromDay], ["order", 1, 1]);
+
+  assert.equal(sync.undo(undo.id), undo);
+  assert.deepEqual(shown(sync), [["a", "b", "c"], ["d"]]);
+  await backend.answer();
+  assert.deepEqual(backend.layout(), [["a", "b", "c"], ["d"]]);
+});
+
+test("the order a day already has is not sent", () => {
+  const { backend, sync } = open(["a", "b"]);
+  sync.reorder(1, ["a", "b"]);
+  sync.reorder(7, ["a", "b"]);
+  assert.equal(backend.requests.length, 0);
+  assert.equal(sync.getSnapshot().undo, null);
+});
+
+test("a new order names a just added item as the server does", async () => {
+  const { backend, sync } = open(["a", "b"]);
+  const id = sync.add({ dayNumber: 1, position: null, place: place("bridge") });
+  sync.reorder(1, [id, "a", "b"]);
+  await backend.answer();
+  assert.deepEqual(backend.requests[1], { kind: "order", dayNumber: 1, itemIds: ["server-1", "a", "b"] });
+  await backend.answer();
+  assert.deepEqual(shown(sync), [[id, "a", "b"]]);
+});
+
+test("a new order goes on without an item that was never added, and with one whose removal failed", async () => {
+  const { backend, sync } = open(["a", "b", "c"]);
+  const id = sync.add({ dayNumber: 1, position: null, place: place("bridge") });
+  sync.reorder(1, ["b", id, "a", "c"]);
+  backend.fail("place-not-found");
+  await backend.answer();
+  assert.deepEqual(backend.requests[1].itemIds, ["b", "a", "c"]);
+  await backend.answer();
+  assert.deepEqual(shown(sync), [["b", "a", "c"]]);
+
+  sync.remove("b");
+  sync.reorder(1, ["c", "a"]);
+  backend.fail("unknown");
+  await backend.answer();
+  assert.deepEqual(backend.requests[3].itemIds, ["c", "a", "b"]);
+  await backend.answer();
+  assert.deepEqual(shown(sync), [["c", "a", "b"]]);
+});
+
+test("a new order of a day that changed elsewhere loads the trip again", async () => {
+  const { backend, sync } = open(["a", "b", "c"]);
+  backend.replace(trip(["a", "b", "c", "x"]));
+  sync.reorder(1, ["c", "b", "a"]);
+  await backend.answer();
+  await backend.answer();
+  assert.deepEqual(shown(sync), [["a", "b", "c", "x"]]);
+  assert.equal(problemOf(sync), "stale-itinerary");
+  assert.equal(sync.getSnapshot().undo, null);
+});
+
 test("each change has its own request", () => {
   const place = { id: "p", name: "Bridge", category: "historic", latitude: 43.3, longitude: 17.8 };
   const details = { title: null, startTime: "12:30", durationMinutes: 45, travelMode: "walk", notes: "Tickets" };
@@ -453,4 +523,5 @@ test("each change has its own request", () => {
   assert.deepEqual(itineraryRequest({ kind: "move", itemId: "a", dayNumber: 3, position: 1 }),
     { method: "POST", path: "/items/a/move", body: { dayNumber: 3, position: 1 } });
   assert.deepEqual(itineraryRequest({ kind: "remove", itemId: "a" }), { method: "DELETE", path: "/items/a" });
+  assert.deepEqual(itineraryRequest({ kind: "order", dayNumber: 2, itemIds: ["b", "a"] }), { method: "PUT", path: "/days/2/order", body: { itemIds: ["b", "a"] } });
 });
