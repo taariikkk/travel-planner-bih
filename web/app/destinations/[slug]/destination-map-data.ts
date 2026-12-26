@@ -1,9 +1,9 @@
-import type { Place } from "./types";
+import type { MapPoint, Place } from "./types";
 
 type PointFeature = {
   type: "Feature";
   geometry: { type: "Point"; coordinates: [number, number] };
-  properties: { id: string; name: string; category: string };
+  properties: { id: string; name: string; category: string; label?: string };
 };
 
 export type PlaceFeatureCollection = {
@@ -11,18 +11,18 @@ export type PlaceFeatureCollection = {
   features: PointFeature[];
 };
 
-export function createPlaceFeatureCollection(places: readonly Place[]): PlaceFeatureCollection {
+export function createPlaceFeatureCollection(places: readonly MapPoint[]): PlaceFeatureCollection {
   return {
     type: "FeatureCollection",
     features: places.filter(hasValidCoordinates).map((place) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [place.longitude, place.latitude] },
-      properties: { id: place.id, name: place.name, category: place.category },
+      properties: { id: place.id, name: place.name, category: place.category, ...(place.label ? { label: place.label } : {}) },
     })),
   };
 }
 
-export function createClusteredPlaceSource(places: readonly Place[]) {
+export function createClusteredPlaceSource(places: readonly MapPoint[]) {
   return {
     type: "geojson" as const,
     data: createPlaceFeatureCollection(places),
@@ -32,14 +32,14 @@ export function createClusteredPlaceSource(places: readonly Place[]) {
   };
 }
 
-export function getMapBoundsCoordinates(destination: { latitude: number; longitude: number }, places: readonly Place[]): [number, number][] {
+export function getMapBoundsCoordinates(destination: { latitude: number; longitude: number }, places: readonly MapPoint[]): [number, number][] {
   return [
     [destination.longitude, destination.latitude],
     ...places.filter(hasValidCoordinates).map((place): [number, number] => [place.longitude, place.latitude]),
   ];
 }
 
-function hasValidCoordinates(place: Place) {
+function hasValidCoordinates(place: MapPoint) {
   return Number.isFinite(place.latitude) && place.latitude >= -90 && place.latitude <= 90
     && Number.isFinite(place.longitude) && place.longitude >= -180 && place.longitude <= 180;
 }

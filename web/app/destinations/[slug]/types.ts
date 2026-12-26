@@ -7,6 +7,16 @@ export type DailyBudget = {
   admissions: { min: number; max: number } | null;
   excludes: string[];
 };
+/** What a map needs to know about a place; `label` stands under its pin. */
+export type MapPoint = { id: string; name: string; category: string; latitude: number; longitude: number; label?: string };
+/** What the full-screen explorer lists and shows on its map. */
+export type ExplorerMode = "places" | "stays";
+/** What opened the explorer: one object or the whole list (null), growing from where it was clicked. */
+export type ExplorerRequest = { mode: ExplorerMode; id: string | null; origin: { x: number; y: number } };
+/** `nearest` is set only when the destination has no accommodation and another one within 50 km does. */
+export type AccommodationSummary = {
+  count: number; fromKm: number | null; nearest: { slug: string; name: string; distanceKm: number } | null;
+};
 export type TextAttribution = { license: string; url: string };
 export type Place = { id: string; name: string; category: string; latitude: number; longitude: number; imageUrl?: string | null; imageAttribution?: ImageAttribution | null;
   metadata?: { descriptionBs: string | null; descriptionEn: string | null; description: string | null;
@@ -26,6 +36,7 @@ export type Destination = {
   /** Curated best months (1 = January); empty or missing when only seasons are known. */
   bestMonths?: number[] | null; suggestedStayRecommendedDays?: number | null;
   dailyBudget?: DailyBudget | null; imageAlt?: string | null;
+  accommodation?: AccommodationSummary | null;
 };
 
 export type WeatherForecastDay = {

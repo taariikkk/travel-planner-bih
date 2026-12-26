@@ -5,9 +5,9 @@ import { type ReactNode, useCallback, useRef } from "react";
 import { type Language, text } from "../../lib/i18n";
 import type { PhotoCredit } from "../../lib/photo-credit";
 import DestinationMap from "./destination-map";
-import type { ExplorerRequest } from "./places-compass";
+import { centreOf } from "./place-format";
 import type { LatLng } from "./places-compass-geometry";
-import type { Place } from "./types";
+import type { ExplorerRequest, Place } from "./types";
 import styles from "./places-compass.module.css";
 
 type Props = {
@@ -38,10 +38,9 @@ export function PlacesMapPreview({ destinationName, center, photoUrl, photoCredi
   const near = useInView(frame, { once: true, margin: "600px 0px" });
 
   const open = useCallback((placeId: string | null) => {
-    const rect = frame.current?.getBoundingClientRect();
-    const origin = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const origin = frame.current ? centreOf(frame.current) : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     onHover(null);
-    onOpenExplorer({ placeId, origin });
+    onOpenExplorer({ mode: "places", id: placeId, origin });
   }, [onHover, onOpenExplorer]);
   const selectPlace = useCallback((id: string | null) => { if (id) open(id); }, [open]);
 

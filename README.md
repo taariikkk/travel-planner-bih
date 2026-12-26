@@ -498,6 +498,11 @@ udaljenost od centra destinacije. Cijene su okvirne, za sobu za dvoje po noći, 
 nose dan kad su provjerene. Aplikacija ne rezerviše smještaj i ne prikazuje
 dostupnost.
 
+Stranica destinacije ih prikazuje u sekciji "Gdje odsjesti": sve cijene stoje na
+istoj skali, a granica "do 150 KM" se povlači po njoj. Na mapi su iza prekidača
+"Mjesta / Smještaj". Destinacija bez smještaja upućuje na najbližu koja ga ima, do
+50 km.
+
 ### Provjera
 
 `dotnet test api.tests/TravelPlanner.Api.Tests.csproj` koristi fiksne HTTP

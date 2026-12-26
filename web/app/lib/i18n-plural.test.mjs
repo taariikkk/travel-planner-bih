@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pluralBs, text } from "./i18n.ts";
+import { formatDate, formatEurRange, pluralBs, text } from "./i18n.ts";
 
 test("picks the Bosnian plural form from the last digits", () => {
   const form = (count) => pluralBs(count, "one", "few", "many");
@@ -34,4 +34,25 @@ test("itinerary texts exist in both languages", () => {
 
 test("budget texts exist in both languages", () => {
   assert.deepEqual(keys(text.bs.budget), keys(text.en.budget));
+});
+
+test("accommodation texts exist in both languages", () => {
+  assert.deepEqual(keys(text.bs.destinationPage), keys(text.en.destinationPage));
+});
+
+test("counts places to stay in both languages", () => {
+  const { intro } = text.bs.destinationPage.stays;
+  assert.deepEqual([1, 3, 30].map((count) => intro(count, "51 KM").split(",")[0]), ["1 objekat", "3 objekta", "30 objekata"]);
+  assert.match(text.en.destinationPage.stays.intro(1, "51 BAM"), /^1 place to stay, from 51 BAM a night\./);
+});
+
+test("an approximate price in EUR has no cents", () => {
+  assert.equal(formatEurRange({ min: 150.83, max: 234.17 }, "bs"), "151–234 €");
+  assert.equal(formatEurRange({ min: 1150.83, max: 1234.17 }, "en"), "€1,151–1,234");
+  assert.equal(formatEurRange({ min: 47.4, max: 47.1 }, "bs"), "47 €");
+});
+
+test("the day a price was checked is written the way the language writes dates", () => {
+  assert.equal(formatDate("2026-12-06", "bs"), "6. 12. 2026.");
+  assert.equal(formatDate("2026-12-06", "en"), "December 6, 2026");
 });

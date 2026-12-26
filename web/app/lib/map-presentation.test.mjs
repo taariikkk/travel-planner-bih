@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMapFocusTracker, MAP_COLORS, mapAnimationDuration, mapFitPadding, mapFocusPadding, markerSvg, observeMapSize, selectedMapPlace, shouldCloseMapPopup, validMapPlace } from "../destinations/[slug]/map-presentation.ts";
+import { createMapFocusTracker, MAP_COLORS, MAP_ICON_PATHS, mapAnimationDuration, mapFitPadding, mapFocusPadding, markerSvg, observeMapSize, selectedMapPlace, shouldCloseMapPopup, validMapPlace } from "../destinations/[slug]/map-presentation.ts";
 import { getPlaceMarkerKind } from "../destinations/[slug]/place-explorer-data.ts";
 import { createClusteredPlaceSource, createPlaceFeatureCollection, getMapBoundsCoordinates } from "../destinations/[slug]/destination-map-data.ts";
 
@@ -127,4 +127,10 @@ test("camera padding keeps places clear of the floating panel without overflowin
     assert.ok(padding.top + padding.bottom < height);
     if (width - inset >= 400) assert.ok(padding.left >= inset, `${width}/${inset}`);
   }
+});
+
+test("a stay has a bed on its pin, drawn like the other icons", () => {
+  assert.match(MAP_ICON_PATHS.stays, /^M/);
+  for (const selected of [false, true]) assert.ok(markerSvg("stays", selected).includes(MAP_ICON_PATHS.stays));
+  assert.equal(new Set(Object.values(MAP_ICON_PATHS)).size, Object.keys(MAP_ICON_PATHS).length);
 });

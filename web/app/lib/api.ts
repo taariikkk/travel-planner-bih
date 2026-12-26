@@ -78,6 +78,32 @@ export type NearbyDestination = {
   imageAttribution: { author: string; license: string; url: string; licenseUrl?: string | null } | null;
 };
 
+export type AccommodationType = "hotel" | "guesthouse" | "hostel" | "apartment" | "chalet";
+
+/** One result of GET /api/accommodations. Photo, credit and alt texts are null together. */
+export type Accommodation = {
+  id: string;
+  name: string;
+  type: AccommodationType;
+  latitude: number;
+  longitude: number;
+  address: string;
+  descriptionBs: string;
+  descriptionEn: string;
+  /** KM (BAM) for a room for two, one night. `checkedOn` is a "YYYY-MM-DD" date, `sourceUrl` the page with the price. */
+  pricePerNight: { minKm: number; maxKm: number; isApproximate: boolean; checkedOn: string; sourceUrl: string };
+  contactLink: string | null;
+  phone: string | null;
+  /** Straight line from the centre of the destination. */
+  distanceKm: number | null;
+  imageUrl: string | null;
+  imageAttribution: { author: string; license: string; url: string; licenseUrl?: string | null } | null;
+  imageAltBs: string | null;
+  imageAltEn: string | null;
+  /** The object on OpenStreetMap. */
+  sourceUrl: string | null;
+};
+
 export type DestinationSearchResponse = {
   items: DestinationSearchItem[];
   filters: { types: string[]; regions: string[] };
