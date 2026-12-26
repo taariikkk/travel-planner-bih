@@ -12,6 +12,7 @@ import { text } from "../../lib/i18n";
 import { createPinLayout, type MapFrame, type MapLayout, mapPadding, type MapStop, type PinGroup, type routeFeatures } from "../../lib/trip-map";
 import { useCountdown } from "../../lib/use-countdown";
 import { type Hover, hoverHandlers, useHovered } from "./hover";
+import { ItineraryIcon } from "./itinerary-icon";
 import styles from "./trip-map.module.css";
 
 const ROUTE = "day-route";
@@ -81,7 +82,7 @@ function addRoute(map: MapboxMap) {
   layer("drive", "drive", { "line-color": litOr(MAP_COLORS.jade), "line-width": 4 });
 }
 
-/** The map of one day: its stops as numbered pins and the way between them. What stands over it belongs to the panel. */
+/** The map of one day: its places as numbered pins, its hotels as beds, and the way between them. What stands over it belongs to the panel. */
 export function TripMap({ ref, token, label, view, shown, stops, lines, frame, focusId, hover, moved, onMoved, onPick }: Props) {
   const language = useLanguage();
   const copy = text[language].destinationPage.map;
@@ -258,15 +259,20 @@ function Pins({ map, stops, focusId, hover, onPick }: PinsProps) {
     const members = stops.filter((stop) => group.ids.includes(stop.id));
     const [first] = members;
     const named = members.find((stop) => stop.id === pointed);
+    // One hotel in the morning and in the evening is one bed, not several stops.
+    const oneBed = group.label === "" && (members.length === 1 || group.samePlace);
+    const label = oneBed ? labels.bed(first.name)
+      : group.samePlace && !group.bed ? labels.again(group.label, first.name)
+      : first.number !== null && members.length === 1 ? labels.stop(first.number, first.name) : labels.near(group.label, group.bed);
     return (
       // Known by its first stop: the pin that was pressed stays, with the focus, when its stops part.
       <button
         key={first.id} ref={(element) => (element ? layout.attach(first.id, element) : undefined)} type="button" className={styles.pin}
-        data-many={members.length > 1 || undefined} data-on={named ? "" : undefined} aria-pressed={focusId !== null && group.ids.includes(focusId)}
-        aria-label={members.length === 1 ? labels.stop(first.number, first.name) : group.samePlace ? labels.again(group.label, first.name) : labels.near(group.label)}
+        data-many={(members.length > 1 && !oneBed) || undefined} data-bed={oneBed || undefined} data-on={named ? "" : undefined} aria-pressed={focusId !== null && group.ids.includes(focusId)}
+        aria-label={label}
         {...hoverHandlers(hover, first.id)} onFocus={() => hover.set(first.id)} onBlur={() => hover.set(null)} onClick={() => pick(group)}
       >
-        <span className={styles.number}>{group.label}</span>
+        <span className={styles.number}>{group.label}{group.bed && <ItineraryIcon name="bed" size={17} />}</span>
         {named && <span className={styles.name}>{named.name}</span>}
       </button>
     );

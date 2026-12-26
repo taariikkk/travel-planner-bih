@@ -7,6 +7,7 @@ import {
   apiFetch, type DayRoute, type ExpenseRequest, type TripBudget, type TripBudgetSummary, type TripDetails, type TripRequest, type TripSummary,
 } from "../lib/api";
 import { getAuthModeHref } from "../lib/auth-return-to";
+import { createExpenseAdder } from "../lib/budget";
 import { type ItineraryChange, itineraryRequest } from "../lib/itinerary-sync";
 import { tripProblem, type TripProblem } from "../lib/trips";
 
@@ -91,6 +92,15 @@ export function updateExpense(token: string, id: string, expenseId: string, requ
 
 export function removeExpense(token: string, id: string, expenseId: string): Promise<TripResult<TripBudget>> {
   return send(`${tripPath(id)}/expenses/${encodeURIComponent(expenseId)}`, { method: "DELETE" }, token, readJson<TripBudget>);
+}
+
+/** Adds one expense to a trip, and never twice when an answer is lost. Make one for each opening of a form. */
+export function expenseAdder(token: string, id: string) {
+  return createExpenseAdder({
+    read: () => getBudget(token, id),
+    send: (request) => addExpense(token, id, request),
+    update: (expenseId, request) => updateExpense(token, id, expenseId, request),
+  });
 }
 
 /** What to do with a `session` problem: sign out and come back to `returnTo` after login. */

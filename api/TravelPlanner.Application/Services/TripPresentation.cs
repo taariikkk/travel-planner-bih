@@ -32,7 +32,11 @@ internal static class TripPresentation
     }
 
     private static TripDayResponse ToDay(TripDay day) =>
-        new(day.Id, day.DayNumber, day.Date, day.ItineraryItems.OrderBy(item => item.Order).ThenBy(item => item.Id).Select(ToItem).ToList());
+        new(day.Id, day.DayNumber, day.Date,
+            day.Accommodation is { } stay
+                ? new TripAccommodationResponse(stay.Id, stay.Name, AccommodationTypes.NameOf(stay.Type), stay.Location.Y, stay.Location.X)
+                : null,
+            day.ItineraryItems.OrderBy(item => item.Order).ThenBy(item => item.Id).Select(ToItem).ToList());
 
     private static ItineraryItemResponse ToItem(ItineraryItem item) =>
         new(item.Id, item.Order, item.Title, item.StartTime, item.DurationMinutes,

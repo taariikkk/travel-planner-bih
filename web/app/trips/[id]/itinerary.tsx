@@ -7,12 +7,13 @@ import tok from "../../components/tok/tok.module.css";
 import { TripDialog } from "../../components/trips/trip-dialog";
 import { apiFetch, type ItineraryItem as Item, type TripDay } from "../../lib/api";
 import { type DayRoutes, legOf, type WatchedDay } from "../../lib/day-routes";
-import { daySchedule, type LegAnswer, type LegMode, type StopTimes, storedMode } from "../../lib/day-schedule";
+import { type DaySchedule, daySchedule, type LegAnswer, type LegMode, legsOf, type StopTimes, storedMode } from "../../lib/day-schedule";
 import { text } from "../../lib/i18n";
 import {
   dayItems, type DayLayout, dayOfHash, defaultDuration, distanceBetween, ITINERARY_LIMITS, itemName, layoutOf, moveBetween, neighbourOf, reorderDay, spotOf, syncLayout,
 } from "../../lib/itinerary";
 import { detailsOf, type ItinerarySnapshot, type ItinerarySync } from "../../lib/itinerary-sync";
+import { type Night, nightsAround } from "../../lib/trip-nights";
 import type { TripProblem } from "../../lib/trips";
 import { DayPlan } from "./day-plan";
 import { DayStrip } from "./day-strip";
@@ -21,11 +22,15 @@ import { itemElementId, ItineraryItem } from "./itinerary-item";
 import { ItineraryNotice } from "./itinerary-notice";
 import { mapElementId, MapPanel } from "./map-panel";
 import { PlacePicker } from "./place-picker";
-import { fetchDestinationPlaces, rememberPlaces } from "./place-source";
+import { fetchDestinationPlaces, fetchStays, rememberPlaces, rememberStays } from "./place-source";
+import { StayPicker } from "./stay-picker";
 import { useDayLight } from "./use-day-light";
 import { dayElementId, useDaysOnScreen } from "./use-days-on-screen";
 import { useTripMap } from "./use-trip-map";
 import styles from "./itinerary.module.css";
+
+/** A day with the hotels it lies between and its times. */
+type PlannedDay = { day: TripDay; nights: ReturnType<typeof nightsAround>; schedule: DaySchedule };
 
 /** An item in the traveller's hand. Its new order is only on screen until it is let go, then it is one move. */
 type Held = {
@@ -37,7 +42,7 @@ type Held = {
    * How the plan looked when it was picked up. The list must not move under the hand, so every way keeps its height,
    * and whatever would add or take away a line waits until the item is let go. The times follow the new order.
    */
-  before: { ways: ReadonlyMap<string, number>; days: readonly { day: TripDay; stops: readonly StopTimes[] }[] };
+  before: { ways: ReadonlyMap<string, number>; days: readonly PlannedDay[] };
 };
 
 type Props = {
@@ -61,6 +66,7 @@ function problemText(problem: TripProblem | null, labels: (typeof text)["bs" | "
     case undefined: case "session": case "not-found": return null;
     case "stale-itinerary": return labels.problems.stale;
     case "place-not-found": return labels.problems.placeGone;
+    case "accommodation-not-found": return labels.problems.stayGone;
     case "item-limit": return labels.dayFull(ITINERARY_LIMITS.itemsPerDay);
     default: return labels.problems.unknown;
   }
@@ -73,14 +79,18 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
   const reduce = useReducedMotion();
   const titleId = useId();
   const pickerTitleId = useId();
+  const stayTitleId = useId();
   const { trip, undo, problem, saving } = snapshot;
   const [heldState, setHeldState] = useState<Held | null>(null);
   /** The same, up to date between renders: moving to another day is two calls in a row, and a drop may follow at once. */
   const inHand = useRef<Held | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [picker, setPicker] = useState<{ dayNumber: number; afterId: string | null } | null>(null);
+  /** The day whose night is being chosen. */
+  const [stayFor, setStayFor] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [loadPlaces] = useState(() => rememberPlaces((slug) => fetchDestinationPlaces(slug, (path, init) => apiFetch(path, init))));
+  const [loadStays] = useState(() => rememberStays((destinationId) => fetchStays(destinationId, (path, init) => apiFetch(path, init))));
   /** Moving or removing an item drops the focus with its element, so it is put back after the render. */
   const focusNext = useRef<{ id: string; still?: boolean } | null>(null);
 
@@ -94,16 +104,22 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
   /** The day of the map is needed too, wherever the list is. */
   const onScreen = map.shown ? [...daysOnScreen, map.dayNumber] : daysOnScreen;
   const known = useSyncExternalStore(routes.subscribe, routes.getSnapshot, routes.getSnapshot);
+  // The trip can get shorter in another tab while a picker is open; without its day the picker is closed.
+  const pickerDay = trip.days.find(({ dayNumber }) => dayNumber === picker?.dayNumber);
+  const stayDay = trip.days.find(({ dayNumber }) => dayNumber === stayFor);
   // The order is about to change again, so no route is asked for yet.
-  const arranging = held !== null || picker !== null;
-  const days = dayItems(trip.days, layout).map(({ day, items }) => ({ day, items, stops: daySchedule(items, (key) => answerFor(day.dayNumber, key), SCHEDULE_TOOLS) }));
+  const arranging = held !== null || pickerDay !== undefined || stayDay !== undefined;
+  const days = dayItems(trip.days, layout).map(({ day, items }) => {
+    const nights = nightsAround(trip.days, day.dayNumber);
+    return { day, items, nights, schedule: daySchedule(items, (key) => answerFor(day.dayNumber, key), SCHEDULE_TOOLS, nights) };
+  });
   /** Which routes are needed, as text: the effect that asks for them runs only when this changes. */
-  const needed = JSON.stringify(days.filter(({ day }) => onScreen.includes(day.dayNumber)).map(({ day, stops }) => ({
-    dayNumber: day.dayNumber, signature: stops.flatMap(({ leg }) => leg?.key ?? []).join(" "),
+  const needed = JSON.stringify(days.filter(({ day }) => onScreen.includes(day.dayNumber)).map(({ day, schedule }) => ({
+    dayNumber: day.dayNumber, signature: legsOf(schedule).map(({ key }) => key).join(" "),
   })));
   // While an item is held the map keeps still, as the list does: it shows the day as it was before.
   const mapped = (held?.before.days ?? days).find(({ day }) => day.dayNumber === map.dayNumber) ?? days[0];
-  const pickerDay = picker && days.find(({ day }) => day.dayNumber === picker.dayNumber);
+  const mapOpens = map.layout === "full" || map.layout === "low";
   const failure = problemText(problem, labels);
 
   useEffect(() => {
@@ -148,7 +164,7 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
 
   /** The stop whose lateness is shown: while an item is held, as it was before. */
   function lateness(itemId: string, stop: StopTimes): StopTimes {
-    return held?.before.days.flatMap(({ stops }) => stops).find(({ id }) => id === itemId) ?? stop;
+    return held?.before.days.flatMap(({ schedule }) => schedule.stops).find(({ id }) => id === itemId) ?? stop;
   }
 
   function showDay(dayNumber: number, behavior: ScrollBehavior = reduce ? "auto" : "smooth") {
@@ -276,10 +292,21 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
     if (undone.kind === "order") {
       focusNext.current = { id: dayElementId(undone.dayNumber, "title"), still: true };
       setAnnouncement(labels.notice.orderUndone);
+    } else if (undone.kind === "nights") {
+      focusNext.current = { id: dayElementId(undone.fromDay, "night") };
+      setAnnouncement(labels.notice.nightsUndone);
     } else {
       focusNext.current = { id: itemElementId(undone.item.id) };
       setAnnouncement(labels.notice.undone(itemName(undone.item)));
     }
+  }
+
+  function chooseStay(dayNumber: number, nights: Night[]) {
+    setAnnouncement("");
+    sync.setNights(nights);
+    setStayFor(null);
+    // The button that opened the dialog may have given way to the hotel, or the other way round.
+    focusNext.current = { id: dayElementId(dayNumber, "night") };
   }
 
   // The offer goes away with the button that has the focus.
@@ -318,10 +345,13 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
             <DayStrip days={trip.days} active={map.reading.active} onChoose={(dayNumber) => showDay(dayNumber)} />
             <div className={styles.days}>
               <Reorder.Board<string> canMove={(_, __, target) => target.length < ITINERARY_LIMITS.itemsPerDay}>
-                {days.map(({ day, items, stops }) => (
+                {days.map(({ day, items, nights, schedule }) => (
                   <DayPlan
-                    key={day.id} day={day} items={items} stops={held?.before.days.find((before) => before.day.dayNumber === day.dayNumber)?.stops ?? stops}
+                    key={day.id} day={day} items={items} nights={nights}
+                    schedule={held?.before.days.find((before) => before.day.dayNumber === day.dayNumber)?.schedule ?? schedule}
                     light={lights.get(day.dayNumber)} credit={hasWeather && day.dayNumber === trip.days.length} chosenId={map.focus?.id ?? null} hover={map.hover}
+                    mapOpens={mapOpens} onShow={(stopId) => map.show(stopId, day.dayNumber, true)}
+                    onChooseStay={() => { open(null); setAnnouncement(""); setStayFor(day.dayNumber); }}
                     onRetry={() => retryRoute(day.dayNumber)}
                     onReorder={(itemIds) => reorder(day.dayNumber, itemIds)}
                     onAdd={() => { setAnnouncement(""); setPicker({ dayNumber: day.dayNumber, afterId: null }); }}
@@ -330,10 +360,10 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
                     {items.map((item, index) => (
                       <ItineraryItem
                         key={item.id} item={item} days={trip.days} dayNumber={day.dayNumber} index={index} count={items.length}
-                        stop={stops[index]} wayHeight={held?.before.ways.get(item.id) ?? null}
-                        late={lateness(item.id, stops[index])}
+                        stop={schedule.stops[index]} wayHeight={held?.before.ways.get(item.id) ?? null}
+                        late={lateness(item.id, schedule.stops[index])}
                         held={held?.itemId === item.id ? held.by : null} open={openId === item.id}
-                        hover={map.hover} chosen={map.focus?.id === item.id} mapOpens={map.layout === "full" || map.layout === "low"}
+                        hover={map.hover} chosen={map.focus?.id === item.id} mapOpens={mapOpens}
                         onShow={() => map.show(item.id, day.dayNumber, true)}
                         onOpen={(next) => {
                           // Closing from inside the editor removes the element that has the focus.
@@ -341,7 +371,7 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
                           open(next ? item.id : null);
                         }}
                         onEdit={(details) => sync.edit(item.id, details)}
-                        onMode={(mode) => { const leg = stops[index].leg; if (leg) travelBy(item, mode, leg.automatic); }}
+                        onMode={(mode) => { const { leg } = schedule.stops[index]; if (leg) travelBy(item, mode, leg.automatic); }}
                         onLater={(time) => moveFixedTime(item, time)}
                         onAction={(action) => act(action, item, day, items)}
                         onDragStart={() => pickUp(item.id, "pointer")} onDrop={drop} onItemKey={(event) => onItemKey(event, item)}
@@ -356,7 +386,7 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
         </div>
         <div className={styles.mapSlot}>
           <MapPanel
-            map={map} token={mapToken} trip={trip} day={mapped.day} times={mapped.stops} routes={known} dragging={held?.by === "pointer"}
+            map={map} token={mapToken} trip={trip} day={mapped.day} nights={mapped.nights} schedule={mapped.schedule} routes={known} dragging={held?.by === "pointer"}
             onChoose={(itemId) => { if (map.stands) reveal(itemId, reduce ? "auto" : "smooth"); }}
             onFocusNext={(id) => { focusNext.current = { id, still: true }; }}
           />
@@ -365,6 +395,11 @@ export function Itinerary({ intro, mapToken, sync, snapshot, routes }: Props) {
       <ItineraryNotice undo={undo} problem={failure} onUndo={takeBack} onDismissUndo={dismissUndo} onDismissProblem={dismissProblem} />
       <TripDialog variant="panel" open={Boolean(pickerDay)} onClose={() => setPicker(null)} labelledBy={pickerTitleId}>
         {picker && <PlacePicker trip={trip} dayNumber={picker.dayNumber} afterId={picker.afterId} titleId={pickerTitleId} problem={failure} sync={sync} loadPlaces={loadPlaces} />}
+      </TripDialog>
+      <TripDialog variant="panel" open={Boolean(stayDay)} onClose={() => setStayFor(null)} labelledBy={stayTitleId}>
+        {stayDay && (
+          <StayPicker trip={trip} dayNumber={stayDay.dayNumber} titleId={stayTitleId} loadStays={loadStays} onChoose={(nights) => chooseStay(stayDay.dayNumber, nights)} />
+        )}
       </TripDialog>
     </MotionConfig>
   );

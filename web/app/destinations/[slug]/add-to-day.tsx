@@ -5,11 +5,10 @@ import { useAuth } from "../../components/auth-provider";
 import { useLanguage } from "../../components/language-provider";
 import { MagneticButton } from "../../components/tok/magnetic-link";
 import type { TripDetails, TripSummary } from "../../lib/api";
-import { formatTripDates, formatTripDay, text } from "../../lib/i18n";
+import { formatTripDay, text } from "../../lib/i18n";
 import { dayChoices } from "../../lib/itinerary";
-import { tripsAhead } from "../../lib/trips";
 import { addPlaceToDay, getTrip, useSessionExpiry } from "../../trips/trip-api";
-import { type PlannedDestination, TripChooser } from "./trip-chooser";
+import { ChosenTrip, type PlannedDestination, TripStep } from "./trip-chooser";
 import styles from "./add-to-plan.module.css";
 
 export type PlannedPlace = { id: string; name: string };
@@ -25,34 +24,13 @@ type Props = {
   onAdded(trip: TripSummary, dayNumber: number): void;
 };
 
-const offerAll = (trips: readonly TripSummary[], today: string) => tripsAhead(trips, today).map((trip) => ({ trip, state: "available" as const }));
-
 /** First the trip, then one of its days. */
 export function AddToDay({ place, destination, lastTrip, titleId, busyRef, onClose, onAdded }: Props) {
   const labels = text[useLanguage()].trips.add;
-  const [trip, setTrip] = useState(lastTrip);
-  /** Null until the traveller comes back from the days of a trip, and then why. */
-  const [returned, setReturned] = useState<string | null>(null);
-
-  function backToTrips(reason: string) {
-    setReturned(reason);
-    setTrip(null);
-  }
-
-  if (trip) {
-    return (
-      <DayChooser
-        trip={trip} place={place} returnTo={`/destinations/${destination.slug}`} titleId={titleId} busyRef={busyRef}
-        onOther={() => backToTrips("")} onGone={() => backToTrips(labels.gone)} onAdded={onAdded}
-      />
-    );
-  }
   return (
-    <TripChooser
-      title={labels.title(place.name)} titleId={titleId} destination={destination} busyRef={busyRef}
-      choose={offerAll} skipOnly={returned === null} notice={returned ?? ""}
-      onPick={async (picked) => { setTrip(picked); return null; }} onCreated={setTrip} onClose={onClose}
-    />
+    <TripStep title={labels.title(place.name)} titleId={titleId} destination={destination} lastTrip={lastTrip} busyRef={busyRef} onClose={onClose}>
+      {(trip, back) => <DayChooser trip={trip} place={place} returnTo={`/destinations/${destination.slug}`} titleId={titleId} busyRef={busyRef} {...back} onAdded={onAdded} />}
+    </TripStep>
   );
 }
 
@@ -125,18 +103,12 @@ function DayChooser({ trip, place, returnTo, titleId, busyRef, onOther, onGone, 
     } else setError(labels.add.placeError);
   }
 
-  // It may have been renamed or moved since it was listed.
-  const { title, startDate, endDate, dayCount } = load.status === "ready" ? load.trip : trip;
-
   return (
     <div className={styles.chooser}>
       <div>
         <h2 id={titleId} tabIndex={-1} className={styles.title}>{labels.add.dayTitle(place.name)}</h2>
-        <p className={styles.chosenTrip}>
-          <span className={styles.tripTitle}>{title}</span>
-          <span className={styles.tripDates}>{formatTripDates(startDate, endDate, dayCount, language)}</span>
-          <button type="button" className={styles.otherTrip} onClick={() => { if (!busyRef.current) onOther(); }}>{labels.add.otherTrip}</button>
-        </p>
+        {/* It may have been renamed or moved since it was listed. */}
+        <ChosenTrip trip={load.status === "ready" ? load.trip : trip} busyRef={busyRef} onOther={onOther} />
       </div>
       {load.status === "loading" && <p role="status" className={styles.text}>{labels.details.loading}</p>}
       {load.status === "error" && (

@@ -22,7 +22,7 @@ public sealed class TripRouteServiceTests
     public TripRouteServiceTests()
     {
         service = new TripRouteService(repository, routing);
-        var trip = Trip.Plan(UserId, "Hercegovina", null, 2, 2, [], Now);
+        var trip = Trip.Plan(UserId, "Hercegovina", null, 3, 2, [], Now);
         repository.AddAsync(trip, default).GetAwaiter().GetResult();
         tripId = trip.Id;
     }
@@ -39,7 +39,7 @@ public sealed class TripRouteServiceTests
         var route = await DayRouteAsync();
 
         Assert.Equal(1, route.DayNumber);
-        Assert.Equal([(bridge, bazaar), (bazaar, museum)], route.Legs.Select(leg => (leg.FromPlaceId, leg.ToPlaceId)));
+        Assert.Equal([(bridge, bazaar), (bazaar, museum)], Ends(route));
         Assert.All(route.Legs, leg => Assert.Equal((true, 1000, 600, null), (leg.Available, leg.DistanceMeters, leg.DurationSeconds, leg.GapMeters)));
         var call = Assert.Single(routing.Calls);
         Assert.Equal([43.3370, 43.3380, 43.3390], call.Waypoints.Select(point => point.Latitude));
@@ -159,6 +159,77 @@ public sealed class TripRouteServiceTests
         Assert.Equal([3, 2, 2], routing.Calls.Select(call => call.Waypoints.Count));
     }
 
+    [Fact]
+    public async Task A_day_starts_where_the_last_night_was_and_ends_where_this_one_is()
+    {
+        var (bridge, bazaar) = (Place(43.3370), Place(43.3380));
+        var (first, second) = (Stay(43.3360), Stay(43.3390));
+        Nights((1, first), (2, second));
+        foreach (var day in new[] { 1, 2, 3 })
+        {
+            Add(bridge, day: day);
+            Add(bazaar, day: day);
+        }
+
+        // The first day has no night before it, and the last one goes nowhere to sleep.
+        Assert.Equal([(bridge, bazaar), (bazaar, first)], Ends(await DayRouteAsync(1)));
+        Assert.Equal([(first, bridge), (bridge, bazaar), (bazaar, second)], Ends(await DayRouteAsync(2)));
+        Assert.Equal([(second, bridge), (bridge, bazaar)], Ends(await DayRouteAsync(3)));
+        // One walk is still one request, so the stay costs nothing extra.
+        Assert.Equal([3, 4, 3], routing.Calls.Select(call => call.Waypoints.Count));
+    }
+
+    [Fact]
+    public async Task The_way_to_the_first_place_is_travelled_as_chosen_for_it_and_the_way_back_by_distance()
+    {
+        Nights((1, Stay(43.3360)), (2, Stay(43.4400)));
+        Add(Place(43.3370), TravelMode.Drive, day: 2);
+
+        var route = await DayRouteAsync(2);
+
+        Assert.Equal([("drive", "drive"), (null, "drive")], route.Legs.Select(leg => (leg.RequestedMode, leg.TravelMode)));
+        Nights((2, Stay(43.3380)));
+        Assert.Equal([("drive", "drive"), (null, "walk")], (await DayRouteAsync(2)).Legs.Select(leg => (leg.RequestedMode, leg.TravelMode)));
+    }
+
+    [Fact]
+    public async Task A_free_item_before_the_first_place_does_not_hide_the_way_to_it()
+    {
+        var (stay, bridge) = (Stay(43.3360), Place(43.3370));
+        Nights((1, stay), (2, stay));
+        Add(null, title: "Doručak", day: 2);
+        Add(bridge, day: 2);
+        Add(null, title: "Večera", day: 2);
+
+        Assert.Equal([(stay, bridge), (bridge, stay)], Ends(await DayRouteAsync(2)));
+    }
+
+    [Fact]
+    public async Task A_day_without_places_goes_only_from_one_hotel_to_another()
+    {
+        var (first, second) = (Stay(43.3360), Stay(43.8590));
+        Nights((1, first), (2, first), (3, second));
+        Add(null, title: "Odmor", day: 2);
+
+        Assert.Empty((await DayRouteAsync(1)).Legs);
+        Assert.Empty((await DayRouteAsync(2)).Legs);
+        Assert.Empty(routing.Calls);
+
+        var moving = await DayRouteAsync(3);
+        Assert.Equal([(first, second)], Ends(moving));
+        Assert.Equal((null, "drive"), (moving.Legs[0].RequestedMode, moving.Legs[0].TravelMode));
+    }
+
+    [Fact]
+    public async Task A_hotel_that_is_no_longer_offered_still_starts_the_day()
+    {
+        var (stay, bridge) = (repository.AddAccommodation("Hotel Europe", 43.3360, 17.815, isActive: false), Place(43.3370));
+        Nights((1, stay));
+        Add(bridge, day: 2);
+
+        Assert.Equal([(stay, bridge)], Ends(await DayRouteAsync(2)));
+    }
+
     [Theory]
     [InlineData(300, null)]
     [InlineData(412.4, 412d)]
@@ -189,11 +260,18 @@ public sealed class TripRouteServiceTests
     {
         Assert.Null(await service.GetDayRouteAsync(Guid.NewGuid(), tripId, 1, default));
         Assert.Null(await service.GetDayRouteAsync(UserId, Guid.NewGuid(), 1, default));
-        await Assert.ThrowsAsync<UnknownTripDayException>(() => service.GetDayRouteAsync(UserId, tripId, 3, default));
+        await Assert.ThrowsAsync<UnknownTripDayException>(() => service.GetDayRouteAsync(UserId, tripId, 4, default));
         await Assert.ThrowsAsync<UnknownTripDayException>(() => service.GetDayRouteAsync(UserId, tripId, 0, default));
     }
 
-    private async Task<DayRouteResponse> DayRouteAsync() => (await service.GetDayRouteAsync(UserId, tripId, 1, default))!;
+    private async Task<DayRouteResponse> DayRouteAsync(int day = 1) => (await service.GetDayRouteAsync(UserId, tripId, day, default))!;
+
+    private static IEnumerable<(Guid, Guid)> Ends(DayRouteResponse route) => route.Legs.Select(leg => (leg.FromId, leg.ToId));
+
+    private Guid Stay(double latitude) => repository.AddAccommodation("Hotel", latitude, 17.815);
+
+    private void Nights(params (int Day, Guid Stay)[] nights) =>
+        repository.Stored(tripId).SetNights(nights.Select(night => new TripNight(night.Day, night.Stay)).ToList(), Now);
 
     private Guid Place(double latitude)
     {
@@ -202,6 +280,6 @@ public sealed class TripRouteServiceTests
         return place.Id;
     }
 
-    private void Add(Guid? place, TravelMode? mode = null, string? title = null, int? position = null) =>
-        repository.Stored(tripId).AddItem(1, place, new ItineraryItemDetails(Title: title, TravelMode: mode), position, Now);
+    private void Add(Guid? place, TravelMode? mode = null, string? title = null, int? position = null, int day = 1) =>
+        repository.Stored(tripId).AddItem(day, place, new ItineraryItemDetails(Title: title, TravelMode: mode), position, Now);
 }

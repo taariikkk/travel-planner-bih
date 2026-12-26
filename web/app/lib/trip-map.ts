@@ -1,12 +1,26 @@
 // What the map of a day shows: which numbers share a pin, what the camera takes in and how each way is drawn.
 // No runtime imports: node's test runner loads this file as it is.
-import type { RouteLeg } from "./api";
-import type { LegMode, StopTimes } from "./day-schedule";
+import type { ItineraryItem, RouteLeg } from "./api";
+import type { DayLeg, DaySchedule, LegMode } from "./day-schedule";
 
 type Point = { latitude: number; longitude: number };
 
-/** One place of the day. Free items are not on the map, so `number` is always there. */
-export type MapStop = Point & { id: string; number: number; name: string };
+/** One place of the day, or a hotel at one of its ends, which has no number. Free items are not on the map. */
+export type MapStop = Point & { id: string; number: number | null; name: string };
+
+type Stay = Point & { id: string; name: string };
+
+/** A hotel on the map. The id names the day too: a choice must not go on to the same hotel on the next one. */
+export const stayStopId = (end: "from" | "to", dayNumber: number) => `stay-${end}-${dayNumber}`;
+
+/** The stops of a day in order: the hotel it leaves, its places, and the hotel after it. The items are in order already. */
+export function mapStops({ dayNumber, items }: { dayNumber: number; items: readonly ItineraryItem[] }, { from, to }: { from: Stay | null; to: Stay | null }): MapStop[] {
+  const places = items.flatMap(({ id, place }) => (place ? { id, place } : []))
+    .map(({ id, place: { name, latitude, longitude } }, index): MapStop => ({ id, number: index + 1, name, latitude, longitude }));
+  const stay = (end: "from" | "to", { name, latitude, longitude }: Stay): MapStop => ({ id: stayStopId(end, dayNumber), number: null, name, latitude, longitude });
+  const leaves = from !== null && (places.length > 0 || (to !== null && to.id !== from.id));
+  return [...(leaves ? [stay("from", from)] : []), ...places, ...(to ? [stay("to", to)] : [])];
+}
 
 /* ---------- Where the map stands ---------- */
 
@@ -31,7 +45,10 @@ export function mapLayout(matches: (query: string) => boolean): MapLayout {
 
 export type PinGroup = {
   ids: string[];
+  /** The numbers of its places. Empty when only hotels stand here. */
   label: string;
+  /** A night is spent here. */
+  bed: boolean;
   x: number;
   y: number;
   /** One place several times: zooming in will never take its stops apart. */
@@ -51,10 +68,12 @@ export function groupPins(points: readonly (MapStop & { x: number; y: number })[
   }
   return groups.map((group) => {
     const [first] = group;
-    const named = group.slice(0, NAMED_IN_PIN).map((stop) => stop.number).join(", ");
+    const numbers = group.flatMap((stop) => stop.number ?? []);
+    const named = numbers.slice(0, NAMED_IN_PIN).join(", ");
     return {
       ids: group.map((stop) => stop.id),
-      label: group.length > NAMED_IN_PIN ? `${named} +${group.length - NAMED_IN_PIN}` : named,
+      label: numbers.length > NAMED_IN_PIN ? `${named} +${numbers.length - NAMED_IN_PIN}` : named,
+      bed: numbers.length < group.length,
       x: first.x,
       y: first.y,
       samePlace: group.length > 1 && group.every((stop) => stop.latitude === first.latitude && stop.longitude === first.longitude),
@@ -143,9 +162,9 @@ export function stepsFrom(stops: readonly MapStop[], focusId: string | null): { 
 export type RouteState = "empty" | "single" | "known" | "pending" | "partly" | "straight";
 
 /** What can be said about the way through a day. Staying at the same place is no way. */
-export function routeState(times: readonly StopTimes[]): RouteState {
-  if (!times.some((stop) => stop.number !== null)) return "empty";
-  const states = times.flatMap(({ leg }) => (leg && leg.metres !== 0 ? leg.state : []));
+export function routeState({ stops, back }: DaySchedule): RouteState {
+  if (!back && !stops.some((stop) => stop.number !== null)) return "empty";
+  const states = [...stops.map(({ leg }) => leg), back?.leg].flatMap((leg) => (leg && leg.metres !== 0 ? leg.state : []));
   if (states.length === 0) return "single";
   if (states.every((state) => state === "ok")) return "known";
   if (states.some((state) => state === "idle" || state === "pending")) return "pending";
@@ -169,9 +188,10 @@ function isApart(from: Position, to: Position): boolean {
 
 /** The ways between the stops of a day. Every line carries the id of the stop it leads to. */
 export function routeFeatures(
-  stops: readonly MapStop[], times: readonly StopTimes[], routeOf: (key: string) => RouteLeg | undefined,
+  stops: readonly MapStop[], schedule: DaySchedule, routeOf: (key: string) => RouteLeg | undefined,
 ): { type: "FeatureCollection"; features: RouteLine[] } {
-  const legs = new Map(times.map((stop) => [stop.id, stop.leg]));
+  const legs = new Map<string | undefined, DayLeg | null>(schedule.stops.map((stop) => [stop.id, stop.leg]));
+  if (schedule.back) legs.set(stops.at(-1)?.id, schedule.back.leg);
   const features = stops.flatMap((stop, index): RouteLine[] => {
     const from = stops[index - 1];
     const leg = legs.get(stop.id);

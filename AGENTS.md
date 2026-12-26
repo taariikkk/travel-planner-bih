@@ -252,7 +252,7 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Hero "Preporuke": Vrelo Bune, Blagaj (Mujo Hasanovic, Unsplash). 8 lukova interesovanja su fotografije sa Unsplasha i Wikimedia Commonsa (izvor, autor i licenca u `app/recommendations/interest-photos.ts`). Sve su obrađene `grade-photo.mjs` (opcije su u skripti), a kredit stoji ispod svake.
 - Prijava i registracija (`app/(auth)/`, opis u `docs/superpowers/specs/2026-12-26-auth-river-design.md`): video je rijeka između dvije obale, prijava na jednoj, registracija na drugoj. Obje rute dijele layout, a formu crta `auth-scene.tsx`, pa se video ne prekida kad rijeka pređe ekran. Obala je `clip-path` iz `lib/river-bank.ts`; `BANK_REACH` i `--reach`, kao i `WIDE` i CSS upit, moraju ostati isti (`auth-style.test.mjs`). Voda se pomjera samo kao odgovor na radnju. Video (Helifilm, uz dozvolu) pravi `web/scripts/build-auth-video.mjs`; kredit ostaje vidljiv, a original nije u repou.
 - Postavke (`app/settings/`): bez fotografije (nema kurirane slike za taj ekran). Naslov stoji lijevo (sticky), forma desno; polja su pill kao na prijavi, email je samo za čitanje (isprekidan pill), a odabrano interesovanje se puni žadom slijeva kao Tok dugmad.
-- Putovanja (`app/trips/`): bez hero fotografije. Red u listi i zaglavlje putovanja nose plitki luk sa fotografijom prve destinacije (obris BiH kad je nema) i vidljiv kredit (`components/trips/trip-arch.tsx`). Forma je `components/trips/trip-form.tsx` u nativnom `<dialog>` (`trip-dialog.tsx`), ista za kreiranje, izmjenu, "Dodaj u plan" i "Dodaj u dan" (`destinations/[slug]/add-to-plan.tsx`, `add-to-day.tsx`; izbor putovanja im je zajednički, `trip-chooser.tsx`), a kasnije i za dashboard. Pravila datuma, grupisanja i forme su u `app/lib/trips.ts`. Greške sa API-ja se prikazuju po statusu i `code` (`tripProblem`), ne porukom servera.
+- Putovanja (`app/trips/`): bez hero fotografije. Red u listi i zaglavlje putovanja nose plitki luk sa fotografijom prve destinacije (obris BiH kad je nema) i vidljiv kredit (`components/trips/trip-arch.tsx`). Forma je `components/trips/trip-form.tsx` u nativnom `<dialog>` (`trip-dialog.tsx`), ista za kreiranje, izmjenu, "Dodaj u plan", "Dodaj u dan" i "Upiši u budžet" (`destinations/[slug]/add-to-plan.tsx`, `add-to-day.tsx`, `add-stay-cost.tsx`; izbor putovanja im je zajednički, `trip-chooser.tsx`), a kasnije i za dashboard. Pravila datuma, grupisanja i forme su u `app/lib/trips.ts`. Greške sa API-ja se prikazuju po statusu i `code` (`tripProblem`), ne porukom servera.
 - Stranica destinacije (`app/destinations/[slug]/`): fotografija nije u luku, nego se na skrol zatvara u leću na stvarnoj lokaciji na obrisu BiH (geometrija u `arrival-geometry.ts`). Mjesta su na mapi u samoj stranici (`places-map-preview.tsx`, kooperativni gestovi da skrol stranice ne zumira mapu), a kompas (`places-compass-dial.tsx`) je ruža vjetrova u uglu mape: sjever gore, svako mjesto po stvarnom smjeru i udaljenosti, i ono van prikaza mape. Hover se dijeli između kompasa, mape i izdvojenih mjesta; klik otvara explorer preko cijele stranice. Mapa na stranici učitava Mapbox tek kad se približi ekranu. Explorer učitava svoju mapu najviše jednom po posjeti. Raspored sekcije mjesta ide po linijama grida, bez `grid-area`.
 - "Gdje odsjesti" (`destinations/[slug]/stays-section.tsx`): svaki objekat je red sa trakom od najniže do najviše cijene, a sve trake dijele jednu
   logaritamsku skalu (pravila u `lib/accommodations.ts`). Granica cijene je ručica na samoj skali, a njena linija ide kroz sve redove; zato `.axis` i
@@ -349,7 +349,7 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 ## Putovanja
 
 - **Pravila žive u entitetu `Trip`** (`Plan`, `Reschedule`, `SetDestinations`,
-  `AddDestination`, `AddItem`, `UpdateItem`, `RemoveItem`, `MoveItem`, `ReorderDay`), a `TripService` radi validaciju sa porukama, vlasništvo i limite.
+  `AddDestination`, `AddItem`, `UpdateItem`, `RemoveItem`, `MoveItem`, `ReorderDay`, `SetNights`), a `TripService` radi validaciju sa porukama, vlasništvo i limite.
   AI alati (`get_trip`, `update_itinerary`) idu kroz `ITripService`, ne direktno kroz
   repozitorij, da ne zaobiđu ista pravila.
 - **Datumi su opcioni.** API prima `startDate` (ili `null`) i `dayCount`, a `endDate`
@@ -372,16 +372,20 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   kraja, red obrisan u drugom tabu ili red koji je drugi zahtjev već dodao) vraća 409 `stale-itinerary`, a klijent
   ponovo učita putovanje.
   Nepoznat dan, stavka i mjesto su 404 sa `day-not-found`, `item-not-found`, `place-not-found`.
+- **Noć pripada danu prije nje** (`TripDay.AccommodationId`): dan počinje u smještaju prethodne noći, a završava u svom, i to se ne čuva
+  dvaput. `PUT /api/trips/{id}/nights` prima 1-30 noći, mijenja samo navedene (`null` = nigdje) i vraća cijelo putovanje; isti zahtjev služi
+  za "Poništi". Zato prima i skriven objekat (`IsActive = false`), koji liste ne nude. Nepoznat smještaj je 404 `accommodation-not-found`.
+  Smještaj ne mora biti u destinaciji putovanja, kao ni mjesto. Skraćivanje putovanja briše i njegove noći, bez pitanja.
 - **Limiti stavki**: 15 po danu (meki, 409 `item-limit`), naziv 1-120 znakova, napomena do 500, trajanje
   5-720 min, vrijeme u cijelim minutama. Baza čuva sve osim broja stavki i cijelih minuta
   (`CK_ItineraryItem_*`, dužine kolona).
 - **Ekran itinerera** (`web/app/trips/[id]/`) je opisan u
   `docs/superpowers/specs/2026-12-23-itinerary-design.md`: raspored po širinama, dodir, tastatura i API.
-  Uređivanje dana, ruta, živi raspored, mapa, svjetlo dana i "Dodaj u dan" su gotovi.
+  Uređivanje dana, ruta, živi raspored, mapa, svjetlo dana, "Dodaj u dan" i smještaj po noći su gotovi.
 - **Svaka izmjena plana u browseru ide kroz `createItinerarySync`** (`web/app/lib/itinerary-sync.ts`), ne
   direktno na API: odmah se vidi, a na server ide jedna po jedna. Ekran je zadnji odgovor servera plus izmjene
   koje čekaju, pa se neuspjela izmjena sama vrati. `stale-itinerary`, `day-not-found` i `item-not-found` prazne
-  red i ponovo učitaju putovanje. Stavka na ekranu zadržava svoj id i kad joj server dodijeli drugi. `PUT`
+  red i ponovo učitaju putovanje. Noći idu istim redom (`setNights`). Stavka na ekranu zadržava svoj id i kad joj server dodijeli drugi. `PUT`
   stavke mijenja sva polja, pa se šalje `detailsOf(item)` uz izmjenu (inače nestane npr. `travelMode`). Forma
   putovanja prije snimanja čeka `settled()`, a poslije zove `replace()`.
 - **Pravila itinerera na klijentu** (trajanje po kategoriji, raspored dok se stavka drži, mjesto umetanja) su u
@@ -392,6 +396,9 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   Uzastopne dionice istog načina idu u jedan Mapbox zahtjev. Dionica bez rute je `available: false`, a ostale
   ostaju. Rute se **ne čuvaju** (baza, serverski keš, `localStorage`) i ne izvoze se; u browseru žive samo u
   memoriji otvorene stranice (`day-routes.ts`). Uz rutu uvijek stoje upozorenje i "© Mapbox © OpenStreetMap".
+  Ruta kreće iz smještaja prethodne noći i završava u večerašnjem, pa dionica nosi `fromId`/`toId` (mjesto ili smještaj). Dionica do prvog
+  mjesta koristi način puta tog mjesta, a dionica nazad je uvijek automatska. Dan bez mjesta vodi iz jednog smještaja u drugi, a kad je
+  smještaj isti, dionice nema.
 - **Limiti rute**: `trip-route` 30/min po korisniku (ne po IP-u, zato je `UseRateLimiter` iza
   `UseAuthentication`) i `Mapbox:DailyRequestLimit` (300 zahtjeva po UTC danu, da mjesec ostane ispod 10.000, koliko
   ima nalog bez kartice). Plafon troši svaki HTTP poziv
@@ -401,14 +408,19 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   trajanje. Dionica se prepoznaje po paru mjesta i traženom načinu (`legKey`), nikad po id-u stavke, jer se id na
   ekranu i na serveru razlikuju. Poslije dionice bez rute nema vremena do sljedećeg fiksnog, osim ako je ono sigurno
   propušteno (`late` bez `arrive` je najmanje kašnjenje). Fiksno vrijeme više od 12 h prije dolaska je naredna noć.
-  Izbor jednak automatskom čuva se kao `null` (`storedMode`).
+  Izbor jednak automatskom čuva se kao `null` (`storedMode`). `leave` je polazak iz smještaja, a `back` put nazad: prva stavka sa fiksnim
+  vremenom pomjera polazak ranije, a kraj dana je dolazak u smještaj. Ko sabira dionice dana koristi `legsOf`, ne samo stavke.
+- **Noći na klijentu** (`lib/trip-nights.ts`, `night-row.tsx`, `stay-picker.tsx`): svaki dan, i zadnji, završava redom "Noć". Birač predloži
+  koliko noći važi izbor i kaže čije bi noći zamijenio. Isti hotel na manje noći vraća ostatak tog boravka, a "Ukloni" dira samo noći tog
+  hotela. Dan čiji je birač otvoren traži se u `trip.days`: ako nestane u drugom tabu, birač se zatvara i rute se opet traže.
 - **Kad se ruta traži**: samo za dane na ekranu (`use-days-on-screen.ts`), poslije 600 ms, i nikad dok je
   stavka u ruci, birač otvoren ili izmjena na putu. Neuspjeh čeka "Pokušaj ponovo". Dok je stavka u ruci ništa u
   listi ne smije mijenjati visinu (`Held.before`), jer bi se lista pomjerila pod prstom.
 - **Mapa itinerera** (`map-panel.tsx`, `trip-map.tsx`; pravila u `lib/trip-map.ts`) je jedan element za sve širine:
   uz listu (`side`), usidrena (`dock`) ili preko ekrana (`full`, `low`). Premješta je samo CSS, pa okretanje tableta ne
   učitava Mapbox ponovo; upiti u `MAP_LAYOUT_QUERIES` i u CSS-u moraju ostati isti. Mapbox se učitava tek kad putovanje
-  ima mjesto, a na telefonu tek kad se mapa otvori.
+  ima mjesto, a na telefonu tek kad se mapa otvori. Smještaj je pribadača sa krevetom, bez broja. Njen id nosi i dan (`stayStopId`), da izbor
+  ne pređe na isti hotel narednog dana.
 - **Lista i mapa vode jedna drugu** kroz `useTripMap`: mapa prati dan koji se čita, a izabran dan ili mjesto važi dok
   korisnik sam ne skrola. Kamera se pomjera samo kad se promijeni `frame.key`, nikad zbog novih podataka, i miruje dok
   je stavka u ruci. Hover je van React stanja (`hover.ts`), da prelazak miša ne crta cijelu listu.
@@ -417,7 +429,8 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   context, inače mapa ode ispod navbara (`itinerary-style.test.mjs`).
 - **Svjetlo dana** (`lib/day-light.ts`): izlazak i zalazak se računaju u browseru (kratka NOAA formula, do 3,4 min
   greške, bez planina), a "danas" i "sada" idu po satu u Sarajevu, ne po satu uređaja (`use-sarajevo-now.ts`). Dan je
-  tamo gdje je njegovo prvo mjesto, prazan dan gdje je zadnje mjesto prije njega, inače prva destinacija (`placeOfDay`).
+  tamo gdje je njegovo prvo mjesto, a prazan dan gdje se putnik budi: smještaj ili zadnje mjesto prije njega, pa večerašnji smještaj, inače
+  prva destinacija (`placeOfDay`).
 - **Vrijeme uz dan** (`lib/day-weather.ts`): traži se samo za dane na ekranu, poslije 600 ms, jednom po mjestu i sedmici
   računatoj od danas. Mjesto do 15 km od destinacije koristi njenu prognozu (`weatherPoint`). Bez odgovora dan vrijeme ne
   spominje i ne pita sam ponovo. Zastarjela prognoza se ne prikazuje, prošli dan se ne traži, a iza 16 dana piše
@@ -429,7 +442,8 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 - **Slojevi preko stranice** (dijalog, explorer, mapa) zaključavaju skrol kroz `lib/scroll-lock.ts`, koji ih broji, jer se
   mogu otvoriti jedan preko drugog i zatvoriti bilo kojim redom.
 - **Najkraći redoslijed** (`shortest-order.ts`) se računa u browseru nad zračnom linijom. Prvo mjesto, fiksne i
-  slobodne stavke ostaju gdje jesu; upis ide jednim `PUT /days/{n}/order` kroz `sync.reorder`.
+  slobodne stavke ostaju gdje jesu; upis ide jednim `PUT /days/{n}/order` kroz `sync.reorder`. Put nazad u večerašnji smještaj ulazi u
+  poređenje, da ponuda ne bude kraća samo do zadnjeg mjesta.
 - **Birač mjesta** (`place-picker.tsx`) čita `/map-places` destinacija putovanja, sačuvana mjesta i bilo koju
   drugu destinaciju iz pretrage. `GET /api/saved-places` zato uz `placeId` vraća i `place`. Udaljenost u biraču
   je zračna linija računata u browseru, samo za redoslijed i prikaz; sve što se čuva računa PostGIS.
@@ -458,7 +472,13 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 - **Svaka izmjena vraća cijeli budžet** (plan, zbir, svih pet kategorija i sa nulom, troškovi od najnovijeg). Klijent ne sabira,
   nego odgovorom zamijeni budžet na ekranu. Dijalog se ne zatvara dok se čuva, a dok jedna izmjena traje druga se ne šalje
   (`use-sending.ts`). `expense-not-found` zatvori formu, ponovo učita budžet i to kaže.
-  Kad se odgovor na dodavanje izgubi, prvo se čita budžet (`findAdded`), pa tek onda šalje ponovo, da se trošak ne upiše dvaput.
+  Trošak se dodaje samo kroz `expenseAdder` (`trip-api.ts`, pravila u `createExpenseAdder`), po jedan za svako otvaranje forme: kad se
+  odgovor izgubi, prvo se čita budžet, pa tek onda šalje ponovo, da se trošak ne upiše dvaput.
+- **"Upiši u budžet"** iz detalja smještaja (`destinations/[slug]/add-stay-cost.tsx`, račun u `lib/stay-cost.ts`): noći × sobe (soba je za
+  dvoje) daju raspon, a predložena je njegova sredina. Iznos prati brojače dok ga korisnik ne upiše, poslije ga ništa ne prepisuje. Noći su
+  dani manje jedan kad putovanje ide samo u tu destinaciju, inače jedna, jer se ne zna kako su podijeljene. Upis ne mijenja destinacije, a
+  plan po danima samo kad korisnik označi "Upiši noći i u plan putovanja" (`stay-nights.tsx`, isključeno na početku). Tada prvo idu noći, pa
+  trošak: noći se smiju poslati ponovo, a trošak ne. Ishod stoji uz objekat, kao kod "Dodaj u dan".
 - **Pravila na klijentu** su u `web/app/lib/budget.ts` i računaju u feninzima. `parseKm` čita iznos kako ga ljudi pišu; tačno tri
   cifre iza separatora su hiljade ("12,505" je 12505), pa ispod polja uvijek piše kako je iznos shvaćen.
 - **Prikaz iznosa** ide kroz `formatKm`, `formatEur(toEur(km))` i `formatPlanUse` (`i18n.ts`); na EN valuta je "BAM". Izbor

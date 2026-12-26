@@ -1,10 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { TripProblem } from "../../../lib/trips";
-
-/** Why a form stays open. `unsure`: the answer was lost, so the expense may have been added. */
-export type ChangeProblem = TripProblem | { kind: "unsure" };
+import type { ChangeProblem } from "../../../lib/budget";
 
 /** Sends one change at a time and holds what went wrong with it, for a form in a dialog. */
 export function useSending() {

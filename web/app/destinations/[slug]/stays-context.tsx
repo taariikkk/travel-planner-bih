@@ -3,6 +3,7 @@
 import { createContext, type Dispatch, type ReactNode, type SetStateAction, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { type Accommodation, apiFetch } from "../../lib/api";
 import { filterStays, type StayFilter, type StaySort, sortStays } from "../../lib/accommodations";
+import { fetchStays } from "../../trips/[id]/place-source";
 
 type Load = { status: "loading" | "ready" | "error"; all: readonly Accommodation[] };
 type StaysContextValue = Load & {
@@ -30,12 +31,8 @@ export function StaysProvider({ destinationId, children }: { destinationId: stri
   useEffect(() => {
     if (attempt === 0) return;
     const controller = new AbortController();
-    apiFetch(`/api/accommodations?destinationId=${encodeURIComponent(destinationId)}`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Accommodation request failed (HTTP ${response.status})`);
-        const all: Accommodation[] = await response.json();
-        setState({ status: "ready", all });
-      })
+    fetchStays(destinationId, apiFetch, controller.signal)
+      .then((all) => setState({ status: "ready", all }))
       .catch(() => {
         if (!controller.signal.aborted) setState({ status: "error", all: [] });
       });

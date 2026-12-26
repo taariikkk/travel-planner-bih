@@ -7,11 +7,11 @@ import { shortestOrder } from "./shortest-order.ts";
 const tools = { kmBetween: (from, to) => Math.hypot(to.latitude - from.latitude, to.longitude - from.longitude), automaticMode };
 const stop = (id, latitude, longitude = 0, overrides = {}) => ({ id, startTime: null, travelMode: null, place: { id: `place-${id}`, latitude, longitude }, ...overrides });
 const free = (id) => ({ id, startTime: null, travelMode: null, place: null });
-const orderOf = (items) => shortestOrder(items, tools)?.itemIds.join("") ?? null;
+const orderOf = (items, nights) => shortestOrder(items, tools, nights)?.itemIds.join("") ?? null;
 
 /** Written apart from the code under test: 15.6 for a kilometre on foot, 1.3 by car and 2 for getting in and out. */
-function effortOf(items) {
-  const stops = items.filter((item) => item.place);
+function effortOf(items, { from, to } = { from: null, to: null }) {
+  const stops = [from && { place: from }, ...items.filter((item) => item.place), to && { place: to }].filter(Boolean);
   return stops.slice(1).reduce((sum, item, index) => {
     const km = tools.kmBetween(stops[index].place, item.place);
     return sum + ((item.travelMode ?? (km <= 1.5 ? "walk" : "drive")) === "walk" ? km * 15.6 : km * 1.3 + 2);
@@ -26,14 +26,14 @@ function* permutations(values) {
 }
 
 /** Every order that keeps the first place, the fixed times and the free items where they are. */
-function bestByTrying(items) {
+function bestByTrying(items, nights) {
   const first = items.findIndex((item) => item.place);
   const slots = items.flatMap((item, index) => (item.place && index !== first && item.startTime === null ? [index] : []));
   let best = Number.POSITIVE_INFINITY;
   for (const order of permutations(slots)) {
     const tried = [...items];
     slots.forEach((slot, index) => { tried[slot] = items[order[index]]; });
-    best = Math.min(best, effortOf(tried));
+    best = Math.min(best, effortOf(tried, nights));
   }
   return best;
 }
@@ -100,16 +100,18 @@ test("finds the same as trying every order, for 200 random days", () => {
         travelMode: random() < 0.15 ? "walk" : random() < 0.15 ? "drive" : null,
       });
     });
-    const now = effortOf(items);
-    const best = bestByTrying(items);
-    const found = shortestOrder(items, tools);
+    const hotel = (id) => (random() < 0.4 ? { id, latitude: random() * spread, longitude: random() * spread } : null);
+    const nights = { from: hotel("from"), to: hotel("to") };
+    const now = effortOf(items, nights);
+    const best = bestByTrying(items, nights);
+    const found = shortestOrder(items, tools, nights);
     if (now - best < 1) {
       assert.equal(found, null, `day ${round} has nothing to gain`);
       continue;
     }
     const ordered = found.itemIds.map((id) => items.find((item) => item.id === id));
     assert.equal(new Set(found.itemIds).size, items.length);
-    assert.ok(Math.abs(effortOf(ordered) - best) < 1e-9, `day ${round}: ${effortOf(ordered)} instead of ${best}`);
+    assert.ok(Math.abs(effortOf(ordered, nights) - best) < 1e-9, `day ${round}: ${effortOf(ordered, nights)} instead of ${best}`);
     assert.ok(Math.abs(found.after.effort - best) < 1e-9 && Math.abs(found.before.effort - now) < 1e-9);
   }
 });
@@ -120,4 +122,21 @@ test("a full day takes less than 200 ms", () => {
   const start = performance.now();
   assert.ok(shortestOrder(items, tools));
   assert.ok(performance.now() - start < 200, `${performance.now() - start} ms`);
+});
+
+test("the way back to the hotel counts, so the day does not end at its far side", () => {
+  const items = [stop("a", 0, 0), stop("b", 0.5, 0), stop("c", 0, 0.6)];
+
+  // Without a hotel this is the shortest day there is.
+  assert.equal(orderOf(items), null);
+  // The hotel is just behind `b`: out to `c` first, and home past `b`.
+  assert.equal(orderOf(items, { from: null, to: { id: "inn", latitude: 0.6, longitude: 0 } }), "acb");
+});
+
+test("the ways from and to the hotel are part of what is compared, but the first place stays", () => {
+  const inn = { id: "inn", latitude: 0.9, longitude: 0 };
+  const { itemIds, before, after } = shortestOrder([stop("a", 0), stop("b", 0.9), stop("c", 0.3), stop("d", 0.6)], tools, { from: inn, to: inn });
+
+  assert.equal(itemIds.join(""), "acdb");
+  assert.deepEqual([before.walkKm, after.walkKm].map((km) => Math.round(km * 10)), [30, 18]);
 });

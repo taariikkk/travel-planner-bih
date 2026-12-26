@@ -20,7 +20,7 @@ export type TripProblem =
   | { kind: "expense-limit" | "expense-not-found" };
 
 /** `stale-itinerary` and a missing day or item mean the trip changed elsewhere, so it is loaded again. */
-type ItineraryProblemKind = "item-limit" | "stale-itinerary" | "day-not-found" | "item-not-found" | "place-not-found";
+type ItineraryProblemKind = "item-limit" | "stale-itinerary" | "day-not-found" | "item-not-found" | "place-not-found" | "accommodation-not-found";
 
 const DAY_MS = 86_400_000;
 const pad = (value: number, length = 2) => String(value).padStart(length, "0");
@@ -93,7 +93,7 @@ export function plannedItemsBeyond(trip: Pick<TripDetails, "days">, dayCount: nu
   return trip.days.reduce((count, day) => (day.dayNumber > dayCount ? count + day.items.length : count), 0);
 }
 
-const NOT_FOUND_CODES = ["destination-not-found", "day-not-found", "item-not-found", "place-not-found", "expense-not-found"] as const;
+const NOT_FOUND_CODES = ["destination-not-found", "day-not-found", "item-not-found", "place-not-found", "accommodation-not-found", "expense-not-found"] as const;
 const CONFLICT_CODES = ["trip-limit", "destination-limit", "item-limit", "stale-itinerary", "expense-limit"] as const;
 
 export function tripProblem(status: number, body: unknown): TripProblem {

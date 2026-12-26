@@ -3,14 +3,14 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../components/language-provider";
 import tok from "../../components/tok/tok.module.css";
-import type { TripDay, TripDetails } from "../../lib/api";
+import type { TripAccommodation, TripDay, TripDetails } from "../../lib/api";
 import type { DayRoutesSnapshot } from "../../lib/day-routes";
-import type { StopTimes } from "../../lib/day-schedule";
+import type { DaySchedule } from "../../lib/day-schedule";
 import { text } from "../../lib/i18n";
 import { inertOutside } from "../../lib/inert-outside";
-import { distanceBetween, isPlaced, itemName } from "../../lib/itinerary";
+import { distanceBetween, isPlaced } from "../../lib/itinerary";
 import { lockPageScroll } from "../../lib/scroll-lock";
-import { mapFrame, type MapStop, nextInGroup, type PinGroup, routeFeatures } from "../../lib/trip-map";
+import { mapFrame, mapStops, nextInGroup, type PinGroup, routeFeatures } from "../../lib/trip-map";
 import { DayStrip } from "./day-strip";
 import { ItineraryIcon } from "./itinerary-icon";
 import { MapCard } from "./map-card";
@@ -27,9 +27,10 @@ type Props = {
   /** Mapbox's public token. */
   token: string | null;
   trip: TripDetails;
-  /** The day of the map with its times; while an item is held, as it was before. */
+  /** The day of the map with the nights around it and its times; while an item is held, as it was before. */
   day: TripDay;
-  times: readonly StopTimes[];
+  nights: { from: TripAccommodation | null; to: TripAccommodation | null };
+  schedule: DaySchedule;
   routes: DayRoutesSnapshot;
   /** A finger or the mouse holds an item: a docked map makes room for it. */
   dragging: boolean;
@@ -48,14 +49,14 @@ function useStable<T>(value: T): T {
 /** Where a day without places is: around the destinations of the trip, or else around its other days. */
 function pointsOf({ destinations, days }: TripDetails) {
   const known = destinations.filter(isPlaced);
-  return known.length > 0 ? known : days.flatMap(({ items }) => items.flatMap(({ place }) => place ?? []));
+  return known.length > 0 ? known : days.flatMap(({ items, accommodation }) => [...items.flatMap(({ place }) => place ?? []), ...(accommodation ? [accommodation] : [])]);
 }
 
 /**
  * The map of the trip in its frame. It is one element for every screen: beside the list, docked under it, or over the
  * whole page. Turning a tablet moves it with CSS, and Mapbox never loads it again.
  */
-export function MapPanel({ map, token, trip, day, times, routes, dragging, onChoose, onFocusNext }: Props) {
+export function MapPanel({ map, token, trip, day, nights, schedule, routes, dragging, onChoose, onFocusNext }: Props) {
   const labels = text[useLanguage()].trips.itinerary.map;
   const frameRef = useRef<HTMLElement>(null);
   const controls = useRef<MapControls>(null);
@@ -72,12 +73,8 @@ export function MapPanel({ map, token, trip, day, times, routes, dragging, onCho
   // A phone loads the map when it is first opened, and from then on keeps it.
   if (shown && !mounted) setMounted(true);
 
-  const numbers = new Map(times.map((stop) => [stop.id, stop.number]));
-  const stops = useStable(day.items.flatMap((item): MapStop[] => {
-    const number = numbers.get(item.id);
-    return item.place && number ? [{ id: item.id, number, name: itemName(item), latitude: item.place.latitude, longitude: item.place.longitude }] : [];
-  }));
-  const ways = useStable(times);
+  const stops = useStable(mapStops(day, nights));
+  const ways = useStable(schedule);
   const lines = useMemo(() => routeFeatures(stops, ways, (key) => routes.legs.get(key)), [routes, stops, ways]);
   const { bounds, maxZoom } = mapFrame(stops, focus, stops.length > 0 ? [] : pointsOf(trip), distanceBetween);
   const key = JSON.stringify([view, day.dayNumber, focusId, bounds]);
@@ -159,7 +156,7 @@ export function MapPanel({ map, token, trip, day, times, routes, dragging, onCho
               )}
             </div>
           </div>
-          <MapCard day={day} stops={stops} times={ways} kinds={new Set(lines.features.map(({ properties }) => properties.kind))} focusId={focusId} spoken={covers || led === choiceOf(focusId)} onFocus={choose} />
+          <MapCard day={day} stops={stops} schedule={ways} kinds={new Set(lines.features.map(({ properties }) => properties.kind))} focusId={focusId} spoken={covers || led === choiceOf(focusId)} onFocus={choose} />
         </section>
       )}
       {!shown && (

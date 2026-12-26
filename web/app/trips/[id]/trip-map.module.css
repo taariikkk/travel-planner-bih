@@ -21,6 +21,10 @@
 }
 /* Several stops in one place, or too close to tell apart from here. */
 .pin[data-many] .number { border-color: var(--jade); background: var(--night-high); color: var(--limestone); }
+/* A hotel: as in the list, a bed instead of a number, dark in a jade ring. */
+.number svg { flex: none; }
+.number:has(svg) { grid-auto-flow: column; gap: 5px; }
+.pin[data-bed] .number { width: 32px; padding: 0; border-color: var(--jade); background: var(--night-high); color: var(--jade); }
 .pin[data-on] .number { background: var(--limestone); color: var(--night); scale: 1.14; }
 .pin:focus-visible .number { outline: 2px solid var(--jade); outline-offset: 3px; }
 .name {

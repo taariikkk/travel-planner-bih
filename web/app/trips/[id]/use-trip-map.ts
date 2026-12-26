@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { TripDay } from "../../lib/api";
 import { createBackEntry } from "../../lib/back-entry";
-import type { MapFocus, MapLayout } from "../../lib/trip-map";
+import { type MapFocus, type MapLayout, mapStops } from "../../lib/trip-map";
+import { nightsAround } from "../../lib/trip-nights";
 import { createHover } from "./hover";
 import { useDayBeingRead } from "./use-day-being-read";
 import { useMapLayout } from "./use-map-layout";
@@ -27,14 +28,15 @@ export function useTripMap(days: readonly TripDay[], { held, onClosed }: Options
   const openedOn = useRef(1);
   const backEntry = useRef<ReturnType<typeof createBackEntry> | null>(null);
 
-  const hasPlaces = days.some((day) => day.items.some((item) => item.place));
+  const hasPlaces = days.some((day) => day.accommodation || day.items.some((item) => item.place));
   const covers = opened && layout !== "side" && hasPlaces;
   /** On the page together with the list. */
   const stands = layout === "side" || (layout === "dock" && !hidden);
   const reading = useDayBeingRead(days.length, { watching: !covers, settling: !held });
   const dayNumber = reading.settled;
-  // The choice ends with the day, or when its item leaves the day.
-  const focus = chosen && days[dayNumber - 1]?.items.some(({ id }) => id === chosen.id) ? chosen : null;
+  const day = days[dayNumber - 1];
+  // The choice ends with the day, or when its item or its hotel leaves the day.
+  const focus = chosen && day && mapStops(day, nightsAround(days, dayNumber)).some(({ id }) => id === chosen.id) ? chosen : null;
   if (chosen && !focus) setChosen(null);
 
   const closed = useEffectEvent(() => {

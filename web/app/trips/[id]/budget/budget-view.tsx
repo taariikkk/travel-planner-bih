@@ -11,11 +11,11 @@ import { MagneticButton } from "../../../components/tok/magnetic-link";
 import { easeOutExpo, LINE_HIDDEN } from "../../../components/tok/motion-presets";
 import tok from "../../../components/tok/tok.module.css";
 import { TripDialog } from "../../../components/trips/trip-dialog";
-import type { Expense, ExpenseRequest, TripBudget } from "../../../lib/api";
-import { findAdded, perPerson, planState, toEur } from "../../../lib/budget";
+import type { Expense, TripBudget } from "../../../lib/api";
+import { type AddAnswer, type ChangeProblem, perPerson, planState, toEur } from "../../../lib/budget";
 import { formatEur, formatKm, type Language, text } from "../../../lib/i18n";
 import type { TripProblem } from "../../../lib/trips";
-import { addExpense, getBudget, removeExpense, setBudgetPlan, type TripResult, updateExpense, useSessionExpiry } from "../../trip-api";
+import { expenseAdder, getBudget, removeExpense, setBudgetPlan, updateExpense, useSessionExpiry } from "../../trip-api";
 import { MissingTrip, TripState } from "../trip-state";
 import trip from "../trip.module.css";
 import styles from "./budget.module.css";
@@ -23,7 +23,6 @@ import { CategoryBars } from "./category-bars";
 import { ExpenseForm } from "./expense-form";
 import { ExpenseList } from "./expense-list";
 import { PlanForm } from "./plan-form";
-import type { ChangeProblem } from "./use-sending";
 
 type Load = { status: "loading" | "error" | "not-found" } | { status: "ready"; budget: TripBudget };
 
@@ -92,8 +91,8 @@ function BudgetScreen({ id, token, loaded, onSessionExpired }: ScreenProps) {
   const listHeading = useRef<HTMLHeadingElement>(null);
   /** The dialog stays while a change is being saved, so its outcome is never lost. */
   const saving = useRef(false);
-  /** An expense that was sent but never answered, until it is known whether the server has it. */
-  const unanswered = useRef<ExpenseRequest | null>(null);
+  /** A new one for each opening of the form: it remembers an expense that was sent but never answered. */
+  const add = useRef(expenseAdder(token, id));
 
   // After the dialog's own cleanup, which would give the focus back to a button that is still there.
   useEffect(() => {
@@ -103,7 +102,7 @@ function BudgetScreen({ id, token, loaded, onSessionExpired }: ScreenProps) {
   function open(next: Dialog) {
     setSaid("");
     setExpenseGone(false);
-    unanswered.current = null;
+    add.current = expenseAdder(token, id);
     setDialog(next);
   }
 
@@ -118,7 +117,7 @@ function BudgetScreen({ id, token, loaded, onSessionExpired }: ScreenProps) {
   }
 
   /** Every answer is the whole budget, so it replaces the one on the screen. */
-  async function change(send: () => Promise<TripResult<TripBudget>>, what: string, removes = false): Promise<TripProblem | null> {
+  async function change(send: () => Promise<AddAnswer>, what: string, removes = false): Promise<ChangeProblem | null> {
     saving.current = true;
     const result = await send();
     if (result.ok) {
@@ -130,6 +129,11 @@ function BudgetScreen({ id, token, loaded, onSessionExpired }: ScreenProps) {
     if (result.problem.kind === "expense-not-found") return showWithoutGoneExpense(result.problem);
     saving.current = false;
     if (result.problem.kind === "session") onSessionExpired();
+    if (result.found) {
+      // An earlier try did add it. From here on the form changes that expense.
+      setBudget(result.found.budget);
+      setDialog({ kind: "expense", expense: result.found.expense });
+    }
     return result.problem;
   }
 
@@ -147,38 +151,6 @@ function BudgetScreen({ id, token, loaded, onSessionExpired }: ScreenProps) {
     if (current.problem.kind !== "session") return problem;
     onSessionExpired();
     return current.problem;
-  }
-
-  /**
-   * Adding is the one change that must not be sent twice. When its answer is lost, the budget says whether the server has
-   * the expense; while that cannot be read either, the next try looks before it sends.
-   */
-  async function add(request: ExpenseRequest): Promise<ChangeProblem | null> {
-    const what = labels.said.added(nameOf(request.category, request.amountKm));
-    const again = unanswered.current !== null;
-    if (!again) {
-      const problem = await change(() => addExpense(token, id, request), what);
-      if (problem?.kind !== "unknown") return problem;
-      unanswered.current = request;
-    }
-    saving.current = true;
-    const current = await getBudget(token, id);
-    saving.current = false;
-    if (!current.ok) {
-      if (current.problem.kind === "session") onSessionExpired();
-      return current.problem.kind === "unknown" ? { kind: "unsure" } : current.problem;
-    }
-    const added = unanswered.current && findAdded(budget.expenses, current.data.expenses, unanswered.current);
-    unanswered.current = null;
-    if (!added) return again ? add(request) : { kind: "unknown" };
-    if (!again) {
-      finish(current.data, what);
-      return null;
-    }
-    // The form may say something else by now. From here on it changes that expense, also if this fails.
-    setBudget(current.data);
-    setDialog({ kind: "expense", expense: added });
-    return change(() => updateExpense(token, id, added.id, request), what);
   }
 
   const nameOf = (category: Expense["category"], amountKm: number) => `${labels.categories[category]}, ${formatKm(amountKm, language)}`;
@@ -260,7 +232,7 @@ function BudgetScreen({ id, token, loaded, onSessionExpired }: ScreenProps) {
             expense={dialog.expense} titleId={`${ids}-form`} onCancel={closeForm}
             save={(request) => {
               const { expense } = dialog;
-              if (!expense) return add(request);
+              if (!expense) return change(() => add.current(request, budget.expenses), labels.said.added(nameOf(request.category, request.amountKm)));
               return change(() => updateExpense(token, id, expense.id, request), labels.said.changed(nameOf(request.category, request.amountKm)));
             }}
             remove={(expense) => change(() => removeExpense(token, id, expense.id), labels.said.removed(nameOf(expense.category, expense.amountKm)), true)}

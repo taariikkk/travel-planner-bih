@@ -1,5 +1,5 @@
 // The rules of a trip's day-by-day plan. No runtime imports: node's test runner loads this file as it is.
-import type { ItineraryItem, TripDay, TripPlace } from "./api";
+import type { ItineraryItem, TripDay } from "./api";
 
 /** Mirrors the limits of `Trip` and `TripService` in the API, which stay the final check. */
 export const ITINERARY_LIMITS = {
@@ -175,13 +175,14 @@ export function distanceBetween(from: Point, to: Point): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(chord));
 }
 
-/** The place the traveller comes from: the last one before `position` (null is the end), else on an earlier day. */
-export function lastPlaceBefore(days: readonly TripDay[], dayNumber: number, position: number | null): TripPlace | null {
+/** Where the traveller comes from: the last place before `position` (null is the end), else where the days before ended, at a hotel or a place. */
+export function lastPlaceBefore(days: readonly TripDay[], dayNumber: number, position: number | null): (Point & { id: string }) | null {
   const before = days.filter((day) => day.dayNumber <= dayNumber).flatMap((day) => {
     const items = inOrder(day.items);
-    return day.dayNumber === dayNumber && position !== null ? items.slice(0, position) : items;
+    if (day.dayNumber === dayNumber) return (position === null ? items : items.slice(0, position)).map((item) => item.place);
+    return [...items.map((item) => item.place), day.accommodation];
   });
-  return before.findLast((item) => item.place)?.place ?? null;
+  return before.findLast((spot) => spot) ?? null;
 }
 
 /** The option closest to `point`; those without a known location are left out. */
@@ -195,10 +196,11 @@ export function nearestTo<T extends MaybePlaced>(options: readonly T[], point: P
   return nearest;
 }
 
-/** Where a day is: at its first place, else where the days before it ended, else at the first destination of the trip. */
+/** Where a day is: at its first place, else where the days before it ended, else where its night is spent, else at the first destination of the trip. */
 export function placeOfDay({ days, destinations }: { days: readonly TripDay[]; destinations: readonly MaybePlaced[] }, dayNumber: number): Point | null {
-  const items = inOrder(days.find((day) => day.dayNumber === dayNumber)?.items ?? []);
-  return items.find((item) => item.place)?.place ?? lastPlaceBefore(days, dayNumber, 0) ?? destinations.find(isPlaced) ?? null;
+  const day = days.find((other) => other.dayNumber === dayNumber);
+  const first = inOrder(day?.items ?? []).find((item) => item.place)?.place;
+  return first ?? lastPlaceBefore(days, dayNumber, 0) ?? day?.accommodation ?? destinations.find(isPlaced) ?? null;
 }
 
 const SAME_WEATHER_KM = 15;

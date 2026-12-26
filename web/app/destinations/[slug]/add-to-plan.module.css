@@ -1,4 +1,5 @@
-/* "Dodaj u plan" and "Dodaj u dan": the lists of trips and days in the shared dialog, and what came of it. */
+/* "Dodaj u plan", "Dodaj u dan" and "Upiši u budžet": the lists of trips and days and the price of a stay in the shared
+   dialog, and what came of it. */
 .chooser { display: grid; gap: 22px; }
 .title {
   margin: 0; padding-right: 60px; font-family: var(--font-editorial); font-weight: 400;
@@ -31,7 +32,27 @@
 .otherTrip { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--jade); font-size: 14px; font-weight: 500; }
 .otherTrip:hover { color: var(--limestone); }
 
-/* Beside the place itself: the page's own message would be behind the places on the whole screen. */
+/* What a stay costs: the counts, then the calculation as one line of a bill, then the amount. */
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 28px; }
+.cost {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin: 0; padding: 18px 22px;
+  border-block: 1px solid var(--hairline); font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.costRange { font-family: var(--font-editorial); font-size: 21px; line-height: 1.25; letter-spacing: -.015em; font-variant-numeric: lining-nums tabular-nums; }
+.suggestion, .suggested { display: flex; align-items: center; min-height: 44px; margin: 0; padding: 0 0 0 22px; font-size: 14px; line-height: 1.5; text-align: left; }
+.suggestion { color: var(--mist); }
+.suggested { border: 0; background: transparent; color: var(--jade); font-family: var(--font-body); font-weight: 500; }
+.suggested:hover { color: var(--limestone); }
+
+/* The nights in the plan: one tick, and only with it the question from which day on. */
+.plan { display: grid; gap: 4px; }
+.planToggle { display: flex; align-items: center; gap: 14px; width: fit-content; min-height: 44px; padding-left: 22px; font-size: 16px; line-height: 1.4; cursor: pointer; }
+.planToggle input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--jade); color-scheme: dark; cursor: pointer; }
+.planToggle input:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+.planText { display: grid; gap: 2px; padding-left: 22px; color: var(--mist); font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.planText p { margin: 0; }
+
+/* Beside the place or the stay itself: the page's own message would be behind the places on the whole screen. */
 .added { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; color: var(--limestone); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .added:not(:empty) { margin-top: 8px; }
 

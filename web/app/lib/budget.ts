@@ -1,4 +1,5 @@
-import type { CategoryTotal, Expense, ExpenseCategory, ExpenseRequest } from "./api";
+import type { CategoryTotal, Expense, ExpenseCategory, ExpenseRequest, TripBudget } from "./api";
+import type { TripProblem } from "./trips";
 
 /** Mirrors the limits of `Expense` and `Trip` in the API, which stay the final check. */
 export const BUDGET_LIMITS = { amountKm: 100_000, plannedKm: 1_000_000, descriptionLength: 120 } as const;
@@ -68,9 +69,72 @@ export function perPerson(totalKm: number, travelers: number): number | null {
  */
 export function findAdded(before: readonly Expense[], after: readonly Expense[], request: ExpenseRequest): Expense | null {
   const known = new Set(before.map(({ id }) => id));
-  return after.find(({ id, category, amountKm, description }) =>
-    !known.has(id) && category === request.category && toFening(amountKm) === toFening(request.amountKm) && description === request.description) ?? null;
+  return after.find((expense) => !known.has(expense.id) && saysTheSame(expense, request)) ?? null;
 }
+
+/** Why a form stays open. `unsure`: the answer was lost, so the expense may have been added. */
+export type ChangeProblem = TripProblem | { kind: "unsure" };
+
+type BudgetAnswer = { ok: true; data: TripBudget } | { ok: false; problem: TripProblem };
+type AddApi = {
+  read(): Promise<BudgetAnswer>;
+  send(request: ExpenseRequest): Promise<BudgetAnswer>;
+  update(expenseId: string, request: ExpenseRequest): Promise<BudgetAnswer>;
+};
+/** `found` comes with a failed change: the expense an earlier try did add, which later tries go on changing. */
+export type AddAnswer = { ok: true; data: TripBudget } | { ok: false; problem: ChangeProblem; found?: { budget: TripBudget; expense: Expense } };
+
+/**
+ * Adding is the one change that must not be sent twice. When its answer is lost, the budget says whether the server has
+ * the expense, and every later try looks there again before it sends. One adder serves one form, from opening to closing.
+ */
+export function createExpenseAdder({ read, send, update }: AddApi) {
+  /** What was sent but never answered, with the expenses from before it. */
+  let unanswered: { request: ExpenseRequest; before: readonly Expense[] } | null = null;
+  /** An expense that did get through, although the form has changed since. */
+  let addedId: string | null = null;
+
+  async function change(expenseId: string, request: ExpenseRequest): Promise<BudgetAnswer> {
+    const answer = await update(expenseId, request);
+    if (answer.ok || answer.problem.kind !== "expense-not-found") return answer;
+    // Deleted in another tab, so the next try adds it anew.
+    addedId = null;
+    return { ok: false, problem: { kind: "unknown" } };
+  }
+
+  /** `before` holds the expenses the budget is known to have; without them it is read first. */
+  return async function add(request: ExpenseRequest, before?: readonly Expense[]): Promise<AddAnswer> {
+    if (addedId) return change(addedId, request);
+    if (unanswered || !before) {
+      const current = await read();
+      if (!current.ok) return unanswered && current.problem.kind === "unknown" ? { ok: false, problem: { kind: "unsure" } } : current;
+      const expense = unanswered && findAdded(unanswered.before, current.data.expenses, unanswered.request);
+      if (unanswered && expense) {
+        const sent = unanswered.request;
+        unanswered = null;
+        if (saysTheSame(sent, request)) return current;
+        addedId = expense.id;
+        const answer = await change(expense.id, request);
+        return answer.ok || !addedId ? answer : { ...answer, found: { budget: current.data, expense } };
+      }
+      before = current.data.expenses;
+    }
+    const answer = await send(request);
+    if (answer.ok || answer.problem.kind !== "unknown") {
+      unanswered = null;
+      return answer;
+    }
+    unanswered = { request, before };
+    const current = await read();
+    if (!current.ok) return current.problem.kind === "unknown" ? { ok: false, problem: { kind: "unsure" } } : current;
+    if (!findAdded(before, current.data.expenses, request)) return answer;
+    unanswered = null;
+    return current;
+  };
+}
+
+const saysTheSame = (left: ExpenseRequest, right: ExpenseRequest) =>
+  left.category === right.category && toFening(left.amountKm) === toFening(right.amountKm) && left.description === right.description;
 
 export function toEur(km: number): number {
   return Math.round(toFening(km) / EUR_RATE) / 100;

@@ -327,10 +327,13 @@ Dizajn: `docs/superpowers/specs/2026-12-26-accommodation-design.md`.
 - [x] Cijene smještaja i u EUR
 
 **PR 3: budžet**
-- [ ] "Upiši u budžet" iz detalja objekta
+- [x] "Upiši u budžet" iz detalja objekta, na stranici i u panelu mape: noći, sobe i predložen iznos
 
 **PR 4: itinerer**
-- [ ] Smještaj po noći: dan počinje i završava u njemu, u rasporedu, ruti i na mapi
+- [x] `PUT /api/trips/{id}/nights`: smještaj po noći, za jednu ili više noći odjednom
+- [x] Smještaj po noći: dan počinje i završava u njemu, u rasporedu, ruti i na mapi
+- [x] Red "Noć" u itinereru, birač smještaja po udaljenosti od zadnjeg mjesta dana, "Poništi"
+- [x] "Upiši u budžet" na zahtjev upisuje iste noći i u plan putovanja
 
 ### Dashboard i dijeljenje
 - [ ] Pretraga s datumima na dashboardu (odredište + od/do) kreira putovanje i otvara ga za

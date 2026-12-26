@@ -1,6 +1,6 @@
-// Where the place picker gets its places. No runtime imports: node's test runner loads this file as it is.
+// Where the pickers of the itinerary get their places and stays. No runtime imports: node's test runner loads this file as it is.
 import type { Place } from "../../destinations/[slug]/types";
-import type { SavedPlace, TripPlace } from "../../lib/api";
+import type { Accommodation, SavedPlace, TripPlace } from "../../lib/api";
 
 /** A place the picker offers. Only a destination's own places know how far its centre is. */
 export type PickablePlace = TripPlace & { distanceKm?: number | null };
@@ -8,7 +8,7 @@ export type PickablePlace = TripPlace & { distanceKm?: number | null };
 type Fetcher = (path: string, init?: RequestInit) => Promise<Response>;
 
 async function readJson<T>(response: Response): Promise<T> {
-  if (!response.ok) throw new Error(`Places request failed (HTTP ${response.status})`);
+  if (!response.ok) throw new Error(`Request failed (HTTP ${response.status})`);
   return await response.json() as T;
 }
 
@@ -39,16 +39,27 @@ export async function fetchSavedPlaces(fetcher: Fetcher): Promise<TripPlace[]> {
   return saved.flatMap((item) => item.place ?? []);
 }
 
-/** Asks for each destination once, so going back to one is instant. A failed or empty answer is asked for again. */
-export function rememberPlaces(load: (slug: string) => Promise<PickablePlace[]>): (slug: string) => Promise<PickablePlace[]> {
-  const answers = new Map<string, Promise<PickablePlace[]>>();
-  return (slug) => {
-    const known = answers.get(slug);
+/** Where the traveller can sleep in a destination. Most have nothing yet, which is an empty list. */
+export async function fetchStays(destinationId: string, fetcher: Fetcher, signal?: AbortSignal): Promise<Accommodation[]> {
+  return readJson(await fetcher(`/api/accommodations?destinationId=${encodeURIComponent(destinationId)}`, { signal }));
+}
+
+/** Asks for each destination once, so going back to one is instant. A failed answer, or one not worth keeping, is asked for again. */
+function remember<T>(load: (destination: string) => Promise<T>, worthKeeping: (answer: T) => boolean): (destination: string) => Promise<T> {
+  const answers = new Map<string, Promise<T>>();
+  return (destination) => {
+    const known = answers.get(destination);
     if (known) return known;
-    const answer = load(slug);
-    answers.set(slug, answer);
-    const forget = () => answers.delete(slug);
-    answer.then((places) => { if (places.length === 0) forget(); }, forget);
+    const answer = load(destination);
+    answers.set(destination, answer);
+    const forget = () => answers.delete(destination);
+    answer.then((value) => { if (!worthKeeping(value)) forget(); }, forget);
     return answer;
   };
 }
+
+/** Without places a destination may still be waiting for its import. */
+export const rememberPlaces = (load: (slug: string) => Promise<PickablePlace[]>) => remember(load, (places) => places.length > 0);
+
+/** Stays are entered by hand, so a destination without them stays that way while the page is open. */
+export const rememberStays = (load: (destinationId: string) => Promise<Accommodation[]>) => remember(load, () => true);

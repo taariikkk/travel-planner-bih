@@ -4,7 +4,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../components/language-provider";
 import { formatDistance } from "../../destinations/[slug]/place-format";
 import type { ItineraryItem } from "../../lib/api";
-import { automaticMode } from "../../lib/day-schedule";
+import { automaticMode, type DayNights } from "../../lib/day-schedule";
 import { text } from "../../lib/i18n";
 import { distanceBetween, itemName } from "../../lib/itinerary";
 import { shortestOrder } from "../../lib/shortest-order";
@@ -12,20 +12,30 @@ import { ItineraryIcon } from "./itinerary-icon";
 import styles from "./itinerary.module.css";
 
 const TOOLS = { kmBetween: distanceBetween, automaticMode };
+const spotOf = ({ id, latitude, longitude }: { id: string; latitude: number; longitude: number }) => ({ id, latitude, longitude });
 
-type Props = { items: readonly ItineraryItem[]; onApply(itemIds: string[]): void };
+type Props = {
+  items: readonly ItineraryItem[];
+  /** The ways from and to the hotel count too: an order that is shorter only up to its last place saves nothing. */
+  nights: DayNights;
+  onApply(itemIds: string[]): void;
+};
 
 /** Offers an order of the day with less travel, only when there is one. Nothing changes before it is applied. */
-export function OrderOffer({ items, onApply }: Props) {
+export function OrderOffer({ items, nights, onApply }: Props) {
   const language = useLanguage();
   const labels = text[language].trips.itinerary.order;
   const panelId = useId();
   const button = useRef<HTMLButtonElement>(null);
   /** All that the order depends on, so typing a note does not work it out again. */
-  const day = JSON.stringify(items.map(({ id, startTime, travelMode, place }) => (
-    { id, startTime, travelMode, place: place && { id: place.id, latitude: place.latitude, longitude: place.longitude } }
-  )));
-  const offer = useMemo(() => shortestOrder(JSON.parse(day) as Parameters<typeof shortestOrder>[0], TOOLS), [day]);
+  const day = JSON.stringify([
+    items.map(({ id, startTime, travelMode, place }) => ({ id, startTime, travelMode, place: place && spotOf(place) })),
+    { from: nights.from && spotOf(nights.from), to: nights.to && spotOf(nights.to) },
+  ]);
+  const offer = useMemo(() => {
+    const [planned, around] = JSON.parse(day) as [Parameters<typeof shortestOrder>[0], DayNights];
+    return shortestOrder(planned, TOOLS, around);
+  }, [day]);
   const [shownFor, setShownFor] = useState<string | null>(null);
   // Any change to the day closes the preview, for good: it must not open again when that change is undone.
   if (shownFor !== null && shownFor !== day) setShownFor(null);

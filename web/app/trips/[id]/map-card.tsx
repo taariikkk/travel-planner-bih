@@ -3,10 +3,10 @@
 import { useLanguage } from "../../components/language-provider";
 import { formatDistance } from "../../destinations/[slug]/place-format";
 import type { TripDay } from "../../lib/api";
-import { clockOf, type StopTimes, summaryOf } from "../../lib/day-schedule";
+import { clockOf, type DayLeg, type DaySchedule, summaryOf } from "../../lib/day-schedule";
 import { formatTripDay, text } from "../../lib/i18n";
 import { formatDuration } from "../../lib/itinerary";
-import { type MapStop, type RouteKind, routeState, stepsFrom } from "../../lib/trip-map";
+import { type MapStop, type RouteKind, routeState, stayStopId, stepsFrom } from "../../lib/trip-map";
 import { ItineraryIcon } from "./itinerary-icon";
 import styles from "./map-panel.module.css";
 
@@ -15,7 +15,7 @@ const KINDS = [["walk", "walk"], ["drive", "drive"], ["straight", "straightLine"
 type Props = {
   day: TripDay;
   stops: readonly MapStop[];
-  times: readonly StopTimes[];
+  schedule: DaySchedule;
   /** The kinds of line on the map now. */
   kinds: ReadonlySet<RouteKind>;
   focusId: string | null;
@@ -24,24 +24,31 @@ type Props = {
   onFocus(itemId: string | null): void;
 };
 
-/** What the map says in words: first the whole day, then every place of it in order. */
-export function MapCard({ day, stops, times, kinds, focusId, spoken, onFocus }: Props) {
+/** What the map says in words: first the whole day, then every stop of it in order. */
+export function MapCard({ day, stops, schedule, kinds, focusId, spoken, onFocus }: Props) {
   const language = useLanguage();
   const labels = text[language].trips.itinerary;
   const copy = labels.map;
   const stop = stops.find(({ id }) => id === focusId);
   const { back, next } = stepsFrom(stops, focusId);
 
-  function aboutStop(itemId: string): string {
-    const { arrive, end, leg } = times.find(({ id }) => id === itemId) ?? {};
-    const stay = typeof arrive === "number" && typeof end === "number" ? copy.stay(clockOf(arrive).time, clockOf(end).time) : copy.noTime;
-    if (!leg?.minutes) return stay;
-    return `${stay}, ${(leg.mode === "walk" ? copy.walkHere : copy.driveHere)(formatDuration(leg.minutes))}`;
+  function withWay(said: string, leg: DayLeg | null | undefined): string {
+    return leg?.minutes ? `${said}, ${(leg.mode === "walk" ? copy.walkHere : copy.driveHere)(formatDuration(leg.minutes))}` : said;
+  }
+
+  function aboutStop(stopId: string): string {
+    if (stopId === stayStopId("from", day.dayNumber)) return typeof schedule.leave?.at === "number" ? copy.leaveAt(clockOf(schedule.leave.at).time) : copy.noTime;
+    if (stopId === stayStopId("to", day.dayNumber)) {
+      if (!schedule.back) return copy.sleepHere;
+      return withWay(schedule.back.arrive === null ? copy.noTime : copy.backAt(clockOf(schedule.back.arrive).time), schedule.back.leg);
+    }
+    const { arrive, end, leg } = schedule.stops.find(({ id }) => id === stopId) ?? {};
+    return withWay(typeof arrive === "number" && typeof end === "number" ? copy.stay(clockOf(arrive).time, clockOf(end).time) : copy.noTime, leg);
   }
 
   function aboutDay(): string {
-    const { travelMinutes, travelMetres } = summaryOf(times);
-    switch (routeState(times)) {
+    const { travelMinutes, travelMetres } = summaryOf(schedule);
+    switch (routeState(schedule)) {
       case "empty": return copy.empty(day.dayNumber);
       case "single": return copy.single;
       case "known": return `${formatDistance((travelMetres ?? 0) / 1000, language)}, ${labels.travel(formatDuration(travelMinutes ?? 0))}`;
@@ -63,7 +70,7 @@ export function MapCard({ day, stops, times, kinds, focusId, spoken, onFocus }: 
       <div className={styles.walk}>
         {stops.length > 0 && step(back, back === null ? copy.backToDay : copy.back, "back")}
         <p className={styles.about} aria-live={spoken ? "polite" : "off"} aria-atomic="true">
-          <strong>{stop ? copy.stop(stop.number, stop.name) : formatTripDay(day.dayNumber, day.date, language)}</strong>
+          <strong>{stop ? (stop.number === null ? stop.name : copy.stop(stop.number, stop.name)) : formatTripDay(day.dayNumber, day.date, language)}</strong>
           <span>{stop ? aboutStop(stop.id) : aboutDay()}</span>
         </p>
         {stops.length > 0 && step(next, copy.next, "next")}

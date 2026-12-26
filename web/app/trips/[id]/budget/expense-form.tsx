@@ -6,12 +6,12 @@ import { MagneticButton } from "../../../components/tok/magnetic-link";
 import tok from "../../../components/tok/tok.module.css";
 import form from "../../../components/trips/trip-form.module.css";
 import type { Expense, ExpenseCategory, ExpenseRequest } from "../../../lib/api";
-import { BUDGET_LIMITS, EXPENSE_CATEGORIES, parseKm } from "../../../lib/budget";
+import { BUDGET_LIMITS, type ChangeProblem, EXPENSE_CATEGORIES, parseKm } from "../../../lib/budget";
 import { formatAmount, formatKm, text } from "../../../lib/i18n";
 import styles from "./budget.module.css";
 import { FormProblem } from "./form-problem";
 import { KmField, kmErrorText } from "./km-field";
-import { type ChangeProblem, useSending } from "./use-sending";
+import { useSending } from "./use-sending";
 
 type Props = {
   /** The expense being changed; without it the form adds a new one. */

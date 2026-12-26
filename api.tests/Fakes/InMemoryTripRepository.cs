@@ -1,3 +1,4 @@
+using NetTopologySuite.Geometries;
 using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Application.Exceptions;
 using TravelPlanner.Application.Interfaces;
@@ -6,8 +7,8 @@ namespace TravelPlanner.Api.Tests.Fakes;
 
 /// <summary>
 /// Keeps trips in memory with the same ownership and IsDestination rules as TripRepository. Reads attach
-/// <see cref="TripDestination.Destination"/> and <see cref="ItineraryItem.Place"/> from <see cref="Destinations"/>
-/// and <see cref="Places"/>, as the real Include does.
+/// <see cref="TripDestination.Destination"/>, <see cref="ItineraryItem.Place"/> and <see cref="TripDay.Accommodation"/> from
+/// <see cref="Destinations"/>, <see cref="Places"/> and <see cref="Accommodations"/>, as the real Include does.
 /// </summary>
 internal sealed class InMemoryTripRepository : ITripRepository
 {
@@ -17,6 +18,8 @@ internal sealed class InMemoryTripRepository : ITripRepository
 
     public Dictionary<Guid, Place> Places { get; } = [];
 
+    public Dictionary<Guid, Accommodation> Accommodations { get; } = [];
+
     /// <summary>Inserts plus SaveChangesAsync calls, so tests can tell a no-op from a write.</summary>
     public int Writes { get; private set; }
 
@@ -25,6 +28,18 @@ internal sealed class InMemoryTripRepository : ITripRepository
     /// TripRepository's does.
     /// </summary>
     public Action? NextSaveLosesTo { get; set; }
+
+    /// <summary>Adds an accommodation that a night can point to and returns its id.</summary>
+    public Guid AddAccommodation(string name, double latitude = 43.8593, double longitude = 18.4297, bool isActive = true)
+    {
+        var accommodation = new Accommodation
+        {
+            Id = Guid.NewGuid(), Name = name, Type = AccommodationType.Hotel, IsActive = isActive,
+            Location = new Point(longitude, latitude) { SRID = 4326 },
+        };
+        Accommodations[accommodation.Id] = accommodation;
+        return accommodation.Id;
+    }
 
     /// <summary>The stored trip, for tests that arrange its state directly.</summary>
     public Trip Stored(Guid tripId) => trips.Single(trip => trip.Id == tripId);
@@ -55,6 +70,9 @@ internal sealed class InMemoryTripRepository : ITripRepository
     public Task<bool> PlaceExistsAsync(Guid placeId, CancellationToken cancellationToken) =>
         Task.FromResult(Places.ContainsKey(placeId));
 
+    public Task<bool> AccommodationsExistAsync(IReadOnlyCollection<Guid> accommodationIds, CancellationToken cancellationToken) =>
+        Task.FromResult(accommodationIds.All(Accommodations.ContainsKey));
+
     public Task AddAsync(Trip trip, CancellationToken cancellationToken)
     {
         trips.Add(trip);
@@ -84,6 +102,8 @@ internal sealed class InMemoryTripRepository : ITripRepository
     {
         foreach (var item in trip.Days.SelectMany(day => day.ItineraryItems))
             item.Place = item.PlaceId is { } placeId ? Places[placeId] : null;
+        foreach (var day in trip.Days)
+            day.Accommodation = day.AccommodationId is { } accommodationId ? Accommodations[accommodationId] : null;
         return trip;
     }
 

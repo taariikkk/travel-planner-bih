@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export const dayElementId = (dayNumber: number, part?: "title" | "add") => (part ? `day-${dayNumber}-${part}` : `day-${dayNumber}`);
+export const dayElementId = (dayNumber: number, part?: "title" | "add" | "night") => (part ? `day-${dayNumber}-${part}` : `day-${dayNumber}`);
 
 /** Tells which days are inside the screen, cut by `rootMargin`, in order and again on every change. Returns a way to stop. */
 export function observeDays(dayCount: number, rootMargin: string, onChange: (dayNumbers: readonly number[]) => void): () => void {

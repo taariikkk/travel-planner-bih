@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { daySchedule } from "./day-schedule.ts";
 import {
-  boundsOf, createPinLayout, focusPoints, groupPins, mapFrame, mapLayout, mapPadding, nameSides, nextInGroup, routeFeatures, routeState, stepsFrom,
+  boundsOf, createPinLayout, focusPoints, groupPins, mapFrame, mapLayout, mapPadding, mapStops, nameSides, nextInGroup, routeFeatures, routeState, stepsFrom,
 } from "./trip-map.ts";
 
 /** Answers a media query the way a browser window of this size would. */
@@ -29,18 +29,15 @@ const item = (id, km, overrides = {}) => ({ id, order: 0, title: null, startTime
 const free = (id) => item(id, 0, { place: null, title: id });
 
 const answer = (overrides = {}) => ({
-  fromPlaceId: "", toPlaceId: "", requestedMode: null, travelMode: "walk", available: true,
+  fromId: "", toId: "", requestedMode: null, travelMode: "walk", available: true,
   distanceMeters: 450, durationSeconds: 600, gapMeters: null, geometry: [[0, 0], [0.5, 0.5], [0, 1]], ...overrides,
 });
 
-/** The schedule of a day and its places as the map gets them. */
-function day(items, legOf = () => answer()) {
-  const times = daySchedule(items, legOf, { minutesOf: () => 30, kmBetween });
-  const numbers = new Map(times.map((stop) => [stop.id, stop.number]));
-  const stops = items.filter((entry) => entry.place).map((entry) => ({
-    id: entry.id, number: numbers.get(entry.id), name: entry.place.name, latitude: entry.place.latitude, longitude: entry.place.longitude,
-  }));
-  return { times, stops };
+const hotel = (id, km) => ({ id, name: `Hotel ${id}`, type: "hotel", latitude: km, longitude: 0 });
+
+/** The schedule of day 2 and its stops as the map gets them. */
+function day(items, legOf = () => answer(), nights = { from: null, to: null }) {
+  return { schedule: daySchedule(items, legOf, { minutesOf: () => 30, kmBetween }, nights), stops: mapStops({ dayNumber: 2, items }, nights) };
 }
 
 const pin = (number, x, y = 0, overrides = {}) => ({ id: `s${number}`, number, name: `Stop ${number}`, latitude: 43 + number / 100, longitude: 18, x, y, ...overrides });
@@ -97,7 +94,7 @@ test("the day comes before its first stop, and nothing comes after the last", ()
 });
 
 test("the way of a day is known, on its way, or partly a straight line", () => {
-  const state = (items, legOf) => routeState(day(items, legOf).times);
+  const state = (items, legOf) => routeState(day(items, legOf).schedule);
   const three = [item("a", 0), item("b", 1), item("c", 2)];
   const firstIs = (first, rest) => (key) => (key.startsWith("place-a>") ? first : rest);
 
@@ -114,17 +111,17 @@ test("the way of a day is known, on its way, or partly a straight line", () => {
 test("staying at the same place is not a way", () => {
   const again = { ...item("a", 0), id: "a2" };
 
-  assert.equal(routeState(day([item("a", 0), again], () => "down").times), "single");
-  assert.equal(routeState(day([item("a", 0), again, item("b", 1)], () => "down").times), "straight");
+  assert.equal(routeState(day([item("a", 0), again], () => "down").schedule), "single");
+  assert.equal(routeState(day([item("a", 0), again, item("b", 1)], () => "down").schedule), "straight");
 });
 
-const lines = (items, legOf = () => answer()) => {
-  const { times, stops } = day(items, legOf);
+const lines = (items, legOf = () => answer(), nights = undefined) => {
+  const { schedule, stops } = day(items, legOf, nights);
   const known = (key) => {
     const leg = legOf(key);
     return typeof leg === "string" ? undefined : leg;
   };
-  return routeFeatures(stops, times, known).features.map((feature) => [feature.properties.id, feature.properties.kind, feature.geometry.coordinates]);
+  return routeFeatures(stops, schedule, known).features.map((feature) => [feature.properties.id, feature.properties.kind, feature.geometry.coordinates]);
 };
 
 test("a known way is drawn as the server has it, and an unknown one from place to place", () => {
@@ -305,4 +302,70 @@ test("a name at the edge of the map moves inside, and one in the middle stays ov
   });
 
   assert.deepEqual(elements.map((element) => element.style["--shift"]), ["108px", "0px", "-108px"]);
+});
+
+/* ---------- The hotels at both ends of the day ---------- */
+
+const [inn, lodge] = [hotel("inn", 0), hotel("lodge", 9)];
+const ends = (from, to) => ({ from, to });
+const bed = (end, x, overrides = {}) => ({ id: `stay-${end}-2`, number: null, name: "Hotel", latitude: 43, longitude: 18, x, y: 0, ...overrides });
+
+test("the hotels stand before and after the numbered places, without a number", () => {
+  const { stops } = day([item("a", 1), free("lunch"), item("b", 2)], undefined, ends(inn, lodge));
+
+  assert.deepEqual(stops.map(({ id, number, name, latitude }) => [id, number, name, latitude]), [
+    ["stay-from-2", null, "Hotel inn", 0], ["a", 1, "place-a", 1], ["b", 2, "place-b", 2], ["stay-to-2", null, "Hotel lodge", 9],
+  ]);
+});
+
+test("a day that goes nowhere shows only where the night is spent", () => {
+  const ids = (items, nights) => day(items, undefined, nights).stops.map((stop) => stop.id);
+
+  assert.deepEqual(ids([free("rest")], ends(inn, inn)), ["stay-to-2"]);
+  assert.deepEqual(ids([], ends(inn, null)), []);
+  assert.deepEqual(ids([], ends(inn, lodge)), ["stay-from-2", "stay-to-2"]);
+  assert.deepEqual(ids([item("a", 1)], ends(null, null)), ["a"]);
+});
+
+test("the same hotel at both ends is one pin with a bed", () => {
+  const [both, first] = groupPins([bed("from", 0), pin(1, 100), bed("to", 0)]);
+
+  assert.deepEqual([both.ids, both.label, both.bed, both.samePlace], [["stay-from-2", "stay-to-2"], "", true, true]);
+  assert.deepEqual([first.label, first.bed], ["1", false]);
+});
+
+test("a hotel close to places shares their pin and takes no number in it", () => {
+  const [near] = groupPins([bed("from", 0), pin(1, 5), pin(2, 6), pin(3, 7), pin(4, 8), bed("to", 0)]);
+
+  assert.deepEqual([near.label, near.bed, near.samePlace], ["1, 2, 3 +1", true, false]);
+});
+
+test("the way from the hotel leads to the first place, and the way back to the pin of the night", () => {
+  const route = (key) => (key.endsWith("lodge:auto") ? answer({ travelMode: "drive", geometry: [[0, 2], [0.3, 5], [0, 9]] }) : answer({ geometry: [[0, 0], [0, 1]] }));
+
+  assert.deepEqual(lines([item("a", 1), free("lunch")], (key) => (key.startsWith("place-a>") ? "down" : route(key)), ends(inn, lodge)), [
+    ["a", "walk", [[0, 0], [0, 1]]],
+    ["stay-to-2", "straight", [[0, 1], [0, 9]]],
+  ]);
+  assert.deepEqual(lines([item("b", 2)], route, ends(null, lodge)), [["stay-to-2", "drive", [[0, 2], [0.3, 5], [0, 9]]]]);
+});
+
+test("a day between two hotels has its way too, and a day at one of them has none", () => {
+  assert.deepEqual(lines([], () => "down", ends(inn, lodge)), [["stay-to-2", "straight", [[0, 0], [0, 9]]]]);
+  assert.deepEqual(lines([], undefined, ends(inn, inn)), []);
+
+  const state = (items, nights, legOf) => routeState(day(items, legOf, nights).schedule);
+  assert.deepEqual(
+    [state([], ends(inn, lodge)), state([], ends(inn, lodge), () => "pending"), state([], ends(inn, inn)), state([item("a", 1)], ends(null, inn)), state([item("a", 1)], ends(null, null))],
+    ["known", "pending", "empty", "known", "single"],
+  );
+});
+
+test("the card starts at the hotel, ends at the hotel, and the camera takes both in", () => {
+  const { stops } = day([item("a", 1), item("b", 2)], undefined, ends(inn, lodge));
+
+  assert.deepEqual(stepsFrom(stops, null), { back: undefined, next: "stay-from-2" });
+  assert.deepEqual(stepsFrom(stops, "b"), { back: "a", next: "stay-to-2" });
+  assert.deepEqual(stepsFrom(stops, "stay-to-2"), { back: "b", next: undefined });
+  assert.deepEqual(mapFrame(stops, null, [], kmBetween).bounds.map(([, latitude]) => latitude), [0, 9]);
 });

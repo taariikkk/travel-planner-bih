@@ -709,6 +709,9 @@ namespace TravelPlanner.Api.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AccommodationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("Date")
                         .HasColumnType("date");
 
@@ -719,6 +722,8 @@ namespace TravelPlanner.Api.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AccommodationId");
 
                     b.HasIndex("TripId", "DayNumber")
                         .IsUnique();
@@ -946,11 +951,18 @@ namespace TravelPlanner.Api.Migrations
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.TripDay", b =>
                 {
+                    b.HasOne("TravelPlanner.Api.Domain.Entities.Accommodation", "Accommodation")
+                        .WithMany()
+                        .HasForeignKey("AccommodationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("TravelPlanner.Api.Domain.Entities.Trip", "Trip")
                         .WithMany("Days")
                         .HasForeignKey("TripId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Accommodation");
 
                     b.Navigation("Trip");
                 });

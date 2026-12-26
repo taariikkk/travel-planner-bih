@@ -96,6 +96,15 @@ Hotel Story           ━━━━━━━━━━━━━│━━━       
 "Upiši u budžet" u detaljima objekta: putovanje, broj noći i soba (jedna na dva putnika), pa iznos. Predložen je sredina
 raspona, uz ispisan račun, a korisnik ga potvrđuje. Upis ide kroz postojeći `POST /api/trips/{id}/expenses`.
 
+- Noći: dani manje jedan, najmanje jedna, kad putovanje ide samo u tu destinaciju. Sa još nekom destinacijom predložena je jedna
+  noć, jer se ne zna kako su podijeljene.
+- Iznos prati noći i sobe dok ga korisnik ne upiše. Upisan iznos se ne prepisuje, a "Vrati prijedlog" ga vraća na račun.
+- Opis troška je "Hotel Story, 3 noći", a sa više soba i njihov broj. Predugačak naziv se skraćuje (120 znakova).
+- Izgubljen odgovor se provjerava u budžetu prije novog slanja, istom logikom kao na ekranu budžeta.
+- Upis ne dodaje destinaciju u putovanje. Plan po danima mijenja samo uz označeno "Upiši noći i u plan putovanja" (na početku
+  isključeno), sa izborom prve noći. Prvo se šalju noći, pa trošak, jer se noći smiju poslati ponovo. Kad je noći više nego što
+  putovanje ima dana, u plan ulaze one koje stanu, a forma to kaže.
+
 ## Itinerer
 
 Svaki dan pamti gdje se spava **te noći** (`TripDay.AccommodationId`). Dan zato počinje u smještaju prethodne noći, a završava u
@@ -105,4 +114,11 @@ svom. Prvi dan nema polazak iz smještaja.
   putovanje. Isti oblik zahtjeva služi i za "Poništi".
 - Dionica od smještaja do prvog mjesta koristi način puta tog mjesta. Dionica nazad je uvijek automatska (do 1,5 km pješke).
 - Skraćivanje putovanja briše izbor za uklonjene noći bez posebnog upozorenja: ponovni izbor je jedna radnja.
-- "Najkraći redoslijed" i dalje drži prvo mjesto.
+- "Najkraći redoslijed" i dalje drži prvo mjesto, ali računa i put nazad u večerašnji smještaj.
+- Dan bez mjesta vodi iz sinoćnjeg smještaja u večerašnji. Kad je isti, nema dionice.
+- I zadnji dan ima red "Noć": neko ostaje i tu noć.
+- Prazan dan je tamo gdje se putnik budi (vrijeme, svjetlo dana, predložen grad u biraču mjesta).
+- Server prima i objekat koji je u međuvremenu sakriven, da "Poništi" može vratiti noć kakva je bila. Liste ga ne nude.
+- Birač predlaže broj noći: ostatak boravka koji se mijenja, ili slobodne noći do kraja puta (jednu kad ima više destinacija).
+  Kaže čije bi noći zamijenio. Isti hotel na manje noći vraća ostatak tog boravka, a "Ukloni" dira samo noći tog hotela.
+- Kad dan počinje slobodnom stavkom (doručak), prvi red kaže "Početak dana", bez vremena polaska.

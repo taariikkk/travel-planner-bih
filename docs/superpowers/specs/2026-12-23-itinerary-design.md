@@ -287,5 +287,5 @@ oni ne vide izgled ni stvarni dodir. Prevlačenje prstom, štipanje i izgled pot
 
 - Izvoz u kalendar (.ics): sadržavao bi vremena izvedena iz Mapbox ruta.
 - Radno vrijeme mjesta: nemamo ga u bazi.
-- Smještaj kao početak i kraj dana: ide uz sekciju "Smještaj".
+- Smještaj kao početak i kraj dana: urađen uz sekciju "Smještaj" (`2026-12-26-accommodation-design.md`, "Itinerer").
 - Rute do Dubrovnika, Splita i Beograda, zajedničko uređivanje uživo i rad bez interneta: V2.
