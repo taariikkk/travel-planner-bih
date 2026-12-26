@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<ITripService, TripService>();
         services.AddScoped<ITripRouteService, TripRouteService>();
         services.AddScoped<IBudgetService, BudgetService>();
+        services.AddScoped<IAccommodationService, AccommodationService>();
         return services;
     }
 }

@@ -30,33 +30,124 @@ namespace TravelPlanner.Api.Migrations
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Accommodation", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("ContactLink")
+                    b.Property<string>("Address")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ContactLink")
                         .HasColumnType("text");
+
+                    b.Property<string>("DescriptionBs")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<string>("DescriptionEn")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
 
                     b.Property<Guid>("DestinationId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ImageAltBs")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageAltEn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageAuthor")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageLicense")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageLicenseUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageSourceUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Point>("Location")
+                        .IsRequired()
+                        .HasColumnType("geometry (point,4326)");
+
+                    b.Property<string>("ManualKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateOnly>("PriceCheckedOn")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("PriceIsApproximate")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("PriceMaxKM")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<decimal>("PriceMinKM")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<string>("PriceSourceUrl")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<decimal>("PricePerNightKM")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("Type")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("DestinationId");
 
-                    b.ToTable("Accommodation", (string)null);
+                    b.HasIndex("ExternalId")
+                        .IsUnique()
+                        .HasFilter("\"ExternalId\" IS NOT NULL");
+
+                    b.HasIndex("ManualKey")
+                        .IsUnique();
+
+                    b.ToTable("Accommodation", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Accommodation_Contact", "\"ContactLink\" IS NOT NULL OR \"Phone\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Accommodation_Image", "num_nonnulls(\"ImageUrl\", \"ImageAuthor\", \"ImageLicense\", \"ImageSourceUrl\", \"ImageAltBs\", \"ImageAltEn\") IN (0, 6)");
+
+                            t.HasCheckConstraint("CK_Accommodation_Price", "\"PriceMinKM\" > 0 AND \"PriceMaxKM\" >= \"PriceMinKM\" AND \"PriceMaxKM\" <= 10000");
+
+                            t.HasCheckConstraint("CK_Accommodation_Type", "\"Type\" IN ('hotel', 'guesthouse', 'hostel', 'apartment', 'chalet')");
+                        });
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Destination", b =>

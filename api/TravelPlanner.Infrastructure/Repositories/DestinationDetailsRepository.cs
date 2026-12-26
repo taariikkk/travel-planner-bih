@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Api.Infrastructure.Persistence;
 using TravelPlanner.Application.DTOs;
 using TravelPlanner.Application.Services;
@@ -55,7 +56,42 @@ public sealed class DestinationDetailsRepository(ApplicationDbContext context) :
             destination.BestMonths, destination.SuggestedStayRecommendedDays,
             DestinationPresentation.DailyBudget(destination),
             // Alt text belongs to a curated photo, so it is shown only with that photo's credit.
-            imageAttribution is null ? null : translation?.ImageAlt);
+            imageAttribution is null ? null : translation?.ImageAlt,
+            await AccommodationAsync(destination, cancellationToken));
+    }
+
+    /// <summary>How far another destination may be to be offered as "the nearest place to stay".</summary>
+    private const double MaxNearestAccommodationKm = 50;
+
+    private async Task<AccommodationSummaryResponse> AccommodationAsync(Destination destination, CancellationToken cancellationToken)
+    {
+        // One round trip, because the page is rendered on the server: the other destinations are searched only when this
+        // one has nothing. Without its coordinates every distance is NULL, so nothing is near.
+        var row = await context.Database.SqlQuery<AccommodationSummaryRow>($"""
+            SELECT own."Count", own."FromKm", near."Slug", near."Name", near."DistanceKm"
+            FROM (SELECT count(*)::int AS "Count", min(a."PriceMinKM") AS "FromKm"
+                  FROM "Accommodation" AS a WHERE a."DestinationId" = {destination.Id} AND a."IsActive") AS own
+            LEFT JOIN LATERAL (
+                SELECT d."Slug", d."Name", d."DistanceKm"
+                FROM (SELECT DISTINCT o."Slug", o."Name",
+                             ST_Distance(ST_SetSRID(ST_MakePoint(o."Longitude", o."Latitude"), 4326)::geography,
+                                         ST_SetSRID(ST_MakePoint({destination.Longitude}::double precision, {destination.Latitude}::double precision), 4326)::geography) / 1000.0 AS "DistanceKm"
+                      FROM "Accommodation" AS a JOIN "Destination" AS o ON o."Id" = a."DestinationId"
+                      WHERE own."Count" = 0 AND a."IsActive" AND o."IsDestination") AS d
+                WHERE d."DistanceKm" <= {MaxNearestAccommodationKm}
+                ORDER BY d."DistanceKm", d."Name" LIMIT 1) AS near ON TRUE
+            """).SingleAsync(cancellationToken);
+        return new(row.Count, row.FromKm,
+            row is { Slug: { } slug, Name: { } name, DistanceKm: { } distance } ? new(slug, name, distance) : null);
+    }
+
+    private sealed class AccommodationSummaryRow
+    {
+        public int Count { get; init; }
+        public decimal? FromKm { get; init; }
+        public string? Slug { get; init; }
+        public string? Name { get; init; }
+        public double? DistanceKm { get; init; }
     }
 
     private static TextAttributionResponse? CreateTextAttribution(string? license, string? url) =>

@@ -105,6 +105,7 @@ public static class DependencyInjection
         services.AddScoped<IPlacesProvider, OverpassPlacesProvider>();
         services.AddScoped<IOverpassRequestGate, OverpassRequestGate>();
         services.AddScoped<ManualPlacesSeeder>();
+        services.AddScoped<CuratedAccommodationsSeeder>();
         services.AddHttpClient(OverpassPlacesProvider.ClientName, client =>
         {
             client.Timeout = TimeSpan.FromSeconds(overpassOptions.HttpTimeoutSeconds);
@@ -135,6 +136,7 @@ public static class DependencyInjection
         services.AddScoped<IImageProvider, WikimediaCommonsImageProvider>();
         services.AddSingleton<MapboxRequestBudget>();
         services.AddScoped<IRoutingProvider, MapboxDirectionsProvider>();
+        services.AddScoped<IHotelProvider, CuratedHotelProvider>();
         services.AddScoped<IWeatherProvider, OpenMeteoWeatherProvider>();
         services.AddScoped<IWeatherSnapshotRepository, WeatherSnapshotRepository>();
         services.AddScoped<IDestinationImportRepository, DestinationImportRepository>();

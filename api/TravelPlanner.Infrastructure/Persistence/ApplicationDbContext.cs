@@ -210,11 +210,39 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<Accommodation>(entity =>
         {
-            entity.ToTable("Accommodation");
-            entity.Property(accommodation => accommodation.Name).IsRequired();
-            entity.Property(accommodation => accommodation.Type).IsRequired();
-            entity.Property(accommodation => accommodation.PricePerNightKM).HasPrecision(18, 2);
-            entity.Property(accommodation => accommodation.ContactLink).IsRequired();
+            entity.ToTable("Accommodation", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Accommodation_Type",
+                    $"\"Type\" IN ({string.Join(", ", AccommodationTypes.All.Select(type => $"'{AccommodationTypes.NameOf(type)}'"))})");
+                table.HasCheckConstraint(
+                    "CK_Accommodation_Price",
+                    $"\"PriceMinKM\" > 0 AND \"PriceMaxKM\" >= \"PriceMinKM\" AND \"PriceMaxKM\" <= {Accommodation.MaxPriceKm:0}");
+                table.HasCheckConstraint("CK_Accommodation_Contact", "\"ContactLink\" IS NOT NULL OR \"Phone\" IS NOT NULL");
+                // A photo comes with its credit and its description, or not at all.
+                table.HasCheckConstraint(
+                    "CK_Accommodation_Image",
+                    "num_nonnulls(\"ImageUrl\", \"ImageAuthor\", \"ImageLicense\", \"ImageSourceUrl\", \"ImageAltBs\", \"ImageAltEn\") IN (0, 6)");
+            });
+            // Set by the seeder, which also finds existing rows by ManualKey.
+            entity.Property(accommodation => accommodation.Id).ValueGeneratedNever();
+            entity.Property(accommodation => accommodation.ManualKey).IsRequired().HasMaxLength(Accommodation.MaxKeyLength);
+            entity.Property(accommodation => accommodation.Source).IsRequired().HasMaxLength(16);
+            entity.Property(accommodation => accommodation.ExternalId).HasMaxLength(Accommodation.MaxExternalIdLength);
+            entity.Property(accommodation => accommodation.Name).IsRequired().HasMaxLength(Accommodation.MaxNameLength);
+            entity.Property(accommodation => accommodation.Type).HasMaxLength(16).HasConversion(
+                type => AccommodationTypes.NameOf(type),
+                name => ParseAccommodationType(name));
+            entity.Property(accommodation => accommodation.Location).HasColumnType("geometry (point,4326)");
+            entity.Property(accommodation => accommodation.Address).IsRequired().HasMaxLength(Accommodation.MaxAddressLength);
+            entity.Property(accommodation => accommodation.DescriptionBs).IsRequired().HasMaxLength(Accommodation.MaxDescriptionLength);
+            entity.Property(accommodation => accommodation.DescriptionEn).IsRequired().HasMaxLength(Accommodation.MaxDescriptionLength);
+            entity.Property(accommodation => accommodation.PriceMinKM).HasPrecision(8, 2);
+            entity.Property(accommodation => accommodation.PriceMaxKM).HasPrecision(8, 2);
+            entity.Property(accommodation => accommodation.PriceSourceUrl).IsRequired();
+            entity.Property(accommodation => accommodation.Phone).HasMaxLength(Accommodation.MaxPhoneLength);
+            entity.HasIndex(accommodation => accommodation.ManualKey).IsUnique();
+            entity.HasIndex(accommodation => accommodation.ExternalId).IsUnique().HasFilter("\"ExternalId\" IS NOT NULL");
             entity.HasOne(accommodation => accommodation.Destination).WithMany(destination => destination.Accommodations)
                 .HasForeignKey(accommodation => accommodation.DestinationId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -255,6 +283,11 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .HasForeignKey(savedPlace => savedPlace.PlaceId).OnDelete(DeleteBehavior.Restrict);
         });
     }
+
+    private static AccommodationType ParseAccommodationType(string name) =>
+        AccommodationTypes.TryParse(name, out var type)
+            ? type
+            : throw new InvalidOperationException($"Unknown accommodation type in the database: {name}.");
 
     private static ExpenseCategory ParseCategory(string name) =>
         ExpenseCategories.TryParse(name, out var category)

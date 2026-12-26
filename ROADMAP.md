@@ -308,14 +308,29 @@ Izbačeno iz MVP-a: rute do graničnih gradova (Dubrovnik, Split, Beograd) idu u
 - [x] Pregled budžeta svih putovanja (`/budget`) i red sa budžetom na stranici putovanja
 
 ### Smještaj
-- [ ] Proširenje `Accommodation` (nova migracija): koordinate (PostGIS point), opis,
+Dizajn: `docs/superpowers/specs/2026-12-26-accommodation-design.md`.
+
+**PR 1: podaci i API**
+- [x] Proširenje `Accommodation` (nova migracija): koordinate (PostGIS point), opis,
       slika, oznaka da je cijena okvirna, datum zadnje provjere cijene
-- [ ] `IHotelProvider` interfejs sa implementacijom nad kuriranim datasetom
-- [ ] JSON seeder za smještaj (`accommodations.json`), idempotentan, sa validacijom
-- [ ] Ručno kuriran `Accommodation` dataset (20-40 objekata: Sarajevo, Mostar,
-      Neum, Trebinje, Jahorina/Bjelašnica) — radiš ti, opisi svojim riječima
-- [ ] Endpoint `GET /api/accommodations?destinationId=`
-- [ ] Prikaz prijedloga smještaja na stranici destinacije (i na mapi)
+- [x] `IHotelProvider` interfejs sa implementacijom nad kuriranim datasetom
+- [x] JSON seeder za smještaj, idempotentan, sa validacijom: jedan fajl po destinaciji
+      (`SeedData/accommodations/{slug}.json`), uputstvo je u `README.md` u tom folderu
+- [x] Endpoint `GET /api/accommodations?destinationId=` i sažetak (broj, najniža cijena,
+      najbliži smještaj) uz destinaciju
+- [ ] Ručno kuriran `Accommodation` dataset, radiš ti, opisi svojim riječima
+      (urađeno: Sarajevo, 30 objekata; ostaju Mostar, Neum, Trebinje, Jahorina, Bjelašnica)
+
+**PR 2: stranica destinacije**
+- [ ] Prikaz prijedloga smještaja na stranici destinacije ("Gdje odsjesti") i na mapi
+- [ ] Najbliži smještaj kad ga destinacija nema
+- [ ] Cijene smještaja i u EUR
+
+**PR 3: budžet**
+- [ ] "Upiši u budžet" iz detalja objekta
+
+**PR 4: itinerer**
+- [ ] Smještaj po noći: dan počinje i završava u njemu, u rasporedu, ruti i na mapi
 
 ### Dashboard i dijeljenje
 - [ ] Pretraga s datumima na dashboardu (odredište + od/do) kreira putovanje i otvara ga za

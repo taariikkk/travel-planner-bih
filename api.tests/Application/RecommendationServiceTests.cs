@@ -247,5 +247,6 @@ public sealed class RecommendationServiceTests
     private sealed class Destinations(IReadOnlyList<Destination> values) : IDestinationRepository
     {
         public Task<IReadOnlyList<Destination>> GetAllWithTranslationsAsync(CancellationToken cancellationToken) => Task.FromResult(values);
+        public Task<DestinationCentre?> FindCentreAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

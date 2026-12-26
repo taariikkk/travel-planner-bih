@@ -182,6 +182,29 @@ public sealed class ApplicationDbContextModelTests
     }
 
     [Fact]
+    public void Model_maps_accommodation_columns_and_constraints()
+    {
+        using var context = CreateContext();
+
+        var accommodation = context.Model.FindEntityType(typeof(Accommodation))!;
+
+        // Set by the seeder, which finds an existing row by its key: the id outlives every edit of the file.
+        Assert.Equal(ValueGenerated.Never, accommodation.FindProperty(nameof(Accommodation.Id))!.ValueGenerated);
+        Assert.Contains(accommodation.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(Accommodation.ManualKey)]));
+        Assert.Contains(accommodation.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(Accommodation.ExternalId)]));
+        Assert.Equal("geometry (point,4326)", accommodation.FindProperty(nameof(Accommodation.Location))!.GetColumnType());
+        Assert.Equal("character varying(16)", accommodation.FindProperty(nameof(Accommodation.Type))!.GetColumnType());
+        Assert.Equal("numeric(8,2)", accommodation.FindProperty(nameof(Accommodation.PriceMinKM))!.GetColumnType());
+        Assert.Equal("numeric(8,2)", accommodation.FindProperty(nameof(Accommodation.PriceMaxKM))!.GetColumnType());
+        Assert.Equal("date", accommodation.FindProperty(nameof(Accommodation.PriceCheckedOn))!.GetColumnType());
+        Assert.True(accommodation.FindProperty(nameof(Accommodation.ContactLink))!.IsNullable);
+        Assert.True(accommodation.FindProperty(nameof(Accommodation.Phone))!.IsNullable);
+        Assert.Equal(
+            ["CK_Accommodation_Contact", "CK_Accommodation_Image", "CK_Accommodation_Price", "CK_Accommodation_Type"],
+            context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Accommodation))!.GetCheckConstraints().Select(constraint => constraint.Name).Order());
+    }
+
+    [Fact]
     public void Model_has_no_changes_missing_from_migrations()
     {
         // Some migrations are written by hand, so the snapshot must be kept in step with the model.

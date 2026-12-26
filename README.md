@@ -484,6 +484,20 @@ Migracija čuva stare ID-jeve i veze; postojećim ručnim mjestima štiti naziv,
 kategoriju i lokaciju. Povratak migracije odbija se ako mjesto ima više veza ili
 nema vezu, jer stari model takvo stanje ne može predstaviti bez gubitka podataka.
 
+### Smještaj
+
+Smještaj je u `api/TravelPlanner.WebAPI/SeedData/accommodations/`, jedan fajl po
+destinaciji (`sarajevo.json`). Za novi grad dovoljno je dodati njegov fajl; polja,
+primjer i pravila za slike su u `README.md` u tom folderu. Seeder se pokreće pri
+startu, a neispravan fajl ga zaustavlja porukom koja kaže fajl, objekat i polje.
+Objekat uklonjen iz fajla se skriva, ne briše. Migracija `ExpandAccommodation`
+zamjenjuje jednu cijenu rasponom i dodaje lokaciju, opise, sliku i izvor cijene.
+
+`GET /api/accommodations?destinationId={id}` vraća objekte od najjeftinijeg, uz
+udaljenost od centra destinacije. Cijene su okvirne, za sobu za dvoje po noći, i
+nose dan kad su provjerene. Aplikacija ne rezerviše smještaj i ne prikazuje
+dostupnost.
+
 ### Provjera
 
 `dotnet test api.tests/TravelPlanner.Api.Tests.csproj` koristi fiksne HTTP
@@ -504,7 +518,8 @@ uvoz tokom ove provjere.
 API je javan nakon deploya, a eksterni provajderi imaju zajedničke besplatne
 kvote, pa svaki anonimni endpoint ima rate limit po IP adresi (konfiguracija
 `RateLimiting` u `appsettings.json`): `auth` 10/min (prijava i registracija),
-`destination-search` 20/min, `places-refresh` 20/min, `weather` 10/min.
+`destination-search` 20/min, `destination-nearby` 30/min, `places-refresh` 20/min,
+`weather` 10/min, `accommodations` 60/min.
 Prekoračenje vraća HTTP 429. Ranije javni `POST /api/destinations/import` je
 uklonjen; destinacije se uvoze samo kroz Wikidata fallback pretrage.
 
