@@ -322,9 +322,9 @@ Dizajn: `docs/superpowers/specs/2026-12-26-accommodation-design.md`.
       (urađeno: Sarajevo, 30 objekata; ostaju Mostar, Neum, Trebinje, Jahorina, Bjelašnica)
 
 **PR 2: stranica destinacije**
-- [ ] Prikaz prijedloga smještaja na stranici destinacije ("Gdje odsjesti") i na mapi
-- [ ] Najbliži smještaj kad ga destinacija nema
-- [ ] Cijene smještaja i u EUR
+- [x] Prikaz prijedloga smještaja na stranici destinacije ("Gdje odsjesti") i na mapi
+- [x] Najbliži smještaj kad ga destinacija nema
+- [x] Cijene smještaja i u EUR
 
 **PR 3: budžet**
 - [ ] "Upiši u budžet" iz detalja objekta

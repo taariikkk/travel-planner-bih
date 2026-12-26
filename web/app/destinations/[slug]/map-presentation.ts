@@ -1,4 +1,4 @@
-import type { Place } from "./types";
+import type { MapPoint } from "./types";
 
 // Local SVG resources shared by WebGL sprites, popup icons and the legend.
 export const MAP_ICON_PATHS = {
@@ -8,6 +8,7 @@ export const MAP_ICON_PATHS = {
   attractions: "M5 21V8l4 2V4l6 2v5l4-2v12M3 21h18M9 21v-6h6v6",
   viewpoints: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
   nature: "m2 20 8-15 5 9 3-5 4 11ZM7 11l3 3 3-3",
+  stays: "M3 5v14M3 16h18M21 19v-6a3 3 0 0 0-3-3h-7v6M9 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
   other: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
   destination: "m3 20 7-14 5 9 3-5 4 10M3 20h19M10 6V2h7l-2 2 2 2Z",
 } as const;
@@ -24,16 +25,16 @@ export function markerSvg(kind: MapIconKind, selected = false): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="88" viewBox="0 0 40 44"><path d="M20 43 14 35H26Z" fill="${shadow}" opacity=".5"/><circle cx="20" cy="21" r="17" fill="${shadow}" opacity=".5"/><path d="M20 41 14 33H26Z" fill="${surface}" stroke="${MAP_COLORS.night}" stroke-width="1.3"/><circle cx="20" cy="19" r="17" fill="${surface}" stroke="${MAP_COLORS.night}" stroke-width="2"/><circle cx="20" cy="19" r="14.5" fill="none" stroke="${ink}" stroke-opacity=".4" stroke-width="1"/><path d="${MAP_ICON_PATHS[kind]}" transform="translate(10 9) scale(.83)" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
-export function validMapPlace(place: Place): boolean {
+export function validMapPlace(place: MapPoint): boolean {
   return Number.isFinite(place.latitude) && Math.abs(place.latitude) <= 90
     && Number.isFinite(place.longitude) && Math.abs(place.longitude) <= 180;
 }
 
-export function selectedMapPlace(places: readonly Place[], id: string | null): Place | undefined {
+export function selectedMapPlace<Point extends MapPoint>(places: readonly Point[], id: string | null): Point | undefined {
   return places.find(place => place.id === id && validMapPlace(place));
 }
 
-export function shouldCloseMapPopup(popupId: string | null, selectedId: string | null, places: readonly Place[]): boolean {
+export function shouldCloseMapPopup(popupId: string | null, selectedId: string | null, places: readonly MapPoint[]): boolean {
   return popupId !== null && (popupId !== selectedId || !selectedMapPlace(places, popupId));
 }
 
@@ -59,7 +60,7 @@ export function mapAnimationDuration(reducedMotion: boolean) { return reducedMot
 // never focuses again, including after the user has manually panned the map.
 export function createMapFocusTracker() {
   let handledSequence: number | undefined;
-  return (request: MapFocusRequest | null, places: readonly Place[]) => {
+  return (request: MapFocusRequest | null, places: readonly MapPoint[]) => {
     if (!request || request.sequence === handledSequence) return undefined;
     const place = selectedMapPlace(places, request.placeId);
     if (place) handledSequence = request.sequence;

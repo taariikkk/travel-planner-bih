@@ -70,7 +70,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
               language={language}
             />
             <DestinationStory destination={destination} language={language} currentMonth={currentMonth} />
-            <PlacesSection slug={destination.slug} destinationName={destination.name} center={center} photoUrl={photo?.src ?? null} photoCredit={photo?.credit ?? null} mapboxToken={publicToken} language={language} />
+            <PlacesSection destinationId={destination.id} slug={destination.slug} destinationName={destination.name} center={center} photoUrl={photo?.src ?? null} photoCredit={photo?.credit ?? null} accommodation={destination.accommodation ?? null} mapboxToken={publicToken} language={language} />
             <NearbyDestinations slug={destination.slug} language={language} />
             <DestinationClosing
               name={destination.name}
@@ -79,6 +79,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ sl
               longitude={longitude}
               imageUrl={destination.imageUrl}
               imageAttribution={destination.imageAttribution}
+              accommodation={destination.accommodation ?? null}
               language={language}
             />
           </main>

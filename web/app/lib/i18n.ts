@@ -68,6 +68,12 @@ export function formatTripDates(startDate: string | null, endDate: string | null
     : `${end.month} ${start.day}–${end.day}, ${end.year}`;
 }
 
+/** "26. 12. 2026.", in English "December 26, 2026". */
+export function formatDate(date: string, language: Language): string {
+  const { year, day, month } = dateParts(date, language);
+  return language === "bs" ? `${day}. ${Number(date.slice(5, 7))}. ${year}.` : `${month} ${day}, ${year}`;
+}
+
 /** "Dan 1 · pet, 14. maj", or just "Dan 1" without dates. */
 export function formatTripDay(dayNumber: number, date: string | null, language: Language): string {
   const label = `${language === "bs" ? "Dan" : "Day"} ${dayNumber}`;
@@ -130,6 +136,13 @@ export function formatKm(amount: number, language: Language, cents: "auto" | "al
 /** An amount that is already in EUR (`toEur`): "409,03 €", in English "€409.03". */
 export function formatEur(eur: number, language: Language): string {
   const amount = formatAmount(eur, language, "always");
+  return language === "bs" ? `${amount} €` : `€${amount}`;
+}
+
+/** Approximate prices that are already in EUR, without cents: "151–234 €", in English "€151–234". */
+export function formatEurRange({ min, max }: { min: number; max: number }, language: Language): string {
+  const [from, to] = [min, max].map((eur) => formatAmount(Math.round(eur), language));
+  const amount = from === to ? to : `${from}–${to}`;
   return language === "bs" ? `${amount} €` : `€${amount}`;
 }
 
@@ -744,13 +757,13 @@ export const text = {
         satellite: "Satelit",
         satelliteAgain: (time: string) => `Satelit ponovo za ${time}`,
         busy: (time: string) => `Mapa je trenutno zauzeta. Pokušaj ponovo za ${time}.`,
-        unavailable: "Mapa trenutno nije dostupna. Lista mjesta radi normalno.",
+        unavailable: "Mapa trenutno nije dostupna. Lista radi normalno.",
         stalled: "Mapa se ne učitava.",
         retry: "Pokušaj ponovo",
         loading: "Učitavamo mapu…",
         zoomIn: "Uvećaj",
         zoomOut: "Umanji",
-        showAll: "Prikaži sva mjesta",
+        showAll: "Prikaži sve na mapi",
         reset: "Vrati na centar",
         controls: "Kontrole mape",
         region: (name: string) => `Mapa destinacije ${name}`,
@@ -800,6 +813,41 @@ export const text = {
         error: "Mjesta se trenutno ne mogu učitati.",
         retry: "Pokušaj ponovo",
       },
+      stays: {
+        title: "Gdje odsjesti",
+        intro: (count: number, from: string) => `${count} ${pluralBs(count, "objekat", "objekta", "objekata")}, od ${from} za noć. Cijene su okvirne, za sobu za dvoje.`,
+        types: { hotel: "Hotel", guesthouse: "Pansion", hostel: "Hostel", apartment: "Apartman", chalet: "Planinska kuća" },
+        groups: { all: "Sve", hotel: "Hoteli", guesthouse: "Pansioni", hostel: "Hosteli", apartment: "Apartmani", chalet: "Planinske kuće" },
+        groupsLabel: "Vrsta smještaja",
+        sort: "Redoslijed",
+        nearest: "Najbliže",
+        cheapest: "Najjeftinije",
+        limit: "Najviša cijena za noć",
+        upTo: (price: string) => `Do ${price}`,
+        anyPrice: "Sve cijene",
+        shown: (count: number, total: number) => (count === total ? `${total} ${pluralBs(total, "objekat", "objekta", "objekata")}` : `${count} od ${total}`),
+        none: "Nijedan objekat ove vrste nema noć do te cijene.",
+        clear: "Prikaži sve cijene",
+        showAll: (count: number) => `Prikaži sve (${count})`,
+        showLess: "Prikaži manje",
+        openMap: "Otvori mapu smještaja",
+        showOnMap: "Prikaži na mapi",
+        from: (price: string) => `od ${price}`,
+        loading: "Učitavamo smještaj…",
+        error: "Smještaj se trenutno ne može učitati.",
+        retry: "Pokušaj ponovo",
+        name: "Smještaj",
+        back: "Sav smještaj",
+        view: "Šta prikazati",
+        price: "Cijena za noć",
+        room: "Soba za dvoje.",
+        roomApproximate: "Soba za dvoje, okvirno.",
+        checked: (date: string) => `Provjereno ${date}`,
+        priceSource: "Izvor cijene",
+        oldPrice: "Provjera je starija od 6 mjeseci, pa cijena možda više ne važi.",
+        site: "Stranica objekta",
+        location: "Izvor lokacije: OpenStreetMap",
+      },
       nearby: {
         title: "Sljedeća stanica",
         intro: "Najbliže destinacije, mjereno zračnom linijom.",
@@ -819,7 +867,8 @@ export const text = {
       closing: {
         title: "Sačuvaj ovu destinaciju za svoj put.",
         planner: "Dodaj je u postojeće putovanje ili napravi novo.",
-        accommodation: "Smještaj za ovu destinaciju dodajemo uskoro.",
+        nearestStay: "Najbliži smještaj koji imamo:",
+        noStays: "Za ovu destinaciju još nemamo smještaj.",
         backToExplore: "Nazad na Istraži",
       },
       notFound: {
@@ -1399,13 +1448,13 @@ export const text = {
         satellite: "Satellite",
         satelliteAgain: (time: string) => `Satellite again in ${time}`,
         busy: (time: string) => `The map is busy right now. Try again in ${time}.`,
-        unavailable: "The map isn't available right now. The list of places still works.",
+        unavailable: "The map isn't available right now. The list still works.",
         stalled: "The map isn't loading.",
         retry: "Try again",
         loading: "Loading map…",
         zoomIn: "Zoom in",
         zoomOut: "Zoom out",
-        showAll: "Show all places",
+        showAll: "Show everything on the map",
         reset: "Back to centre",
         controls: "Map controls",
         region: (name: string) => `Map of ${name}`,
@@ -1455,6 +1504,41 @@ export const text = {
         error: "Places can't be loaded right now.",
         retry: "Try again",
       },
+      stays: {
+        title: "Where to stay",
+        intro: (count: number, from: string) => `${count} ${count === 1 ? "place" : "places"} to stay, from ${from} a night. Prices are approximate, for a double room.`,
+        types: { hotel: "Hotel", guesthouse: "Guesthouse", hostel: "Hostel", apartment: "Apartment", chalet: "Mountain house" },
+        groups: { all: "All", hotel: "Hotels", guesthouse: "Guesthouses", hostel: "Hostels", apartment: "Apartments", chalet: "Mountain houses" },
+        groupsLabel: "Kind of accommodation",
+        sort: "Order",
+        nearest: "Nearest",
+        cheapest: "Cheapest",
+        limit: "Highest price a night",
+        upTo: (price: string) => `Up to ${price}`,
+        anyPrice: "Any price",
+        shown: (count: number, total: number) => (count === total ? `${total} ${total === 1 ? "place" : "places"}` : `${count} of ${total}`),
+        none: "Nothing of this kind has a night at that price.",
+        clear: "Show every price",
+        showAll: (count: number) => `Show all (${count})`,
+        showLess: "Show less",
+        openMap: "Open the accommodation map",
+        showOnMap: "Show on the map",
+        from: (price: string) => `from ${price}`,
+        loading: "Loading accommodation…",
+        error: "Accommodation cannot be loaded right now.",
+        retry: "Try again",
+        name: "Accommodation",
+        back: "All accommodation",
+        view: "What to show",
+        price: "Price a night",
+        room: "Double room.",
+        roomApproximate: "Double room, approximate.",
+        checked: (date: string) => `Checked on ${date}.`,
+        priceSource: "Price source",
+        oldPrice: "This was checked more than 6 months ago, so the price may have changed.",
+        site: "Their website",
+        location: "Location source: OpenStreetMap",
+      },
       nearby: {
         title: "Next stop",
         intro: "The closest destinations, measured as the crow flies.",
@@ -1474,7 +1558,8 @@ export const text = {
       closing: {
         title: "Save this destination for your trip.",
         planner: "Add it to a trip you already have, or start a new one.",
-        accommodation: "Accommodation for this destination is coming soon.",
+        nearestStay: "The nearest accommodation we have:",
+        noStays: "We have no accommodation for this destination yet.",
         backToExplore: "Back to Explore",
       },
       notFound: {

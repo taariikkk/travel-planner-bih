@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { type CSSProperties, useId, useState } from "react";
 import { MagneticLink } from "../../components/tok/magnetic-link";
 import { PhotoCredit } from "../../components/tok/photo-credit";
+import { STAYS_ANCHOR } from "../../lib/accommodations";
 import { BIH_OUTLINE_PATH, BIH_PROJECTION, BIH_RIVERS, BIH_SIZE } from "../../lib/bih-geo";
 import { projectToBih } from "../../lib/bih-projection";
 import { formatLocation, text, type Language } from "../../lib/i18n";
@@ -10,7 +12,8 @@ import { creditedPhoto } from "../../lib/photo-credit";
 import { AddToPlanButton } from "./add-to-plan";
 import { DestinationFavoriteButton } from "./destination-favorite-button";
 import { DestinationPhoto } from "./destination-photo";
-import type { Destination } from "./types";
+import { formatDistance } from "./place-format";
+import type { AccommodationSummary, Destination } from "./types";
 import styles from "./destination.module.css";
 
 type Props = {
@@ -20,6 +23,7 @@ type Props = {
   longitude?: number | null;
   imageUrl?: string | null;
   imageAttribution?: Destination["imageAttribution"];
+  accommodation: AccommodationSummary | null;
   language: Language;
 };
 
@@ -32,13 +36,14 @@ const at = ([x, y]: readonly [number, number]): CSSProperties => ({
  * The end of the page mirrors the arrival: a small still plate of BiH with the destination's lens,
  * then what to do next (save it, add it to a trip, back to Explore).
  */
-export function DestinationClosing({ name, region, latitude, longitude, imageUrl, imageAttribution, language }: Props) {
+export function DestinationClosing({ name, region, latitude, longitude, imageUrl, imageAttribution, accommodation, language }: Props) {
   const labels = text[language].destinationPage.closing;
   const photoLabel = text[language].destinationPage.arrival.photo;
   const titleId = useId();
   const [photoFailed, setPhotoFailed] = useState(false);
   const point = projectToBih(BIH_PROJECTION, BIH_SIZE, latitude ?? null, longitude ?? null);
   const photo = photoFailed ? null : creditedPhoto(imageUrl, imageAttribution);
+  const nearest = accommodation?.nearest;
 
   return <section className={styles.closing} aria-labelledby={titleId}>
     <div className={styles.closingInner}>
@@ -74,7 +79,9 @@ export function DestinationClosing({ name, region, latitude, longitude, imageUrl
           <AddToPlanButton />
         </div>
         <MagneticLink href="/explore" variant="ghost">{labels.backToExplore}</MagneticLink>
-        <p className={styles.closingQuiet}>{labels.accommodation}</p>
+        {nearest ? <p className={styles.closingQuiet}>
+          {labels.nearestStay} <Link href={`/destinations/${encodeURIComponent(nearest.slug)}#${STAYS_ANCHOR}`}>{nearest.name}</Link>, {formatDistance(nearest.distanceKm, language)}.
+        </p> : !accommodation?.count ? <p className={styles.closingQuiet}>{labels.noStays}</p> : null}
       </div>
     </div>
   </section>;

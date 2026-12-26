@@ -6,15 +6,13 @@ import { type Language, text } from "../../lib/i18n";
 import type { PhotoCredit } from "../../lib/photo-credit";
 import { useDestinationPlaces } from "./destination-places-context";
 import { MAP_ICON_PATHS } from "./map-presentation";
-import { formatDistance } from "./place-format";
+import { centreOf, formatDistance } from "./place-format";
 import { countPlaceGroups, getPlaceGroup, getPlaceMarkerKind, PLACE_GROUPS, type PlaceGroup, selectBalancedPlaces } from "./place-explorer-data";
 import { CompassDial, dialRadiusKm } from "./places-compass-dial";
 import { formatRingLabel, haversineKm, type LatLng } from "./places-compass-geometry";
 import { PlacesMapPreview } from "./places-map-preview";
-import type { Place } from "./types";
+import type { ExplorerRequest, Place } from "./types";
 import styles from "./places-compass.module.css";
-
-export type ExplorerRequest = { placeId: string | null; origin: { x: number; y: number } };
 
 type Props = {
   destinationName: string;
@@ -28,11 +26,6 @@ type Props = {
 };
 
 type Group = Exclude<PlaceGroup, "all">;
-
-const centreOf = (element: Element) => {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-};
 
 /**
  * "Places around the centre": the map with its compass dial on one side, the categories and a few
@@ -62,7 +55,7 @@ export function PlacesCompass({ destinationName, center, photoUrl, photoCredit, 
 
   function openFrom(event: MouseEvent<Element>, placeId: string | null) {
     setHoveredId(null);
-    onOpenExplorer({ placeId, origin: centreOf(event.currentTarget) });
+    onOpenExplorer({ mode: "places", id: placeId, origin: centreOf(event.currentTarget) });
   }
 
   return (

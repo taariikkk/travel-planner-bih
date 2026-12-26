@@ -5,7 +5,8 @@ import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useSt
 import { Arrow } from "../../components/tok/arrow";
 import { easeOutExpo } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
-import { text, type Language } from "../../lib/i18n";
+import { stayPoints } from "../../lib/accommodations";
+import { formatKm, formatKmRange, text, type Language } from "../../lib/i18n";
 import type { PhotoCredit } from "../../lib/photo-credit";
 import { lockPageScroll } from "../../lib/scroll-lock";
 import DestinationMap from "./destination-map";
@@ -14,11 +15,14 @@ import { PlaceDetail, PlaceIcon } from "./place-detail";
 import { countPlaceGroups, filterPlaces, sortPlaces, type PlaceGroup, type PlaceSort } from "./place-explorer-data";
 import { formatDistance, irisCircle } from "./place-format";
 import { PlaceList } from "./place-list";
-import type { ExplorerRequest } from "./places-compass";
 import { haversineKm, type LatLng } from "./places-compass-geometry";
-import type { Place } from "./types";
+import { StayBoard } from "./stay-board";
+import { StayDetail } from "./stay-detail";
+import { useStays } from "./stays-context";
+import type { ExplorerMode, ExplorerRequest, MapPoint, Place } from "./types";
 import { useSavedPlaces } from "./use-saved-places";
 import styles from "./places-explorer.module.css";
+import stayStyles from "./stays.module.css";
 
 const DESKTOP = "(min-width: 960px)";
 const HISTORY_HASH = "#mjesta";
@@ -31,6 +35,9 @@ function subscribeDesktop(onChange: () => void) {
 }
 const desktopSnapshot = () => window.matchMedia(DESKTOP).matches;
 const circle = (x: number, y: number, radius: number) => `circle(${radius}px at ${x}px ${y}px)`;
+/** The chosen one stays on the map even when the filters hide it from the list. */
+const withChosen = <Item extends { id: string }>(items: readonly Item[], chosen: Item | null) =>
+  (chosen && !items.some(({ id }) => id === chosen.id) ? [...items, chosen] : items);
 const ownsHistoryEntry = () => (window.history.state as { placesExplorer?: unknown } | null)?.placesExplorer === true;
 
 type Props = {
@@ -44,11 +51,13 @@ type Props = {
   photoCredit: PhotoCredit | null;
   mapboxToken: string | null;
   places: readonly Place[];
+  /** How many places to stay the destination has; without any there is only the list of places. */
+  stayCount: number;
   language: Language;
 };
 
-export function PlacesExplorer({ open, request, onClose, slug, destinationName, center, photoUrl, photoCredit, mapboxToken, places, language }: Props) {
-  const labels = text[language].destinationPage.explorer;
+export function PlacesExplorer({ open, request, onClose, slug, destinationName, center, photoUrl, photoCredit, mapboxToken, places, stayCount, language }: Props) {
+  const { explorer: labels, stays: stayLabels } = text[language].destinationPage;
   const categories = text[language].destinationExtras.categories;
   const { status, reload } = useDestinationPlaces();
   const reduce = useReducedMotion() ?? false;
@@ -63,7 +72,9 @@ export function PlacesExplorer({ open, request, onClose, slug, destinationName, 
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const isDesktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, () => true);
   const saved = useSavedPlaces(slug, language);
+  const { all: allStays, shown: shownStays } = useStays();
 
+  const [mode, setMode] = useState<ExplorerMode>("places");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [group, setGroup] = useState<PlaceGroup>("all");
@@ -76,34 +87,41 @@ export function PlacesExplorer({ open, request, onClose, slug, destinationName, 
   const [closing, setClosing] = useState(false);
   const [panelRight, setPanelRight] = useState(0);
 
-  // Every open starts from what was clicked: a place opens its details, the
-  // general button opens the list. Adjusted while rendering, not in an effect.
+  // Every open starts from what was clicked: one object opens its details, the
+  // general button opens the list. The page already lists the accommodation, so
+  // on a phone it opens on the map. Adjusted while rendering, not in an effect.
   const [seenRequest, setSeenRequest] = useState<ExplorerRequest | null>(null);
   if (request !== seenRequest) {
     setSeenRequest(request);
     setHoveredId(null);
     setReturnRow(null);
-    setMobileView("list");
-    if (request?.placeId) {
+    const onMap = request?.mode === "stays" && !isDesktop;
+    setMode(request?.mode ?? "places");
+    setMobileView(onMap ? "map" : "list");
+    setSelectedId(request?.id ?? null);
+    setView(request?.id && !onMap ? "detail" : "list");
+    if (request?.mode === "places" && request.id) {
       setQuery("");
       setGroup("all");
-      setSelectedId(request.placeId);
-      setView("detail");
-    } else {
-      setSelectedId(null);
-      setView("list");
     }
   }
 
   const counts = useMemo(() => countPlaceGroups(places), [places]);
   const visible = useMemo(() => sortPlaces(filterPlaces(places, group, deferredQuery), language, sort), [deferredQuery, group, language, places, sort]);
-  const selected = selectedId ? places.find((place) => place.id === selectedId) ?? null : null;
+  const inStays = mode === "stays";
+  const place = inStays ? null : places.find(({ id }) => id === selectedId) ?? null;
+  const stay = inStays ? allStays.find(({ id }) => id === selectedId) ?? null : null;
+  const selected = place ?? stay;
   const showDetail = view === "detail" && selected !== null;
-  // The selected place stays on the map even when the filters hide it from the list.
-  const mapPlaces = useMemo(() => (selected && !visible.some((place) => place.id === selected.id) ? [...visible, selected] : visible), [selected, visible]);
+  const mapPoints = useMemo<readonly MapPoint[]>(() => (inStays
+    ? stayPoints(withChosen(shownStays, stay), (km) => stayLabels.from(formatKm(km, language)))
+    : withChosen(visible, place)), [inStays, language, place, shownStays, stay, stayLabels, visible]);
   const distanceOf = useCallback((place: Place) => formatDistance(place.distanceKm ?? (center ? haversineKm(center, place) : null), language), [center, language]);
   const mapShown = !isDesktop && mobileView === "map" && !showDetail;
-  const cardPlace = mapShown ? selected : null;
+  const card = !mapShown ? null
+    : place ? { ...place, kind: categories[place.category as keyof typeof categories] ?? place.category, side: distanceOf(place) }
+    : stay ? { ...stay, category: "accommodation", kind: stayLabels.types[stay.type] ?? stay.type, side: formatKmRange({ min: stay.pricePerNight.minKm, max: stay.pricePerNight.maxKm }, language) }
+    : null;
 
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
@@ -164,7 +182,7 @@ export function PlacesExplorer({ open, request, onClose, slug, destinationName, 
     };
   }, [beginClose, open]);
 
-  // Iris in from the clicked element, then land focus on the search or the place.
+  // Iris in from the clicked element, then land focus on the object, the search or the switch.
   useEffect(() => {
     const surface = scope.current;
     const dialog = dialogRef.current;
@@ -181,8 +199,9 @@ export function PlacesExplorer({ open, request, onClose, slug, destinationName, 
       else surface.style.clipPath = "none";
     });
     const frame = requestAnimationFrame(() => {
-      const target = request?.placeId ? dialog.querySelector<HTMLElement>("[data-detail-heading]") : searchRef.current;
-      target?.focus({ preventScroll: true });
+      const chosen = request?.id ? dialog.querySelector<HTMLElement>("[data-detail-heading]") : null;
+      const start = request?.mode === "stays" ? dialog.querySelector<HTMLElement>("[data-opening-focus]") : searchRef.current;
+      (chosen ?? start)?.focus({ preventScroll: true });
     });
     return () => {
       stopped = true;
@@ -222,7 +241,16 @@ export function PlacesExplorer({ open, request, onClose, slug, destinationName, 
     return () => observer.disconnect();
   }, [isDesktop]);
 
-  function openPlace(id: string) {
+  function switchMode(next: ExplorerMode) {
+    if (next === mode) return;
+    setMode(next);
+    setHoveredId(null);
+    setReturnRow(null);
+    setSelectedId(null);
+    setView("list");
+  }
+
+  function openDetail(id: string) {
     setHoveredId(null);
     setReturnRow(null);
     setSelectedId(id);
@@ -255,10 +283,10 @@ export function PlacesExplorer({ open, request, onClose, slug, destinationName, 
     onCancel={(event) => { event.preventDefault(); requestClose(); }}
     onClose={() => { if (phase.current !== "closed") requestClose(); }}>
     <div ref={scope} className={styles.surface} data-layout={isDesktop ? "desktop" : "mobile"}
-      data-view={mapShown ? "map" : "list"} data-card={cardPlace ? "" : undefined}>
+      data-view={mapShown ? "map" : "list"} data-card={card ? "" : undefined}>
       <div className={styles.mapLayer} inert={!isDesktop && !mapShown}>
         <DestinationMap token={mapboxToken} center={center} destinationName={destinationName} lensPhotoUrl={photoUrl} lensCredit={photoCredit}
-          places={mapPlaces} selectedPlaceId={selected?.id ?? null} hoveredPlaceId={hoveredId}
+          places={mapPoints} selectedPlaceId={selected?.id ?? null} hoveredPlaceId={hoveredId}
           onSelectPlace={selectFromMap} onHoverPlace={setHoveredId}
           panelInset={isDesktop && open ? panelRight : 0} active={open} language={language} />
       </div>
@@ -266,44 +294,56 @@ export function PlacesExplorer({ open, request, onClose, slug, destinationName, 
       <section ref={panelRef} className={styles.panel} aria-labelledby={titleId} data-hidden={mapShown || undefined} inert={mapShown}>
         <header className={styles.panelHead}>
           <div>
-            <h2 id={titleId} className={styles.panelTitle}>{labels.title}</h2>
-            <p className={styles.panelPlace}>{destinationName}</p>
+            <h2 id={titleId} className={styles.panelTitle}>{stayCount > 0 ? destinationName : labels.title}</h2>
+            {stayCount > 0 ? null : <p className={styles.panelPlace}>{destinationName}</p>}
           </div>
           <button type="button" className={styles.close} aria-label={labels.close} title={labels.close} onClick={requestClose}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
         </header>
+        {stayCount > 0 ? <div className={styles.modes} role="group" aria-label={stayLabels.view}>
+          {(["places", "stays"] as const).map((item) => (
+            <button key={item} type="button" className={styles.modeOption} aria-pressed={mode === item} data-opening-focus={mode === item && !mapShown ? "" : undefined}
+              onClick={() => switchMode(item)}>{item === "places" ? labels.title : stayLabels.name}</button>
+          ))}
+        </div> : null}
         <div className={styles.panelBody}>
           <AnimatePresence mode="wait" initial={false}>
-            {showDetail && selected ? <motion.div key={`detail-${selected.id}`} className={styles.view} {...slide(1)}>
-              <PlaceDetail place={selected} distance={distanceOf(selected)} language={language}
-                saved={saved.savedIds.has(selected.id)} savePending={saved.pendingId === selected.id}
+            {showDetail && place ? <motion.div key={`detail-${place.id}`} className={styles.view} {...slide(1)}>
+              <PlaceDetail place={place} distance={distanceOf(place)} language={language}
+                saved={saved.savedIds.has(place.id)} savePending={saved.pendingId === place.id}
                 saveDisabled={saved.checking || saved.pendingId !== null} saveMessage={saved.message}
-                onToggleSave={() => void saved.toggle(selected.id)} onBack={backToList} />
+                onToggleSave={() => void saved.toggle(place.id)} onBack={backToList} />
+            </motion.div> : showDetail && stay ? <motion.div key={`detail-${stay.id}`} className={styles.view} {...slide(1)}>
+              <StayDetail stay={stay} language={language} onBack={backToList} />
+            </motion.div> : inStays ? <motion.div key="stays" className={styles.view} {...slide(-1)}>
+              <div className={stayStyles.panel}>
+                <StayBoard language={language} needed expected={stayCount} onPick={openDetail} hoveredId={hoveredId} onHover={setHoveredId} focusId={returnRow} />
+              </div>
             </motion.div> : <motion.div key="list" className={styles.view} {...slide(-1)}>
               <PlaceList language={language} places={visible} total={places.length} counts={counts} distanceOf={distanceOf}
                 query={query} onQuery={setQuery} group={group} onGroup={setGroup} sort={sort} onSort={setSort}
-                hoveredId={hoveredId} onHover={setHoveredId} onOpen={openPlace} focusId={returnRow}
+                hoveredId={hoveredId} onHover={setHoveredId} onOpen={openDetail} focusId={returnRow}
                 status={status} onRetry={reload} showAttribution={places.some((place) => place.metadata?.source === "osm")} searchRef={searchRef} />
             </motion.div>}
           </AnimatePresence>
         </div>
       </section>
 
-      {mapShown ? <button type="button" className={styles.floatingClose} aria-label={labels.close} title={labels.close} onClick={requestClose}>
+      {mapShown ? <button type="button" className={styles.floatingClose} data-opening-focus="" aria-label={labels.close} title={labels.close} onClick={requestClose}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
       </button> : null}
 
       <AnimatePresence>
-        {cardPlace ? <motion.div key={cardPlace.id} className={styles.card}
+        {card ? <motion.div key={card.id} className={styles.card}
           initial={{ opacity: 0, y: reduce ? 0 : 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : 16 }}
           transition={{ duration: reduce ? 0.12 : 0.28, ease: easeOutExpo }}>
-          <span className={styles.rowIcon}><PlaceIcon category={cardPlace.category} /></span>
+          <span className={styles.rowIcon}><PlaceIcon category={card.category} /></span>
           <span className={styles.rowText}>
-            <span className={styles.rowName}>{cardPlace.name}</span>
-            <span className={styles.rowCategory}>{categories[cardPlace.category as keyof typeof categories] ?? cardPlace.category}</span>
+            <span className={styles.rowName}>{card.name}</span>
+            <span className={styles.rowCategory}>{card.kind}</span>
           </span>
-          {distanceOf(cardPlace) ? <span className={styles.rowDistance}>{distanceOf(cardPlace)}</span> : null}
+          {card.side ? <span className={styles.rowDistance}>{card.side}</span> : null}
           <div className={styles.cardAction}>
             <button type="button" className={`${tok.primary} ${tok.small}`} onClick={() => setView("detail")}>
               <span className={tok.buttonLabel}>{labels.details}</span>

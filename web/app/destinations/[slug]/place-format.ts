@@ -28,6 +28,12 @@ export function placeDescription(place: Place, language: Language): { text: stri
   return fallback ? { text: fallback, language: other } : null;
 }
 
+/** The middle of an element on the screen, where the explorer opens from. */
+export function centreOf(element: Element): { x: number; y: number } {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2 };
+}
+
 /** Centre and radius of the explorer's opening circle: from the click, out to the farthest corner. */
 export function irisCircle(origin: { x: number; y: number } | null, width: number, height: number): { x: number; y: number; radius: number } {
   const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));

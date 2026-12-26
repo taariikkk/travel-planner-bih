@@ -70,20 +70,23 @@ samo kad destinacija nema svoj smještaj, a druga ga ima do 50 km.
 Gdje odsjesti
 30 objekata, od 51 KM za noć. Cijene su okvirne, za dvoje.
 
-(Svi) (Hotel 26) (Pansion 2) (Hostel 1) (Apartman 1)        Cijena | Blizina
-Do 150 KM ─────────●───────────────                         Prikaži i u EUR
+(Sve 30) (Hoteli 26) (Pansioni 2) (Hosteli 1) (Apartmani 1)      Najbliže | Najjeftinije   o Uz EUR
 
-                              50     100     200     400     800 KM
-Hotel Story          0,6 km    ━━━━━━━━━━━━━━                 53-184
-Pansion Stari Grad   0,3 km           ━━━━━━                  92-151
-Hotel Europe         0,2 km                     ━━━━━        295-458
+                      50     100     200     400     800
+Do 150 KM             ─────────────●────────────────────        21 od 30
+Hotel Europe                       │         ━━━━━            295-458 KM
+Pansion Stari Grad           ━━━━━━│                           92-151 KM
+Hotel Story           ━━━━━━━━━━━━━│━━━                        53-184 KM
   └ otvoreno: opis, slika u luku ako postoji, adresa, kontakt, datum i izvor cijene, "Prikaži na mapi"
 
-[Prikaži svih 30]   [Otvori mapu smještaja]
+[Prikaži sve (30)]   [Otvori mapu smještaja]
 ```
 
 - Skala je logaritamska. Traka je žad do granice, a prigušena iznad nje. Granica propušta objekat čija je najniža cijena ispod
   nje. Ispod 600 px traka ide ispod naziva.
+- Granica je ručica na samoj skali, a ne poseban klizač: njena linija ide kroz redove i pokazuje šta siječe. Skala je ljepljiva dok
+  se lista čita. Ista tabla stoji i u panelu mape.
+- Redoslijed je prvo po blizini. Cijenu već pokazuje skala, a po najnižoj cijeni bi prvih osam redova bilo na njenom lijevom kraju.
 - Raspon uvijek stoji i kao tekst; traka je `aria-hidden`.
 - Bez smještaja nema sekcije, a završna sekcija kaže gdje je najbliži.
 - Mapa: prikaz mjesta preko cijelog ekrana dobija prekidač "Mjesta / Smještaj".

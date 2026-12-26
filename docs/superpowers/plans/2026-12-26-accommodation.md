@@ -84,26 +84,27 @@ Test `AccommodationTests.cs`, `ApplicationDbContextModelTests.cs`.
 
 **Files:** Create `web/app/lib/accommodations.ts`, `accommodations.test.mjs`; Modify `api.ts`, `i18n.ts`.
 
-- [ ] Skala i oznake, granica, filter po tipu, sortiranje, starost cijene, natpisi.
+- [x] Skala i oznake, granica, filter po tipu, sortiranje, starost cijene, natpisi.
 
 ### Task 7: Sekcija "Gdje odsjesti"
 
-**Files:** Create `stays-context.tsx`, `stays-section.tsx`, `stay-row.tsx`, `stay-detail.tsx`, `stays.module.css`; Modify `page.tsx`.
+**Files:** Create `stays-context.tsx`, `stays-section.tsx`, `stay-board.tsx`, `stay-detail.tsx`, `stays.module.css`; Modify `page.tsx`,
+`places-section.tsx`.
 
-- [ ] Učitavanje pri približavanju, greška i ponovni pokušaj, granica, filteri, otvaranje reda, EUR; test stila.
+- [x] Učitavanje pri približavanju, greška i ponovni pokušaj, granica, filteri, otvaranje reda, EUR; test stila.
 
 ### Task 8: Najbliži smještaj
 
 **Files:** Modify `destination-closing.tsx`, `types.ts`.
 
-- [ ] Tri stanja: ima smještaj (bez rečenice), ima najbliži (link), nema ništa.
+- [x] Tri stanja: ima smještaj (bez rečenice), ima najbliži (link), nema ništa.
 
 ### Task 9: Mapa
 
 **Files:** Modify `places-explorer.tsx`, `destination-map.tsx`, `destination-map-data.ts`, `map-presentation.ts`,
-`places-section.tsx`; Create `stay-list.tsx`.
+`places-section.tsx`. Panel mape koristi istu tablu (`stay-board.tsx`) kao stranica, pa posebna lista nije potrebna.
 
-- [ ] Prekidač, ikona kreveta, natpis cijene, "Prikaži na mapi"; mapa se i dalje učitava jednom po posjeti.
+- [x] Prekidač, ikona kreveta, natpis cijene, "Prikaži na mapi"; mapa se i dalje učitava jednom po posjeti.
 
 ## PR 3: budžet (`feature/accommodation-budget`)
 

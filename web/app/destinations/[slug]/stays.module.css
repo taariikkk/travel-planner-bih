@@ -1,0 +1,167 @@
+/* "Where to stay": every price on one scale. A board of rows under a sticky axis; the limit is a handle on that axis and
+   its line runs down through the rows. The same board stands in the panel of the map, so its layout follows its own
+   width: narrow is the phone and the panel, wide is the page. */
+
+.section {
+  --surface: var(--night-raised); --axis-top: var(--chrome-top, 0px);
+  position: relative; isolation: isolate; display: grid; gap: clamp(32px, 4vw, 52px); padding: clamp(96px, 11vw, 152px) var(--page-gutter);
+  background: var(--surface); color: var(--limestone);
+}
+.section > * { width: 100%; max-width: 1440px; }
+.head { display: grid; gap: 16px; }
+.title { margin: 0; font-family: var(--font-editorial); font-size: 44px; font-weight: 400; line-height: 1.02; letter-spacing: -.025em; }
+.intro { max-width: 52ch; margin: 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
+
+/* In the panel of the map, over the glass: one opaque surface, so nothing shows through the axis. */
+.panel { --surface: var(--night); --axis-top: 0px; height: 100%; padding: 4px 20px 96px 24px; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); scrollbar-width: thin; scrollbar-color: rgb(236 230 218 / 18%) transparent; }
+
+.board { container: stays / inline-size; min-width: 0; }
+
+/* ---------- Kinds, order, EUR ---------- */
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.group, .options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--hairline-strong); border-radius: 999px;
+  background: transparent; color: var(--mist); font: 500 13px/1 var(--font-body); transition: color .3s var(--ease-out), border-color .3s var(--ease-out), background-color .3s var(--ease-out);
+}
+.chip:hover { border-color: rgb(236 230 218 / 44%); color: var(--limestone); }
+.chip[aria-pressed="true"] { border-color: rgb(93 193 172 / 55%); background: var(--jade-wash); color: var(--limestone); }
+.chipCount { color: var(--stone); font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] .chipCount { color: var(--jade); }
+.sort { display: inline-flex; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--hairline-strong); }
+.sortOption {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--mist);
+  font: 500 13px/1 var(--font-body); transition: color .3s var(--ease-out), background-color .3s var(--ease-out);
+}
+.sortOption:hover { color: var(--limestone); }
+.sortOption[aria-pressed="true"] { background: var(--limestone); color: var(--night); }
+.toggle {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--mist); font: 500 13px/1.2 var(--font-body); transition: color .3s var(--ease-out), background-color .3s var(--ease-out);
+}
+.toggle:hover { background: rgb(236 230 218 / 6%); color: var(--limestone); }
+.toggle[aria-pressed="true"] { color: var(--limestone); }
+/* A ring that closes into a dot, as on the budget. */
+.mark { flex: none; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 50%; transition: background-color .3s var(--ease-out); }
+.toggle[aria-pressed="true"] .mark { border-color: var(--jade); background: var(--jade); }
+
+/* ---------- The axis ---------- */
+.axis {
+  position: sticky; z-index: 2; top: var(--axis-top); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px;
+  margin-top: 20px; padding-block: 12px 0; padding-inline: 0; border-bottom: 1px solid var(--hairline-strong); background: var(--surface); transition: top .6s var(--ease-out);
+}
+.limit { margin: 0; font-family: var(--font-editorial); font-size: 24px; line-height: 1.15; letter-spacing: -.015em; font-variant-numeric: lining-nums tabular-nums; }
+.shown { margin: 0; color: var(--stone); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scale { position: relative; grid-column: 1 / -1; min-width: 0; }
+.ticks { position: relative; height: 18px; color: var(--stone); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; left: calc(var(--at) * 100%); translate: -50% 0; }
+.line { height: 44px; background: linear-gradient(rgb(236 230 218 / 26%), rgb(236 230 218 / 26%)) 0 50% / 100% 2px no-repeat; }
+
+.handle {
+  --thumb: 28px; --rail: rgb(236 230 218 / 16%); --reach: calc(var(--thumb) / 2 + var(--limit) * (100% - var(--thumb)));
+  --fill: linear-gradient(90deg, transparent calc(var(--thumb) / 2), var(--jade) calc(var(--thumb) / 2) var(--reach), var(--rail) var(--reach) calc(100% - var(--thumb) / 2), transparent calc(100% - var(--thumb) / 2));
+  display: block; width: calc(100% + var(--thumb)); height: 44px; margin: 0 calc(var(--thumb) / -2); background: transparent; cursor: grab;
+  -webkit-appearance: none; appearance: none;
+}
+.handle:active { cursor: grabbing; }
+.handle::-webkit-slider-runnable-track { height: 4px; background: var(--fill); }
+.handle::-moz-range-track { height: 4px; background: var(--fill); }
+.handle::-webkit-slider-thumb {
+  width: var(--thumb); height: var(--thumb); margin-top: -12px; border: 5px solid var(--surface); border-radius: 50%; background: var(--jade);
+  box-shadow: 0 0 0 1.5px var(--jade); -webkit-appearance: none; appearance: none;
+}
+.handle::-moz-range-thumb {
+  box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid var(--surface); border-radius: 50%; background: var(--jade); box-shadow: 0 0 0 1.5px var(--jade);
+}
+.section .handle:focus-visible, .panel .handle:focus-visible { outline: none; }
+.handle:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1.5px var(--jade), 0 0 0 7px rgb(93 193 172 / 32%); }
+.handle:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1.5px var(--jade), 0 0 0 7px rgb(93 193 172 / 32%); }
+
+/* ---------- Rows ---------- */
+.rows { margin: 0; padding: 0; list-style: none; }
+.item { border-bottom: 1px solid var(--hairline); }
+.row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 2px 14px; width: 100%; min-height: 96px; padding-block: 14px; padding-inline: 0;
+  border: 0; background: transparent; color: inherit; font: 400 16px/1.35 var(--font-body); text-align: left; scroll-margin-top: calc(var(--axis-top) + 128px);
+}
+.name { grid-column: 1; grid-row: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.meta { grid-column: 1; grid-row: 2; min-width: 0; color: var(--stone); font-size: 13px; }
+.price { grid-column: 2; grid-row: 1; align-self: start; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.eur { grid-column: 2; grid-row: 2; color: var(--stone); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.open { grid-column: 3; grid-row: 1 / span 2; color: var(--stone); transition: transform .4s var(--ease-out), color .3s var(--ease-out); }
+.open[data-inside] { transform: rotate(90deg); }
+.item[data-open] .open { transform: rotate(-90deg); }
+.row:hover .open, .row[data-hovered] .open { color: var(--jade); }
+
+/* The prices of the axis go on as hairlines; the limit crosses them. */
+.track { position: relative; grid-column: 1 / -1; grid-row: 3; height: 22px; margin-top: 4px; overflow: clip; background: var(--ticks); }
+.track::after { content: ""; position: absolute; inset: 0; border-left: 1.5px solid var(--jade); opacity: 0; transform: translateX(calc(var(--limit) * 100%)); pointer-events: none; }
+.board[data-limited] .track::after { opacity: .8; }
+.bar {
+  position: absolute; top: calc(50% - 4px); left: calc(var(--from) * 100%); width: max(8px, calc((var(--to) - var(--from)) * 100%)); height: 8px;
+  overflow: hidden; border-radius: 4px; background: rgb(93 193 172 / 26%); clip-path: inset(0 100% 0 0);
+}
+/* Up to the limit the bar is lit. */
+.bar::before { content: ""; position: absolute; inset: 0; background: var(--jade); clip-path: inset(0 calc((1 - var(--within)) * 100%) 0 0); transition: background-color .3s var(--ease-out); }
+.row:hover .bar::before, .row[data-hovered] .bar::before { background: var(--limestone); }
+.rows[data-drawn] .bar { animation: draw .7s var(--ease-out) calc(var(--turn) * 40ms) both; }
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+.message { display: grid; justify-items: start; gap: 16px; padding-block: 28px; color: var(--mist); font-size: 15px; line-height: 1.6; }
+.message p { margin: 0; }
+.waiting { display: grid; padding-top: 140px; }
+.waiting span { height: 96px; border-bottom: 1px solid var(--hairline); background: linear-gradient(var(--night-high), var(--night-high)) 0 50% / 46% 12px no-repeat; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .5; } }
+
+/* ---------- One object ---------- */
+.details { padding: 4px 0 32px; animation: arrive .35s var(--ease-out); }
+@keyframes arrive { from { opacity: 0; transform: translateY(-6px); } }
+.facts { display: grid; gap: 28px; }
+.about, .practical { display: grid; align-content: start; gap: 24px; min-width: 0; }
+.description { max-width: 58ch; margin: 0; color: var(--mist); font-size: 15px; line-height: 1.7; }
+.photo { display: grid; gap: 10px; max-width: 420px; margin: 0; }
+/* A shallow, wide arch, like the span of a stone bridge. */
+.arch { position: relative; isolation: isolate; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 50% 50% 18px 18px / 26% 26% 18px 18px; background: var(--night-high); }
+.arch::after { content: ""; position: absolute; z-index: 1; inset: 8px; border: 1px solid var(--hairline-strong); border-radius: 50% 50% 12px 12px / 25% 25% 12px 12px; pointer-events: none; }
+.image { object-fit: cover; filter: saturate(.82) contrast(1.04) brightness(.94); }
+.photo figcaption { padding-inline: 6px; color: var(--stone); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.photo figcaption a:hover { color: var(--limestone); }
+.list { display: grid; margin: 0; border-top: 1px solid var(--hairline); }
+.list > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+.list dt { color: var(--stone); font-size: 13px; line-height: 1.6; }
+.list dd { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.list strong { font-weight: 500; }
+.list dd p { margin: 4px 0 0; color: var(--mist); font-size: 13px; line-height: 1.55; }
+.list dd a, .source a { text-decoration: underline; text-decoration-color: rgb(93 193 172 / 60%); text-underline-offset: 4px; }
+.list dd a:hover, .source a:hover { color: var(--jade); }
+.list dd .old::before { content: "! "; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.source { margin: 0; color: var(--stone); font-size: 12px; line-height: 1.5; }
+
+.inPanel { margin-top: 22px; }
+
+/* ---------- Wide: the name, the bar and the price in one line, under an axis with the same columns ---------- */
+@container stays (min-width: 640px) {
+  .axis, .row, .facts { --columns: minmax(0, 1.4fr) minmax(0, 3fr) 8.5rem 18px; grid-template-columns: var(--columns); column-gap: clamp(20px, 3cqi, 40px); }
+  .axis { align-items: end; margin-top: 28px; }
+  .limit { grid-column: 1; padding-bottom: 9px; }
+  .scale { grid-column: 2; grid-row: 1; }
+  .shown { grid-column: 3; padding-bottom: 14px; }
+  .row { min-height: 72px; }
+  .name { align-self: end; }
+  .meta { align-self: start; }
+  .track { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; height: auto; margin-block: -14px; }
+  .price { grid-column: 3; align-self: end; }
+  .price:not(:has(+ .eur)) { grid-row: 1 / span 2; align-self: center; }
+  .eur { grid-column: 3; align-self: start; }
+  .open { grid-column: 4; }
+  .practical { grid-column: 2 / -1; max-width: 620px; }
+  .waiting span { height: 72px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip, .sortOption, .toggle, .mark, .axis, .open, .bar::before { transition: none; }
+  .rows[data-drawn] .bar, .waiting span, .details { animation: none; }
+  .bar { clip-path: none; }
+}

@@ -29,3 +29,10 @@ test("fit bounds coordinates include the destination and all valid places", () =
   assert.deepEqual(coordinates[0], [18.4131, 43.8563]);
   assert.deepEqual(coordinates.at(-1), [denseSarajevoPlaces.at(-1).longitude, denseSarajevoPlaces.at(-1).latitude]);
 });
+
+test("a stay brings the price for under its pin; a place has none", () => {
+  const stay = { id: "hotel", name: "Hotel Europe", category: "accommodation", latitude: 43.86, longitude: 18.43, label: "od 295 KM" };
+  const [place, bed] = createClusteredPlaceSource([denseSarajevoPlaces[0], stay]).data.features;
+  assert.deepEqual(place.properties, { id: "place-0", name: "Mjesto 0", category: "attraction" });
+  assert.deepEqual(bed.properties, { id: "hotel", name: "Hotel Europe", category: "accommodation", label: "od 295 KM" });
+});

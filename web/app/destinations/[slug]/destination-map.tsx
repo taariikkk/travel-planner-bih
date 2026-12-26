@@ -15,7 +15,7 @@ import { MAP_COLORS, MAP_ICON_PATHS, mapAnimationDuration, mapFitPadding, mapFoc
 import { formatCountdown, getMapRecovery, MAP_BASEMAP, MAP_STYLES, mapHttpStatus, rateLimitedMode, type MapMode } from "./map-recovery";
 import { getPlaceMarkerKind } from "./place-explorer-data";
 import type { LatLng } from "./places-compass-geometry";
-import type { Place } from "./types";
+import type { MapPoint } from "./types";
 import styles from "./destination-map.module.css";
 
 const SOURCE = "destination-places";
@@ -23,6 +23,8 @@ const SELECTED = "selected-place";
 const HOVER = "hovered-place";
 const CLUSTERS = "place-clusters";
 const MARKERS = "place-markers";
+/** What a point says under its pin, such as the price of a stay. */
+const LABELS = "marker-labels";
 const HIT_LAYERS = [SELECTED, HOVER, MARKERS];
 /** The explorer opens close in; the inline map on the page shows a little more of the town. */
 const START_ZOOM = { explorer: 14, inline: 13 } as const;
@@ -36,7 +38,7 @@ export type DestinationMapProps = {
   lensPhotoUrl: string | null;
   /** Credit for the lens photo; it joins the map attribution whenever the lens shows the photo. */
   lensCredit: PhotoCredit | null;
-  places: readonly Place[];
+  places: readonly MapPoint[];
   selectedPlaceId: string | null;
   hoveredPlaceId: string | null;
   onSelectPlace(id: string | null): void;
@@ -55,7 +57,7 @@ type Phase = "loading" | "ready" | "unavailable" | "stalled";
 type SavedView = { latitude: number; longitude: number; center: [number, number]; zoom: number };
 type Sprite = { id: string; image: HTMLImageElement };
 
-function iconData(places: readonly Place[]) {
+function iconData(places: readonly MapPoint[]) {
   const data = createPlaceFeatureCollection(places);
   return { ...data, features: data.features.map(feature => ({ ...feature, properties: { ...feature.properties, icon: getPlaceMarkerKind(feature.properties.category) } })) };
 }
@@ -115,7 +117,7 @@ export default function DestinationMap({ token, center, destinationName, lensPho
     let styleLoads = 0;
     let stallTimer = 0;
     let focusedId: string | null = null;
-    let shown: { places?: readonly Place[]; selected?: string; hovered?: string } = {};
+    let shown: { places?: readonly MapPoint[]; selected?: string; hovered?: string } = {};
     let hoverFromMap: string | null = null;
     let stopObserving: (() => void) | undefined;
     const saved = savedView.current;
@@ -203,7 +205,7 @@ export default function DestinationMap({ token, center, destinationName, lensPho
         return { id: `${kind}${selected ? "-selected" : ""}`, image };
       })));
 
-      const setSingle = (id: string, place?: Place) => {
+      const setSingle = (id: string, place?: MapPoint) => {
         (created.getSource(id) as GeoJSONSource | undefined)?.setData(iconData(place ? [place] : []));
       };
 
@@ -219,6 +221,8 @@ export default function DestinationMap({ token, center, destinationName, lensPho
           // The selected and hovered points have their own sources, so they stay
           // visible on top of clusters; hide their copies in the main layer.
           created.setFilter(MARKERS, ["all", ["!", ["has", "point_count"]], ["!=", ["get", "id"], selected?.id ?? ""], ["!=", ["get", "id"], hovered?.id ?? ""]]);
+          // The selected point says it beside its name.
+          created.setFilter(LABELS, ["all", ["has", "label"], ["!=", ["get", "id"], selected?.id ?? ""]]);
         }
         shown = { places: current.places, selected: selected?.id, hovered: hovered?.id };
         if (!current.active) {
@@ -244,10 +248,13 @@ export default function DestinationMap({ token, center, destinationName, lensPho
           paint: { "text-color": MAP_COLORS.limestone, "text-emissive-strength": 1 } });
         const markerLayout: SymbolLayerSpecification["layout"] = { "icon-image": ["get", "icon"], "icon-anchor": "bottom", "icon-size": 0.8, "icon-allow-overlap": true, "icon-ignore-placement": true };
         created.addLayer({ id: MARKERS, type: "symbol", source: SOURCE, filter: ["!", ["has", "point_count"]], layout: markerLayout, paint: { "icon-emissive-strength": 1 } });
+        created.addLayer({ id: LABELS, type: "symbol", source: SOURCE, filter: ["has", "label"],
+          layout: { "text-field": ["get", "label"], "text-font": ["Inter Medium"], "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.2], "text-padding": 4 },
+          paint: { "text-color": MAP_COLORS.limestone, "text-halo-color": MAP_COLORS.night, "text-halo-width": 1.5, "text-emissive-strength": 1 } });
         created.addLayer({ id: HOVER, type: "symbol", source: HOVER, layout: { ...markerLayout, "icon-size": 0.95 }, paint: { "icon-emissive-strength": 1 } });
         created.addLayer({ id: SELECTED, type: "symbol", source: SELECTED, layout: { ...markerLayout, "icon-image": ["concat", ["get", "icon"], "-selected"], "icon-size": 1 }, paint: { "icon-emissive-strength": 1 } });
         created.addLayer({ id: "selected-label", type: "symbol", source: SELECTED,
-          layout: { "text-field": ["get", "name"], "text-font": ["Inter Medium"], "text-size": 13, "text-max-width": 12, "text-variable-anchor": ["left", "right", "top"], "text-radial-offset": 2.2, "text-padding": 6, "text-allow-overlap": true },
+          layout: { "text-field": ["case", ["has", "label"], ["concat", ["get", "name"], "\n", ["get", "label"]], ["get", "name"]], "text-font": ["Inter Medium"], "text-size": 13, "text-max-width": 12, "text-variable-anchor": ["left", "right", "top"], "text-radial-offset": 2.2, "text-padding": 6, "text-allow-overlap": true },
           paint: { "text-color": MAP_COLORS.limestone, "text-halo-color": MAP_COLORS.night, "text-halo-width": 1.5, "text-emissive-strength": 1 } });
         installed = true;
         shown = {};
