@@ -15,7 +15,6 @@
 // The explore hero (Lukomir, a midday photo) used --saturation .6 --hue 8 --brightness .8 --lift .8 --contrast 1.08 --vignette .55.
 // The recommendations hero (Blagaj, daylight) used --saturation .62 --hue 8 --brightness .8 --lift .8 --contrast 1.08 --vignette .55;
 // its eight interest arches used --width 1200 --saturation .72 --hue 6 --brightness .86 --lift .7 --contrast 1.06 --vignette .45.
-// The login and register arch (Stari Most, Yu Siang Teo) used the Blagaj settings: --saturation .62 --hue 8 --brightness .8 --lift .8 --contrast 1.08 --vignette .55.
 import sharp from "sharp";
 
 const [input, output, ...rest] = process.argv.slice(2);

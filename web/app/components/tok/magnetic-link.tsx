@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import type { ButtonHTMLAttributes, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Arrow } from "./arrow";
+import { Tick } from "./tick";
 import styles from "./tok.module.css";
 
 type PillVariant = "primary" | "ghost";
@@ -12,7 +13,7 @@ type PillSize = "md" | "sm";
 /** How far the pill follows the pointer, as a share of the pointer's offset from its centre. */
 const PULL: Record<PillSize, readonly [x: number, y: number]> = { md: [0.28, 0.4], sm: [0.18, 0.25] };
 
-function useMagnet(size: PillSize) {
+function useMagnet(size: PillSize, maxPull = Infinity) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -23,7 +24,8 @@ function useMagnet(size: PillSize) {
   function onPointerMove(event: PointerEvent<HTMLSpanElement>) {
     if (reduce || event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
-    x.set((event.clientX - rect.left - rect.width / 2) * pullX);
+    const wanted = (event.clientX - rect.left - rect.width / 2) * pullX;
+    x.set(Math.max(-maxPull, Math.min(maxPull, wanted)));
     y.set((event.clientY - rect.top - rect.height / 2) * pullY);
   }
 
@@ -65,15 +67,19 @@ type MagneticButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "classN
   size?: PillSize;
   /** Shows a turning ring instead of the arrow and ignores presses until the work is done. */
   pending?: boolean;
+  /** The work succeeded: a tick replaces the arrow while the next screen loads. Presses are ignored here too. */
+  done?: boolean;
+  /** Most pixels the pill may lean sideways; for one as wide as its column, where the usual share is too far. */
+  maxPull?: number;
   className?: string;
 };
 
 /** Button twin of MagneticLink. While pending it stays focusable, so keyboard users keep their place. */
-export function MagneticButton({ children, variant = "primary", size = "md", pending = false, className, onClick, type = "button", ...rest }: MagneticButtonProps) {
-  const magnet = useMagnet(size);
+export function MagneticButton({ children, variant = "primary", size = "md", pending = false, done = false, maxPull, className, onClick, type = "button", ...rest }: MagneticButtonProps) {
+  const magnet = useMagnet(size, maxPull);
 
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
-    if (pending) {
+    if (pending || done) {
       event.preventDefault();
       return;
     }
@@ -85,7 +91,7 @@ export function MagneticButton({ children, variant = "primary", size = "md", pen
       <button {...rest} type={type} className={pillClass(variant, size)} aria-busy={pending || undefined} onClick={handleClick}>
         <span className={styles.buttonLabel}>{children}</span>
         <span className={styles.buttonIcon}>
-          {pending ? <span className={styles.spinner} aria-hidden="true" /> : <Arrow size={size === "sm" ? 15 : 18} />}
+          {done ? <Tick size={size === "sm" ? 15 : 18} /> : pending ? <span className={styles.spinner} aria-hidden="true" /> : <Arrow size={size === "sm" ? 15 : 18} />}
         </span>
       </button>
     </motion.span>
