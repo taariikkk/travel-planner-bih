@@ -301,8 +301,8 @@ Izbačeno iz MVP-a: rute do graničnih gradova (Dubrovnik, Split, Beograd) idu u
 (.ics) se ne radi jer bi izvozio vremena izvedena iz Mapbox ruta.
 
 ### Budžet
-- [ ] `Expense` CRUD endpoint-i, sve u KM
-- [ ] Endpoint koji vraća zbir po kategorijama (smještaj, hrana, prevoz, aktivnosti, ostalo)
+- [x] `Expense` CRUD endpoint-i, sve u KM, uz opcioni planirani budžet putovanja
+- [x] Endpoint koji vraća zbir po kategorijama (smještaj, hrana, prevoz, aktivnosti, ostalo)
 - [ ] Frontend: prikaz budžeta sa opcionim EUR prikazom (fiksni kurs 1,95583)
 
 ### Smještaj

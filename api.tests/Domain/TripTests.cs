@@ -10,6 +10,8 @@ public sealed class TripTests
 
     public static TheoryData<string> InvalidTitles => new() { "", "   ", new string('a', 101) };
 
+    public static TheoryData<decimal> InvalidPlannedBudgets => new() { 0m, -5m, 1_000_000.01m, 99.999m };
+
     public static TheoryData<Guid[]> InvalidDestinationLists
     {
         get
@@ -291,6 +293,30 @@ public sealed class TripTests
         trip.AddDestination(destination, Now.AddHours(5));
         Assert.Equal(Now.AddHours(4), trip.UpdatedAt);
         Assert.Equal(Now, trip.CreatedAt);
+    }
+
+    [Fact]
+    public void SetPlannedBudget_sets_and_removes_the_amount()
+    {
+        var trip = PlanTrip();
+        Assert.Null(trip.PlannedBudgetKM);
+
+        trip.SetPlannedBudget(800m, Now.AddHours(1));
+        Assert.Equal((800m, Now.AddHours(1)), (trip.PlannedBudgetKM, trip.UpdatedAt));
+
+        trip.SetPlannedBudget(null, Now.AddHours(2));
+        Assert.Equal((null, Now.AddHours(2)), (trip.PlannedBudgetKM, trip.UpdatedAt));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidPlannedBudgets))]
+    public void SetPlannedBudget_rejects_an_amount_outside_the_limits(decimal amount)
+    {
+        var trip = PlanTrip();
+        trip.SetPlannedBudget(Trip.MaxPlannedBudgetKm, Now);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => trip.SetPlannedBudget(amount, Now.AddHours(1)));
+        Assert.Equal((1_000_000m, Now), (trip.PlannedBudgetKM, trip.UpdatedAt));
     }
 
     private static Trip PlanTrip(DateOnly? startDate = null, int dayCount = 3, IReadOnlyList<Guid>? destinationIds = null) =>

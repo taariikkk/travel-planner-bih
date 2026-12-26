@@ -429,6 +429,24 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   odjednom imaju isti `Position` do naredne izmjene, pa se čitaju po `Position`, zatim po `DestinationId`.
   Brisanje putovanja ili korisnika kaskadno briše dane, stavke, troškove i veze.
 
+## Budžet
+
+- **Dizajn** je u `docs/superpowers/specs/2026-12-26-budget-design.md`. API je gotov (`BudgetEndpoints`); ekrani su sljedeći
+  (`docs/superpowers/plans/2026-12-26-budget.md`, Task 5-9).
+- **Novac je `decimal` u KM.** Iznos je cijeli broj feninga: treća decimala se odbija (`KmAmount.IsValid`), ne zaokružuje se.
+  EUR se samo prikazuje i računa iz KM zbira, a ne upisuje.
+- **Pravila žive u entitetima** (`Expense.Create`/`Update`, `Trip.SetPlannedBudget`). `BudgetService` radi validaciju sa
+  porukama, vlasništvo i limite. AI alat `add_expense` ide kroz `IBudgetService`.
+- **Troškovi imaju svoj repozitorij** (`IExpenseRepository`): dodavanje troška ne učitava itinerar i ne mijenja `Trip.UpdatedAt`.
+  `Trip.Expenses` je samo za čitanje.
+- **Svaka izmjena vraća cijeli budžet** (plan, zbir, svih pet kategorija i sa nulom, troškovi od najnovijeg). Klijent ne sabira.
+- **Kategorije** su `accommodation`, `food`, `transport`, `activities`, `other` (`ExpenseCategories`, tim redom), i u bazi i u API-ju.
+- **Limiti**: trošak 0,01-100.000 KM, plan 0,01-1.000.000 KM ili `null`, opis do 120 znakova, 500 troškova po putovanju (meki,
+  409 `expense-limit`). Plan smije biti manji od potrošenog. Baza čuva sve osim broja troškova i treće decimale
+  (`CK_Expense_*`, `CK_Trip_PlannedBudget`, dužine kolona); treću decimalu bi `numeric(…,2)` tiho zaokružio.
+- **404**: nepoznat trošak nosi `expense-not-found`, a tuđe ili obrisano putovanje je bez koda. Izmjena koja izgubi trku sa
+  brisanjem u drugom tabu dobija isti odgovor, ne 500.
+
 ## Komande i provjera
 
 Iz korijena repoa (Windows, PowerShell; Git Bash radi isto):

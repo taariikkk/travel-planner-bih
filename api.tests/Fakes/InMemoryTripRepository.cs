@@ -29,6 +29,8 @@ internal sealed class InMemoryTripRepository : ITripRepository
     /// <summary>The stored trip, for tests that arrange its state directly.</summary>
     public Trip Stored(Guid tripId) => trips.Single(trip => trip.Id == tripId);
 
+    public bool Has(Guid tripId) => trips.Any(trip => trip.Id == tripId);
+
     public Task<IReadOnlyList<Trip>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Trip>>(trips
             .Where(trip => trip.UserId == userId)

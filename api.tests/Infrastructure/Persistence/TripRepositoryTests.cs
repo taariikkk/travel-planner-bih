@@ -555,8 +555,9 @@ public sealed class TripRepositoryTests
         var sarajevo = await SeededDestinationIdAsync(context, "sarajevo");
         var trip = Trip.Plan(userId, "Trip", new DateOnly(2027, 5, 12), 2, 2, [sarajevo], Now);
         trip.AddItem(2, placeId, new(), position: null, Now);
-        trip.Expenses.Add(new Expense { Id = Guid.NewGuid(), Category = "food", AmountKM = 12.50m, Description = "Trip repository test" });
         await new TripRepository(context).AddAsync(trip, default);
+        context.Expenses.Add(Expense.Create(trip.Id, ExpenseCategory.Food, 12.50m, "Trip repository test", Now));
+        await context.SaveChangesAsync();
         return trip;
     }
 

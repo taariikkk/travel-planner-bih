@@ -286,7 +286,6 @@ namespace TravelPlanner.Api.Migrations
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Expense", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("AmountKM")
@@ -295,11 +294,17 @@ namespace TravelPlanner.Api.Migrations
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");
@@ -308,7 +313,12 @@ namespace TravelPlanner.Api.Migrations
 
                     b.HasIndex("TripId");
 
-                    b.ToTable("Expense", (string)null);
+                    b.ToTable("Expense", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Expense_Amount", "\"AmountKM\" > 0 AND \"AmountKM\" <= 100000");
+
+                            t.HasCheckConstraint("CK_Expense_Category", "\"Category\" IN ('accommodation', 'food', 'transport', 'activities', 'other')");
+                        });
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.ItineraryItem", b =>
@@ -564,6 +574,10 @@ namespace TravelPlanner.Api.Migrations
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
+                    b.Property<decimal?>("PlannedBudgetKM")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<DateOnly?>("StartDate")
                         .HasColumnType("date");
 
@@ -592,6 +606,8 @@ namespace TravelPlanner.Api.Migrations
                             t.HasCheckConstraint("CK_Trip_Dates", "(\"StartDate\" IS NULL AND \"EndDate\" IS NULL) OR (\"StartDate\" IS NOT NULL AND \"EndDate\" IS NOT NULL AND \"EndDate\" = \"StartDate\" + (\"DayCount\" - 1))");
 
                             t.HasCheckConstraint("CK_Trip_DayCount", "\"DayCount\" BETWEEN 1 AND 30");
+
+                            t.HasCheckConstraint("CK_Trip_PlannedBudget", "\"PlannedBudgetKM\" > 0 AND \"PlannedBudgetKM\" <= 1000000");
 
                             t.HasCheckConstraint("CK_Trip_Travelers", "\"Travelers\" BETWEEN 1 AND 20");
                         });

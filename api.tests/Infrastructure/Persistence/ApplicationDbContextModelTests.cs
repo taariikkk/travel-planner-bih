@@ -137,7 +137,7 @@ public sealed class ApplicationDbContextModelTests
 
         var designTimeTrip = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Trip))!;
         Assert.Equal(
-            ["CK_Trip_Dates", "CK_Trip_DayCount", "CK_Trip_Travelers"],
+            ["CK_Trip_Dates", "CK_Trip_DayCount", "CK_Trip_PlannedBudget", "CK_Trip_Travelers"],
             designTimeTrip.GetCheckConstraints().Select(constraint => constraint.Name).Order());
     }
 
@@ -158,6 +158,27 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal(
             ["CK_ItineraryItem_Duration", "CK_ItineraryItem_PlaceOrTitle", "CK_ItineraryItem_TravelMode"],
             context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(ItineraryItem))!.GetCheckConstraints().Select(constraint => constraint.Name).Order());
+    }
+
+    [Fact]
+    public void Model_maps_budget_columns_and_constraints()
+    {
+        using var context = CreateContext();
+
+        var trip = context.Model.FindEntityType(typeof(Trip))!;
+        var expense = context.Model.FindEntityType(typeof(Expense))!;
+
+        Assert.Equal("numeric(12,2)", trip.FindProperty(nameof(Trip.PlannedBudgetKM))!.GetColumnType());
+        Assert.True(trip.FindProperty(nameof(Trip.PlannedBudgetKM))!.IsNullable);
+        Assert.Equal(ValueGenerated.Never, expense.FindProperty(nameof(Expense.Id))!.ValueGenerated);
+        Assert.Equal("character varying(16)", expense.FindProperty(nameof(Expense.Category))!.GetColumnType());
+        Assert.Equal("character varying(120)", expense.FindProperty(nameof(Expense.Description))!.GetColumnType());
+        Assert.True(expense.FindProperty(nameof(Expense.Description))!.IsNullable);
+        Assert.Equal("CURRENT_TIMESTAMP", expense.FindProperty(nameof(Expense.CreatedAt))!.GetDefaultValueSql());
+        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(expense.GetForeignKeys()).DeleteBehavior);
+        Assert.Equal(
+            ["CK_Expense_Amount", "CK_Expense_Category"],
+            context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Expense))!.GetCheckConstraints().Select(constraint => constraint.Name).Order());
     }
 
     [Fact]
