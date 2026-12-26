@@ -44,6 +44,14 @@
 .suggested { border: 0; background: transparent; color: var(--jade); font-family: var(--font-body); font-weight: 500; }
 .suggested:hover { color: var(--limestone); }
 
+/* The nights in the plan: one tick, and only with it the question from which day on. */
+.plan { display: grid; gap: 4px; }
+.planToggle { display: flex; align-items: center; gap: 14px; width: fit-content; min-height: 44px; padding-left: 22px; font-size: 16px; line-height: 1.4; cursor: pointer; }
+.planToggle input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--jade); color-scheme: dark; cursor: pointer; }
+.planToggle input:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; }
+.planText { display: grid; gap: 2px; padding-left: 22px; color: var(--mist); font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.planText p { margin: 0; }
+
 /* Beside the place or the stay itself: the page's own message would be behind the places on the whole screen. */
 .added { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; color: var(--limestone); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .added:not(:empty) { margin-top: 8px; }

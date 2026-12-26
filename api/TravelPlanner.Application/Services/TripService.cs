@@ -172,6 +172,29 @@ public sealed class TripService(ITripRepository trips, TimeProvider clock) : ITr
         return await SaveAsync(userId, tripId, cancellationToken);
     }
 
+    public async Task<TripDetailsResponse?> SetNightsAsync(
+        Guid userId, Guid tripId, SetTripNightsRequest request, CancellationToken cancellationToken)
+    {
+        if (request.Nights is not { Count: > 0 and <= Trip.MaxDays } requested)
+            throw new ValidationException($"Name 1 to {Trip.MaxDays} nights.");
+        var nights = requested
+            .Select(night => new TripNight(night?.DayNumber ?? throw new ValidationException("Every night needs its day number."), night.AccommodationId))
+            .ToList();
+        if (nights.DistinctBy(night => night.DayNumber).Count() != nights.Count)
+            throw new ValidationException("A night can be named only once.");
+
+        var trip = await trips.FindForUpdateAsync(tripId, userId, cancellationToken);
+        if (trip is null)
+            return null;
+        foreach (var night in nights)
+            RequireDay(trip, night.DayNumber);
+        if (!await trips.AccommodationsExistAsync(nights.Select(night => night.AccommodationId).OfType<Guid>().ToList(), cancellationToken))
+            throw new UnknownAccommodationException();
+
+        trip.SetNights(nights, clock.GetUtcNow());
+        return await SaveAsync(userId, tripId, cancellationToken);
+    }
+
     private async Task<TripDetailsResponse?> SaveAsync(Guid userId, Guid tripId, CancellationToken cancellationToken)
     {
         await trips.SaveChangesAsync(cancellationToken);

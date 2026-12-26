@@ -33,6 +33,7 @@ public static class TripEndpoints
         trips.MapPut("/{id:guid}/items/{itemId:guid}", UpdateItemAsync);
         trips.MapDelete("/{id:guid}/items/{itemId:guid}", RemoveItemAsync);
         trips.MapPost("/{id:guid}/items/{itemId:guid}/move", MoveItemAsync);
+        trips.MapPut("/{id:guid}/nights", SetNightsAsync);
         trips.MapGet("/{id:guid}/days/{dayNumber:int}/route", GetDayRouteAsync).RequireRateLimiting(RouteRateLimit);
         return app;
     }
@@ -124,6 +125,14 @@ public static class TripEndpoints
         return await MapErrorsAsync(async () => OkOrNotFound(await trips.MoveItemAsync(userId, id, itemId, request, cancellationToken)));
     }
 
+    private static async Task<IResult> SetNightsAsync(
+        Guid id, SetTripNightsRequest? request, ClaimsPrincipal principal, ITripService trips, CancellationToken cancellationToken)
+    {
+        if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
+        if (request is null) return Results.BadRequest(new { message = BodyRequired });
+        return await MapErrorsAsync(async () => OkOrNotFound(await trips.SetNightsAsync(userId, id, request, cancellationToken)));
+    }
+
     private static async Task<IResult> GetDayRouteAsync(
         Guid id, int dayNumber, ClaimsPrincipal principal, HttpResponse response, ITripRouteService routes, CancellationToken cancellationToken)
     {
@@ -161,6 +170,10 @@ public static class TripEndpoints
         catch (UnknownPlaceException exception)
         {
             return Results.NotFound(new { message = exception.Message, code = "place-not-found" });
+        }
+        catch (UnknownAccommodationException exception)
+        {
+            return Results.NotFound(new { message = exception.Message, code = "accommodation-not-found" });
         }
         catch (TripLimitReachedException exception)
         {

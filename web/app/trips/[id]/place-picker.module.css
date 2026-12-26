@@ -34,6 +34,15 @@
 .kinds .chip[aria-pressed="true"] { background: var(--jade-wash); color: var(--limestone); }
 .chip[aria-disabled] { color: rgb(236 230 218 / 34%); cursor: default; }
 
+/* The stays: for how many nights, and what is there now. */
+.nights { display: grid; flex: none; gap: 2px; margin-top: 18px; padding: 8px 0 12px; border-block: 1px solid var(--hairline); }
+.nights > [role="group"] { padding-left: 0; }
+.nights p { margin: 0; color: var(--mist); font-size: 14.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.nights strong { display: block; color: var(--limestone); font-weight: 500; }
+.now { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 8px; }
+.now p { flex: 1 1 auto; min-width: 0; margin: 0; padding-block: 6px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.price { flex: none; max-width: 45%; font-size: 15px; line-height: 1.4; text-align: right; font-variant-numeric: tabular-nums; }
+
 .list { flex: 1; min-height: 0; margin: 10px -14px 0; padding: 0 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
 .rows { margin: 0; padding: 0; list-style: none; }
 .row { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }

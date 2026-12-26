@@ -14,7 +14,7 @@ function trip(...days) {
     id: "trip", title: "Hercegovina", startDate: null, endDate: null, dayCount: days.length, travelers: 2, destinations: [],
     createdAt: "2027-05-01T10:00:00Z", updatedAt: "2027-05-01T10:00:00Z",
     days: days.map((items, index) => ({
-      id: `day-${index + 1}`, dayNumber: index + 1, date: null,
+      id: `day-${index + 1}`, dayNumber: index + 1, date: null, accommodation: null,
       items: items.map((item) => (typeof item === "string" ? { id: item, ...NO_DETAILS, place: place(`place-${item}`) } : item)).map((item, order) => ({ ...item, order })),
     })),
   };
@@ -44,6 +44,11 @@ function server(initial) {
       if (!now) return { ok: false, problem: { kind: "day-not-found" } };
       if (now.length !== request.itemIds.length || !now.every((id) => request.itemIds.includes(id))) return { ok: false, problem: { kind: "stale-itinerary" } };
       days((items, dayNumber) => (dayNumber === request.dayNumber ? request.itemIds.map((id) => items.find((item) => item.id === id)) : items));
+      return { ok: true, data: state };
+    }
+    if (request.kind === "nights") {
+      if (request.nights.some((night) => !state.days[night.dayNumber - 1])) return { ok: false, problem: { kind: "day-not-found" } };
+      state = { ...state, days: state.days.map((day) => ({ ...day, ...request.nights.find((night) => night.dayNumber === day.dayNumber) })) };
       return { ok: true, data: state };
     }
     if (request.kind !== "add" && !find(request.itemId)) return { ok: false, problem: { kind: "item-not-found" } };
@@ -523,5 +528,59 @@ test("each change has its own request", () => {
   assert.deepEqual(itineraryRequest({ kind: "move", itemId: "a", dayNumber: 3, position: 1 }),
     { method: "POST", path: "/items/a/move", body: { dayNumber: 3, position: 1 } });
   assert.deepEqual(itineraryRequest({ kind: "remove", itemId: "a" }), { method: "DELETE", path: "/items/a" });
+  assert.deepEqual(itineraryRequest({ kind: "nights", nights: [{ dayNumber: 2, accommodation: hotel("h") }, { dayNumber: 3, accommodation: null }] }),
+    { method: "PUT", path: "/nights", body: { nights: [{ dayNumber: 2, accommodationId: "h" }, { dayNumber: 3, accommodationId: null }] } });
   assert.deepEqual(itineraryRequest({ kind: "order", dayNumber: 2, itemIds: ["b", "a"] }), { method: "PUT", path: "/days/2/order", body: { itemIds: ["b", "a"] } });
+});
+
+/* ---------- Where the nights are spent ---------- */
+
+const hotel = (id) => ({ id, name: `Hotel ${id}`, type: "hotel", latitude: 43.8, longitude: 18.4 });
+const night = (dayNumber, id) => ({ dayNumber, accommodation: id && hotel(id) });
+const beds = (sync) => sync.getSnapshot().trip.days.map((day) => day.accommodation?.id ?? null);
+
+test("a hotel shows at once on its nights and can be undone, also where it took the place of others", async () => {
+  const { backend, sync } = open(["a"], [], [], []);
+  sync.setNights([night(1, "old"), night(2, "old")]);
+  await backend.answer();
+
+  const chosen = [night(2, "new"), night(3, "new")];
+  sync.setNights(chosen);
+  assert.deepEqual(beds(sync), ["old", "new", "new", null]);
+  assert.deepEqual(backend.requests[1], { kind: "nights", nights: chosen });
+  await backend.answer();
+
+  const { undo, saving } = sync.getSnapshot();
+  assert.deepEqual([undo.kind, undo.fromDay, undo.nights, saving], ["nights", 2, chosen, false]);
+  assert.equal(sync.undo(undo.id), undo);
+  assert.deepEqual(beds(sync), ["old", "old", null, null]);
+  await backend.answer();
+  assert.deepEqual(beds(sync), ["old", "old", null, null]);
+  assert.equal(sync.getSnapshot().undo, null);
+  // The plan of the day has nothing to do with it.
+  assert.deepEqual(shown(sync), [["a"], [], [], []]);
+});
+
+test("nights that stay as they are are not sent", () => {
+  const { backend, sync } = open([], []);
+  sync.setNights([night(1, null), night(2, null)]);
+  sync.setNights([]);
+  assert.equal(backend.requests.length, 0);
+  assert.equal(sync.getSnapshot().undo, null);
+});
+
+test("a hotel that no longer exists goes back alone, and a day that is gone loads the trip again", async () => {
+  const { backend, sync } = open(["a", "b"], []);
+  sync.setNights([night(1, "gone")]);
+  sync.move("a", 1, 1);
+  backend.fail("accommodation-not-found");
+  await backend.answer();
+  assert.deepEqual([beds(sync), shown(sync), problemOf(sync)], [[null, null], [["b", "a"], []], "accommodation-not-found"]);
+  await backend.answer();
+
+  backend.replace(trip(["a", "b"]));
+  sync.setNights([night(2, "h")]);
+  await backend.answer();
+  await backend.answer();
+  assert.deepEqual([beds(sync), problemOf(sync)], [[null], "stale-itinerary"]);
 });

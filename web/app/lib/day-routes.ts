@@ -28,7 +28,7 @@ export function legOf(snapshot: DayRoutesSnapshot, dayNumber: number, key: strin
 /** `load` rejects only when it is aborted. `keyOf` is `legKey`, which this file may not import. */
 export function createDayRoutes(
   load: (dayNumber: number, signal: AbortSignal) => Promise<Answer>,
-  keyOf: (fromPlaceId: string, toPlaceId: string, mode: LegMode | null) => string,
+  keyOf: (fromId: string, toId: string, mode: LegMode | null) => string,
 ) {
   let snapshot: DayRoutesSnapshot = { legs: new Map(), days: new Map() };
   let watched: readonly WatchedDay[] | null = null;
@@ -59,7 +59,7 @@ export function createDayRoutes(
     requests.delete(dayNumber);
     const legs = new Map(snapshot.legs);
     for (const leg of answer?.ok ? answer.data.legs : []) {
-      if (leg.available) legs.set(keyOf(leg.fromPlaceId, leg.toPlaceId, leg.requestedMode), leg);
+      if (leg.available) legs.set(keyOf(leg.fromId, leg.toId, leg.requestedMode), leg);
     }
     showDay(dayNumber, { keys, missing: "down" }, legs);
   }

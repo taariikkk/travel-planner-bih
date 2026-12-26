@@ -21,6 +21,15 @@ public sealed class TripDay
     public Guid TripId { get; private set; }
     public int DayNumber { get; private set; }
     public DateOnly? Date { get; internal set; }
+
+    /// <summary>
+    /// Where the traveller sleeps the night after this day; null: not chosen. The next day starts there, so one stay is
+    /// written on each of its nights and another hotel in the middle of the trip needs no rule of its own.
+    /// </summary>
+    public Guid? AccommodationId { get; internal set; }
+
+    /// <summary>Loaded only for reading, as <see cref="ItineraryItem.Place"/> is.</summary>
+    public Accommodation? Accommodation { get; set; }
     public Trip Trip { get; private set; } = null!;
 
     /// <summary>In no particular order when just loaded; sort by <see cref="ItineraryItem.Order"/> to show them.</summary>

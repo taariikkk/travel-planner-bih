@@ -5,6 +5,7 @@ import test from "node:test";
 const read = (file) => readFileSync(new URL(`../trips/[id]/${file}`, import.meta.url), "utf8").replace(/\/\*[^]*?\*\//g, "").split(/@media \(prefers-reduced-motion: reduce\) \{/);
 const [normal, reduced] = read("itinerary.module.css");
 const [light] = read("day-light.module.css");
+const [map] = read("trip-map.module.css");
 
 /** The declarations of all rules with exactly this selector. */
 function rule(selector, css = normal) {
@@ -32,6 +33,22 @@ test("nothing around the days and the map gets a layer of its own", () => {
   for (const selector of [".itinerary", ".plan", ".mapSlot", ".day"]) {
     assert.doesNotMatch(rule(selector), /(?<![\w-])(transform|translate|scale|rotate|filter|backdrop-filter|isolation|contain|container|perspective|will-change|z-index|opacity):/, selector);
   }
+});
+
+test("a bed stands on the river of the day, under the same times as the places", () => {
+  const columns = (selector) => rule(selector).match(/grid-template-columns:\s*([^;]+)/)[1].trim();
+  assert.ok(columns(".stop").startsWith(columns(".stay")), "the columns of a bed and of a place are not the same");
+  assert.equal(rule(".stay").match(/column-gap:\s*([^;]+)/)[1], rule(".stop").match(/column-gap:\s*([^;]+)/)[1]);
+  // The foot of a day is a grid that keeps its content narrow.
+  for (const selector of [".stay", ".dayFoot .way"]) assert.match(rule(selector), /justify-self:\s*stretch/, selector);
+});
+
+test("a bed is dark in a jade ring in the list and on the map, and limestone when it is looked at", () => {
+  const colour = (declarations) => declarations.match(/background:\s*([^;]+)/)[1].trim();
+  assert.equal(colour(rule(".mark[data-bed]")), colour(rule('.pin[data-bed] .number', map)));
+  assert.equal(colour(rule(".stay[data-on] .mark[data-bed]")), colour(rule('.pin[data-on] .number', map)));
+  // Both rules on the map are equally strong, so the one that lights a pin has to come last.
+  assert.ok(map.indexOf(".pin[data-on] .number") > map.indexOf(".pin[data-bed] .number"));
 });
 
 test("a stop that is lit in the sky of a day stays under an item that is dragged over it", () => {

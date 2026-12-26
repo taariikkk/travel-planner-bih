@@ -1,5 +1,6 @@
 // Keeps the plan on screen and on the server together. No runtime imports: node's test runner loads this file as it is.
 import type { ItineraryDetails, ItineraryItem, TripDay, TripDetails, TripPlace } from "./api";
+import type { Night } from "./trip-nights";
 import type { TripProblem } from "./trips";
 
 /** One change to the plan. `position` is the item's place in the day once the change is made; null is the end. */
@@ -8,7 +9,9 @@ export type ItineraryChange =
   | { kind: "update"; itemId: string; details: ItineraryDetails }
   | { kind: "move"; itemId: string; dayNumber: number; position: number }
   | { kind: "remove"; itemId: string }
-  | { kind: "order"; dayNumber: number; itemIds: string[] };
+  | { kind: "order"; dayNumber: number; itemIds: string[] }
+  /** Where the nights after these days are spent. The others stay as they are. */
+  | { kind: "nights"; nights: readonly Night[] };
 
 type Answer = { ok: true; data: TripDetails } | { ok: false; problem: TripProblem };
 
@@ -24,7 +27,8 @@ export type ItineraryApi = {
  */
 export type ItineraryUndo =
   | { id: number; kind: "remove" | "move"; item: ItineraryItem; fromDay: number; dayNumber: number; position: number }
-  | { id: number; kind: "order"; fromDay: number; dayNumber: number };
+  | { id: number; kind: "order"; fromDay: number; dayNumber: number }
+  | { id: number; kind: "nights"; fromDay: number; nights: readonly Night[] };
 
 export type ItinerarySnapshot = {
   /** The trip with every change made here, whether or not the server has it yet. */
@@ -92,6 +96,10 @@ function applyChange(days: readonly TripDay[], change: ItineraryChange): readonl
   if (change.kind === "order") {
     return days.map((day) => (day.dayNumber === change.dayNumber ? withItems(day, arrange(day.items, change.itemIds)) : day));
   }
+  if (change.kind === "nights") {
+    const chosen = new Map(change.nights.map(({ dayNumber, accommodation }) => [dayNumber, accommodation]));
+    return days.map((day) => (chosen.has(day.dayNumber) ? { ...day, accommodation: chosen.get(day.dayNumber) ?? null } : day));
+  }
   const found = findItem(days, change.itemId);
   if (!found) return days;
   if (change.kind === "remove") return removeItem(days, change.itemId);
@@ -110,6 +118,9 @@ export function itineraryRequest(change: ItineraryChange): { method: "POST" | "P
     return { method: "POST", path: `/days/${dayNumber}/items`, body: { ...details, placeId: place?.id ?? null, position } };
   }
   if (change.kind === "order") return { method: "PUT", path: `/days/${change.dayNumber}/order`, body: { itemIds: change.itemIds } };
+  if (change.kind === "nights") {
+    return { method: "PUT", path: "/nights", body: { nights: change.nights.map(({ dayNumber, accommodation }) => ({ dayNumber, accommodationId: accommodation?.id ?? null })) } };
+  }
   const path = `/items/${encodeURIComponent(change.itemId)}`;
   if (change.kind === "update") return { method: "PUT", path, body: change.details };
   if (change.kind === "move") return { method: "POST", path: `${path}/move`, body: { dayNumber: change.dayNumber, position: change.position } };
@@ -158,6 +169,7 @@ export function createItinerarySync(initial: TripDetails, api: ItineraryApi) {
 
   /** The change as the server knows it, or null when its item is not there (it was never added, or is already gone). */
   function requestFor(change: ItineraryChange): ItineraryChange | null {
+    if (change.kind === "nights") return change;
     if (change.kind === "order") {
       const itemIds = change.itemIds.map((id) => serverIds.get(id) ?? id);
       const day = server.days.find(({ dayNumber }) => dayNumber === change.dayNumber);
@@ -285,6 +297,14 @@ export function createItinerarySync(initial: TripDetails, api: ItineraryApi) {
       if (!now || now.join() === itemIds.join()) return;
       enqueue({ kind: "order", dayNumber, itemIds: [...itemIds] },
         { id: counter += 1, kind: "order", fromDay: dayNumber, dayNumber, change: { kind: "order", dayNumber, itemIds: now } });
+    },
+
+    /** Says where nights are spent. */
+    setNights(nights: readonly Night[]) {
+      const now = new Map(snapshot.trip.days.map((day) => [day.dayNumber, day.accommodation]));
+      const before = nights.map(({ dayNumber }): Night => ({ dayNumber, accommodation: now.get(dayNumber) ?? null }));
+      if (before.every(({ accommodation }, index) => accommodation?.id === nights[index].accommodation?.id)) return;
+      enqueue({ kind: "nights", nights }, { id: counter += 1, kind: "nights", fromDay: nights[0].dayNumber, nights, change: { kind: "nights", nights: before } });
     },
 
     /** Removes an item that was only just added. That already is the undo, so it offers no other. */

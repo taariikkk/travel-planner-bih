@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clockOf, daySchedule, legKey, moveTo, storedMode, summaryOf } from "./day-schedule.ts";
+import { clockOf, daySchedule, legKey, legsOf, moveTo, storedMode, summaryOf } from "./day-schedule.ts";
 
 /** Places stand on one line, `km` apart from its start, so distances are easy to read. */
 function stop(id, km, overrides = {}) {
@@ -12,11 +12,12 @@ const tools = {
   kmBetween: (from, to) => Math.abs(to.latitude - from.latitude),
 };
 const leg = (seconds, overrides = {}) => ({
-  fromPlaceId: "", toPlaceId: "", requestedMode: null, travelMode: "walk", available: true,
+  fromId: "", toId: "", requestedMode: null, travelMode: "walk", available: true,
   distanceMeters: 450, durationSeconds: seconds, gapMeters: null, geometry: [], ...overrides,
 });
 /** Every leg takes ten minutes unless `answers` has its key. */
-const plan = (items, answers = {}, otherwise = leg(600)) => daySchedule(items, (key) => answers[key] ?? otherwise, tools);
+const schedule = (items, answers = {}, otherwise = leg(600), nights = undefined) => daySchedule(items, (key) => answers[key] ?? otherwise, tools, nights);
+const plan = (...given) => schedule(...given).stops;
 const times = (rows) => rows.map((row) => row.arrive);
 
 test("the day starts at nine, or at the fixed time of its first item", () => {
@@ -56,7 +57,7 @@ test("a fixed time that is certainly missed shows it, also when a leg on the way
   // Free at 14:00 at the earliest, so four hours late at least; when exactly is not known.
   assert.deepEqual([missed[1].arrive, missed[1].late, missed[1].wait, missed[1].end], [null, 240, 0, null]);
   assert.equal(missed[2].arrive, null);
-  assert.equal(summaryOf(missed).end, null);
+  assert.equal(summaryOf(schedule([stop("a", 0, { durationMinutes: 300 }), stop("b", 1, { startTime: "10:00:00" })], {}, "down")).end, null);
 
   // Stays after the unknown leg count too: 09:00, 30 minutes, the leg, 30 minutes.
   const later = plan([stop("a", 0), stop("b", 1), stop("c", 2, { startTime: "09:45:00" })], { [legKey("a", "b", null)]: "down" }, leg(0));
@@ -131,10 +132,98 @@ test("a missed fixed time can move to the next five minutes, but not past midnig
 test("the summary has the end of the day and the travel, once both are known", () => {
   const items = [stop("a", 0), stop("b", 1), stop("c", 2)];
 
-  assert.deepEqual(summaryOf(plan(items)), { end: 650, travelMinutes: 20, travelMetres: 900 });
-  assert.deepEqual(summaryOf(plan(items, { [legKey("a", "b", null)]: "pending" })), { end: null, travelMinutes: null, travelMetres: null });
+  assert.deepEqual(summaryOf(schedule(items)), { end: 650, travelMinutes: 20, travelMetres: 900 });
+  assert.deepEqual(summaryOf(schedule(items, { [legKey("a", "b", null)]: "pending" })), { end: null, travelMinutes: null, travelMetres: null });
   // A fixed time brings the end of the day back, but not the travel before it.
   const fixed = [items[0], items[1], { ...items[2], startTime: "12:00:00" }];
-  assert.deepEqual(summaryOf(plan(fixed, { [legKey("a", "b", null)]: "pending" })), { end: 750, travelMinutes: null, travelMetres: null });
-  assert.deepEqual(summaryOf([]), { end: null, travelMinutes: 0, travelMetres: 0 });
+  assert.deepEqual(summaryOf(schedule(fixed, { [legKey("a", "b", null)]: "pending" })), { end: 750, travelMinutes: null, travelMetres: null });
+  assert.deepEqual(summaryOf(schedule([])), { end: null, travelMinutes: 0, travelMetres: 0 });
+});
+
+/* ---------- From where the night was spent to where the next one is ---------- */
+
+const hotel = (id, km) => ({ id, latitude: km, longitude: 0 });
+const [inn, lodge] = [hotel("inn", 0), hotel("lodge", 9)];
+/** A day between two nights; every leg takes ten minutes. */
+const between = (from, to, items, answers, otherwise) => schedule(items, answers, otherwise, { from, to });
+
+test("the day leaves the hotel at nine and comes back to it after the last place", () => {
+  const { stops, leave, back } = between(inn, inn, [stop("a", 1), stop("b", 2)]);
+
+  assert.deepEqual([leave.at, times(stops), back.arrive], [540, [550, 590], 630]);
+  assert.deepEqual([stops[0].leg.key, back.leg.key], [legKey("inn", "a", null), legKey("b", "inn", null)]);
+  // The hotel is not one of the places of the day.
+  assert.deepEqual(stops.map((row) => row.number), [1, 2]);
+});
+
+test("for a first place with a fixed time the traveller leaves just in time", () => {
+  const { stops, leave } = between(inn, null, [stop("a", 1, { startTime: "10:00:00" })], {}, leg(720));
+
+  assert.deepEqual([leave.at, stops[0].arrive, stops[0].wait, stops[0].late], [588, 600, 0, 0]);
+  assert.deepEqual(clockOf(leave.at), { time: "09:48", nextDay: false });
+});
+
+test("what comes before the first place happens before the way to it", () => {
+  const breakfast = free("breakfast", { startTime: "08:00:00" });
+
+  const plain = between(inn, null, [breakfast, stop("a", 1)]);
+  assert.deepEqual([plain.leave.at, times(plain.stops)], [510, [480, 520]]);
+  // Time to spare is spent at the hotel, and a missed time does not make the traveller leave earlier.
+  const early = between(inn, null, [breakfast, stop("a", 1, { startTime: "11:00:00" })]);
+  assert.deepEqual([early.leave.at, early.stops[1].arrive, early.stops[1].wait], [650, 660, 140]);
+  const late = between(inn, null, [breakfast, stop("a", 1, { startTime: "08:30:00" })]);
+  assert.deepEqual([late.leave.at, late.stops[1].arrive, late.stops[1].late], [510, 520, 10]);
+});
+
+for (const state of ["idle", "pending", "down"]) {
+  test(`with a way from the hotel that is ${state} only the time at its other end is unknown`, () => {
+    const fixed = between(inn, null, [stop("a", 1, { startTime: "10:00:00" })], {}, state);
+    assert.deepEqual([fixed.leave.at, fixed.stops[0].arrive, fixed.stops[0].end], [null, 600, 630]);
+
+    const open = between(inn, null, [stop("a", 1)], {}, state);
+    assert.deepEqual([open.leave.at, open.stops[0].arrive], [540, null]);
+
+    const afterBreakfast = between(inn, null, [free("breakfast"), stop("a", 1, { startTime: "12:00:00" })], {}, state);
+    assert.deepEqual([afterBreakfast.leave.at, afterBreakfast.stops[1].arrive], [null, 720]);
+
+    const home = between(null, inn, [stop("a", 1)], {}, state);
+    assert.deepEqual([home.leave, home.back.arrive, home.back.leg.state, home.stops[0].end], [null, null, state, 570]);
+  });
+}
+
+test("the way to the first place goes by its mode, and the way back is always the automatic one", () => {
+  const { stops, back } = between(inn, lodge, [stop("a", 1, { travelMode: "drive" })], {}, "idle");
+
+  assert.deepEqual([stops[0].leg.key, stops[0].leg.mode, stops[0].leg.automatic], ["inn>a:drive", "drive", "walk"]);
+  assert.deepEqual([back.leg.key, back.leg.mode, back.leg.straightKm], ["a>lodge:auto", "drive", 8]);
+});
+
+test("a day without places goes from one hotel to the next, after whatever else is planned", () => {
+  const { stops, leave, back } = between(inn, lodge, []);
+  assert.deepEqual([stops, leave.at, back.arrive, back.leg.key], [[], 540, 550, "inn>lodge:auto"]);
+
+  const lunch = between(inn, lodge, [free("lunch", { startTime: "13:00:00", durationMinutes: 60 })]);
+  assert.deepEqual([lunch.leave.at, lunch.back.arrive], [840, 850]);
+});
+
+test("a day without places at one hotel, or with a hotel only at one end, goes nowhere", () => {
+  for (const [from, to] of [[inn, inn], [inn, null], [null, inn], [null, null]]) {
+    const { leave, back } = between(from, to, [free("rest")]);
+    assert.deepEqual([leave, back], [null, null]);
+  }
+});
+
+test("the ways from and to the hotel count as travel, and the day ends at the hotel", () => {
+  const day = between(inn, inn, [stop("a", 1), stop("b", 2)]);
+
+  assert.deepEqual(legsOf(day).map(({ key }) => key), ["inn>a:auto", "a>b:auto", "b>inn:auto"]);
+  assert.deepEqual(summaryOf(day), { end: 630, travelMinutes: 30, travelMetres: 1350 });
+  assert.deepEqual(summaryOf(between(inn, lodge, [])), { end: 550, travelMinutes: 10, travelMetres: 450 });
+  assert.equal(summaryOf(between(null, inn, [stop("a", 1)], {}, "pending")).end, null);
+});
+
+test("leaving before midnight for a time after it reads as the evening before", () => {
+  const { leave } = between(inn, null, [stop("a", 1, { startTime: "00:03:00" })]);
+
+  assert.deepEqual([leave.at, clockOf(leave.at)], [-7, { time: "23:53", nextDay: false }]);
 });

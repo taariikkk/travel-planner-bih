@@ -7,8 +7,8 @@ const AB = legKey("a", "b", null);
 const BC = legKey("b", "c", null);
 const AC = legKey("a", "c", null);
 const day = (dayNumber, ...keys) => ({ dayNumber, signature: keys.join(" ") });
-const leg = (fromPlaceId, toPlaceId, overrides = {}) => ({
-  fromPlaceId, toPlaceId, requestedMode: null, travelMode: "walk", available: true, distanceMeters: 450, durationSeconds: 400, gapMeters: null, geometry: [], ...overrides,
+const leg = (fromId, toId, overrides = {}) => ({
+  fromId, toId, requestedMode: null, travelMode: "walk", available: true, distanceMeters: 450, durationSeconds: 400, gapMeters: null, geometry: [], ...overrides,
 });
 
 /** Stands in for the API. A request waits until it is answered with its legs, or with null when it fails. */

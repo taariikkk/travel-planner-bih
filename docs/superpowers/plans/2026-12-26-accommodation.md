@@ -116,20 +116,20 @@ Modify `stay-detail.tsx`, `add-to-plan.tsx`, `add-to-day.tsx`, `trip-chooser.tsx
 
 - [x] Račun (noći, sobe, sredina raspona), izgubljen odgovor, `expense-limit`, obrisano putovanje, istekla prijava.
 
-## PR 4: itinerer (`feature/accommodation-itinerary`)
+## PR 4: itinerer (na grani `feature/accommodation-budget`, uz PR 3)
 
 ### Task 11: Domen, migracija `AddTripNights` i endpoint
 
-- [ ] `Trip.SetNights`, `PUT /api/trips/{id}/nights`, vlasništvo, `day-not-found`, `accommodation-not-found`.
+- [x] `Trip.SetNights`, `PUT /api/trips/{id}/nights`, vlasništvo, `day-not-found`, `accommodation-not-found`.
 
 ### Task 12: Ruta
 
-- [ ] Dionice od i do smještaja; `fromId`/`toId` umjesto `fromPlaceId`/`toPlaceId`, na serveru i klijentu.
+- [x] Dionice od i do smještaja; `fromId`/`toId` umjesto `fromPlaceId`/`toPlaceId`, na serveru i klijentu.
 
 ### Task 13: Raspored, mapa i red izmjena
 
-- [ ] Polazak i povratak u `day-schedule.ts`, pribadača kreveta u `trip-map.ts`, izmjena `nights` sa "Poništi" u `itinerary-sync.ts`.
+- [x] Polazak i povratak u `day-schedule.ts`, pribadača kreveta u `trip-map.ts`, izmjena `nights` sa "Poništi" u `itinerary-sync.ts`.
 
 ### Task 14: Ekran
 
-- [ ] Red "Noć", birač smještaja, izbor noći u dijalogu sa stranice destinacije.
+- [x] Red "Noć", birač smještaja, izbor noći u dijalogu sa stranice destinacije.

@@ -193,6 +193,19 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
   margin-left: var(--river); display: flex; align-items: center; gap: var(--rail-gap); min-height: 44px; padding: 0 14px 0 0; border: 0; border-radius: 999px; background: transparent;
   color: var(--jade); font-size: 15px; font-weight: 500; line-height: 1.4; text-align: left; scroll-margin-block: var(--covered) var(--under);
 }
+/* A bed is a place on the same river, with its mark dark where a place is lit: the day only passes the night there. */
+.stay {
+  position: relative; display: grid; grid-template-columns: var(--when) var(--rail) minmax(0, 1fr); align-items: start; justify-self: stretch;
+  column-gap: var(--rail-gap); padding: 7px 0; scroll-margin-block: var(--covered) var(--under);
+}
+.mark[data-bed] { background: var(--night-high); box-shadow: inset 0 0 0 1.5px var(--jade); color: var(--jade); }
+.stay[data-on] .mark[data-bed] { background: var(--limestone); color: var(--night); }
+/* Where the day starts was chosen a day before, so here it is said once and quietly. */
+.stayStart { margin: 0; padding: 7px 0 3px; color: var(--mist); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
+.stayStart small { margin-left: 8px; color: var(--stone); font-size: 13.5px; }
+.stay .open { scroll-margin-block: var(--covered) var(--under); }
+.change { color: var(--jade); font-weight: 500; }
+.dayFoot .way { justify-self: stretch; }
 .addMark {
   display: grid; flex: none; place-items: center; width: var(--rail); height: var(--rail); border: 1.5px solid var(--jade); border-radius: 50%; background: var(--night);
   transition: background-color .3s var(--ease-out), color .3s var(--ease-out);
@@ -247,6 +260,7 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
   .stripDay:hover { color: var(--limestone); }
   .open:hover .name, .quiet:hover, .noticeAction:hover { color: var(--limestone); }
   .open:hover .name { color: var(--jade); }
+  .open:hover .change { color: var(--limestone); }
   .grip:hover, .mode:hover, .routeNote a:hover { color: var(--limestone); }
   .mode[aria-pressed="true"]:hover { color: var(--jade); }
   .more:hover, .noticeClose:hover { background: var(--night-high); color: var(--limestone); }
@@ -262,6 +276,7 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
   .stop { grid-template-columns: var(--when) var(--rail) minmax(0, 1fr); }
   .tools { position: absolute; top: 7px; right: 0; }
   .name { padding-right: 74px; }
+  .stay .name { padding-right: 0; }
   .when { font-size: 14.5px; }
   .grip { width: 38px; }
   .offer { margin-left: var(--river); padding-inline: 16px; }

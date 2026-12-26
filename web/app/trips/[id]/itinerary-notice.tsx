@@ -6,13 +6,21 @@ import { easeOutExpo } from "../../components/tok/motion-presets";
 import { text } from "../../lib/i18n";
 import { itemName } from "../../lib/itinerary";
 import type { ItineraryUndo } from "../../lib/itinerary-sync";
+import type { Night } from "../../lib/trip-nights";
 import { ItineraryIcon } from "./itinerary-icon";
 import styles from "./itinerary.module.css";
 
 type Labels = (typeof text)["bs" | "en"]["trips"]["itinerary"]["notice"];
 
+/** The rest of a stay that got shorter is left out: what was chosen is said first, and the days show the rest. */
+function nightsOutcome(nights: readonly Night[], labels: Labels): string {
+  const chosen = nights.flatMap(({ accommodation }) => accommodation ?? []);
+  return chosen.length > 0 ? labels.nightsSet(chosen[0].name, chosen.length) : labels.nightsCleared(nights.length);
+}
+
 function outcomeOf(undo: ItineraryUndo, labels: Labels): string {
   if (undo.kind === "order") return labels.reordered(undo.dayNumber);
+  if (undo.kind === "nights") return nightsOutcome(undo.nights, labels);
   const name = itemName(undo.item);
   if (undo.kind === "remove") return labels.removed(name);
   return undo.dayNumber === undo.fromDay ? labels.movedTo(name, undo.position + 1) : labels.movedToDay(name, undo.dayNumber);

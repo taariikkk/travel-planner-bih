@@ -30,6 +30,8 @@ public sealed class UnknownItineraryItemException() : Exception("The itinerary i
 
 public sealed class UnknownPlaceException() : Exception("Place was not found.");
 
+public sealed class UnknownAccommodationException() : Exception("Accommodation was not found.");
+
 /// <summary>The request describes a day that has changed since the client read it. The client should read the trip again.</summary>
 public sealed class StaleItineraryException(Exception? innerException = null)
     : Exception("The itinerary has changed. Read the trip again.", innerException);

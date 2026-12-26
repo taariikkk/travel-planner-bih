@@ -24,4 +24,7 @@ public interface ITripService
     Task<TripDetailsResponse?> RemoveItemAsync(Guid userId, Guid tripId, Guid itemId, CancellationToken cancellationToken);
     Task<TripDetailsResponse?> MoveItemAsync(Guid userId, Guid tripId, Guid itemId, MoveItineraryItemRequest request, CancellationToken cancellationToken);
     Task<TripDetailsResponse?> ReorderDayAsync(Guid userId, Guid tripId, int dayNumber, ReorderDayRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Sets where the traveller sleeps on the named nights. Throws for an unknown day or accommodation.</summary>
+    Task<TripDetailsResponse?> SetNightsAsync(Guid userId, Guid tripId, SetTripNightsRequest request, CancellationToken cancellationToken);
 }

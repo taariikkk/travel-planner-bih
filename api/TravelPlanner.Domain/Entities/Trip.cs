@@ -197,6 +197,19 @@ public sealed class Trip
         UpdatedAt = now;
     }
 
+    /// <summary>Sets where the traveller sleeps on the named nights; the others stay as they are.</summary>
+    public void SetNights(IReadOnlyCollection<TripNight> nights, DateTimeOffset now)
+    {
+        if (nights.DistinctBy(night => night.DayNumber).Count() != nights.Count)
+            throw new ArgumentException("A night is named only once.", nameof(nights));
+        // Every day is looked up before the first change, so a refused request changes nothing.
+        var found = nights.Select(night => (Day: RequireDay(night.DayNumber), night.AccommodationId)).ToList();
+
+        foreach (var (day, accommodationId) in found)
+            day.AccommodationId = accommodationId;
+        UpdatedAt = now;
+    }
+
     private TripDay RequireDay(int dayNumber) =>
         FindDay(dayNumber) ?? throw new ArgumentException($"The trip has no day {dayNumber}.", nameof(dayNumber));
 

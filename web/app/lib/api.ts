@@ -152,12 +152,16 @@ export type ItineraryDetails = {
 /** One stop of a day: a place, or a free item ("Lunch") that has a title and no place. */
 export type ItineraryItem = ItineraryDetails & { id: string; order: number; place: TripPlace | null };
 
-export type TripDay = { id: string; dayNumber: number; date: string | null; items: ItineraryItem[] };
+/** Where a night of the trip is spent. */
+export type TripAccommodation = { id: string; name: string; type: AccommodationType; latitude: number; longitude: number };
 
-/** The way from one place of a day to the next. Everything after `available` is null when it is false. */
+/** `accommodation` is where the traveller sleeps after this day, so the next one starts there. */
+export type TripDay = { id: string; dayNumber: number; date: string | null; accommodation: TripAccommodation | null; items: ItineraryItem[] };
+
+/** The way from one place of a day to the next, or from or to where a night is spent. Everything after `available` is null when it is false. */
 export type RouteLeg = {
-  fromPlaceId: string;
-  toPlaceId: string;
+  fromId: string;
+  toId: string;
   /** What the traveller chose; null when it was left to the distance. */
   requestedMode: "walk" | "drive" | null;
   travelMode: "walk" | "drive";

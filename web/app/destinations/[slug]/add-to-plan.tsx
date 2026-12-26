@@ -14,6 +14,7 @@ import { STAYS_ANCHOR } from "../../lib/accommodations";
 import type { TripSummary } from "../../lib/api";
 import { getAuthModeHref } from "../../lib/auth-return-to";
 import { formatKm, text } from "../../lib/i18n";
+import type { NightRange } from "../../lib/trip-nights";
 import { holdsDestination, TRIP_LIMITS, tripChoices } from "../../lib/trips";
 import { addTripDestination, useSessionExpiry } from "../../trips/trip-api";
 import { dayElementId } from "../../trips/[id]/use-days-on-screen";
@@ -22,9 +23,9 @@ import { AddToDay, type PlannedPlace } from "./add-to-day";
 import { type PlannedDestination, TripChooser } from "./trip-chooser";
 import styles from "./add-to-plan.module.css";
 
-/** What a button adds: the destination of the page or one of its places to a trip, or the price of a stay to its budget. */
+/** What a button adds: the destination of the page or one of its places to a trip, or the price of a stay to its budget, with its nights if asked. */
 type Adding = { kind: "destination" } | { kind: "place"; place: PlannedPlace } | { kind: "stay"; stay: PricedStay };
-type Added = { trip: TripSummary } & ({ kind: "place"; id: string; dayNumber: number } | { kind: "stay"; id: string; amountKm: number });
+type Added = { trip: TripSummary } & ({ kind: "place"; id: string; dayNumber: number } | { kind: "stay"; id: string; amountKm: number; nights: NightRange | null });
 type AddToPlanState = {
   guest: boolean;
   disabled: boolean;
@@ -118,7 +119,7 @@ export function AddToPlanProvider({ children, ...destination }: PlannedDestinati
         {adding?.kind === "stay" && (
           <AddStayCost
             stay={adding.stay} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
-            onAdded={(trip, amountKm) => finish({ kind: "stay", id: adding.stay.id, trip, amountKm })}
+            onAdded={(trip, amountKm, nights) => finish({ kind: "stay", id: adding.stay.id, trip, amountKm, nights })}
           />
         )}
       </TripDialog>
@@ -198,7 +199,7 @@ export function AddedToDay({ placeId }: { placeId: string }) {
   );
 }
 
-/** Which budget the stay went to and for how much, beside the stay for the same reason. */
+/** Which budget the stay went to, for how much and whether the plan has it too, beside the stay for the same reason. */
 export function AddedStayCost({ stayId }: { stayId: string }) {
   const language = useLanguage();
   const labels = text[language].destinationPage.stays.budget;
@@ -207,8 +208,15 @@ export function AddedStayCost({ stayId }: { stayId: string }) {
     <p role="status" className={styles.added}>
       {added?.kind === "stay" && added.id === stayId && (
         <>
-          <span>{labels.done(added.trip.title, formatKm(added.amountKm, language))}</span>
+          <span>
+            {added.nights
+              ? labels.doneWithPlan(added.trip.title, formatKm(added.amountKm, language), added.nights.count)
+              : labels.done(added.trip.title, formatKm(added.amountKm, language))}
+          </span>
           <Link href={`/trips/${added.trip.id}/budget`} className={styles.noticeLink}>{labels.open}<Arrow size={16} /></Link>
+          {added.nights && (
+            <Link href={`/trips/${added.trip.id}#${dayElementId(added.nights.first)}`} className={styles.noticeLink}>{labels.openPlan}<Arrow size={16} /></Link>
+          )}
         </>
       )}
     </p>

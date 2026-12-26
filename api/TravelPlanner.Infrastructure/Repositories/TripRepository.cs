@@ -27,6 +27,7 @@ public sealed class TripRepository(ApplicationDbContext context) : ITripReposito
             .AsSplitQuery()
             .Include(trip => trip.Destinations).ThenInclude(link => link.Destination)
             .Include(trip => trip.Days).ThenInclude(day => day.ItineraryItems).ThenInclude(item => item.Place)
+            .Include(trip => trip.Days).ThenInclude(day => day.Accommodation)
             .SingleOrDefaultAsync(trip => trip.Id == tripId, cancellationToken);
 
     public Task<Trip?> FindForUpdateAsync(Guid tripId, Guid userId, CancellationToken cancellationToken) =>
@@ -54,6 +55,12 @@ public sealed class TripRepository(ApplicationDbContext context) : ITripReposito
 
     public Task<bool> PlaceExistsAsync(Guid placeId, CancellationToken cancellationToken) =>
         context.Places.AnyAsync(place => place.Id == placeId, cancellationToken);
+
+    public async Task<bool> AccommodationsExistAsync(IReadOnlyCollection<Guid> accommodationIds, CancellationToken cancellationToken)
+    {
+        var ids = accommodationIds.Distinct().ToArray();
+        return ids.Length == 0 || await context.Accommodations.CountAsync(accommodation => ids.Contains(accommodation.Id), cancellationToken) == ids.Length;
+    }
 
     public async Task AddAsync(Trip trip, CancellationToken cancellationToken)
     {

@@ -39,7 +39,7 @@ test("what is pressed is large enough for a finger", () => {
 
 test("the dialog that adds a stay to a budget keeps to a phone's width and a finger's size", () => {
   const dialog = readFileSync(new URL("../destinations/[slug]/add-to-plan.module.css", import.meta.url), "utf8").replace(/\/\*[^]*?\*\//g, "");
-  for (const selector of [".otherTrip", ".suggested"]) assert.ok(Number(rule(selector, dialog).match(/min-height:\s*(\d+)px/)?.[1]) >= 44, selector);
+  for (const selector of [".otherTrip", ".suggested", ".planToggle"]) assert.ok(Number(rule(selector, dialog).match(/min-height:\s*(\d+)px/)?.[1]) >= 44, selector);
   // The two counters stand beside each other only where both fit; the calculation breaks between its two halves.
   assert.match(rule(".counts", dialog), /repeat\(auto-fit, minmax\(min\(100%, \d+px\), 1fr\)\)/);
   assert.match(rule(".cost", dialog), /flex-wrap:\s*wrap/);

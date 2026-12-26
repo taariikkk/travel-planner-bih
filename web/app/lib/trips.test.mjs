@@ -117,7 +117,7 @@ test("tripProblem reads 409 codes", () => {
 });
 
 test("tripProblem tells apart what changed under an itinerary", () => {
-  for (const code of ["day-not-found", "item-not-found", "place-not-found"]) {
+  for (const code of ["day-not-found", "item-not-found", "place-not-found", "accommodation-not-found"]) {
     assert.deepEqual(tripProblem(404, { code }), { kind: code });
   }
   for (const code of ["item-limit", "stale-itinerary"]) assert.deepEqual(tripProblem(409, { code }), { kind: code });

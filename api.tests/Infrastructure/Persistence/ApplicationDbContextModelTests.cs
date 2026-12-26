@@ -125,6 +125,9 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal("CURRENT_TIMESTAMP", trip.FindProperty(nameof(Trip.UpdatedAt))!.GetDefaultValueSql());
         Assert.Equal(ValueGenerated.Never, trip.FindProperty(nameof(Trip.Id))!.ValueGenerated);
         Assert.Equal(ValueGenerated.Never, tripDay.FindProperty(nameof(TripDay.Id))!.ValueGenerated);
+        // A night: an accommodation is hidden when it leaves its file, never deleted, so a trip can always show it.
+        Assert.True(tripDay.FindProperty(nameof(TripDay.AccommodationId))!.IsNullable);
+        Assert.Equal(DeleteBehavior.Restrict, Assert.Single(tripDay.GetForeignKeys(), key => key.PrincipalEntityType.ClrType == typeof(Accommodation)).DeleteBehavior);
         Assert.Equal(DeleteBehavior.Cascade, Assert.Single(trip.GetForeignKeys(), key => key.PrincipalEntityType.ClrType == typeof(User)).DeleteBehavior);
 
         Assert.Equal("TripDestination", tripDestination.GetTableName());

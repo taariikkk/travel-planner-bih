@@ -4,13 +4,15 @@ import { motion, Reorder } from "motion/react";
 import type { ReactNode } from "react";
 import { useLanguage } from "../../components/language-provider";
 import { springSnappy } from "../../components/tok/motion-presets";
-import type { ItineraryItem as Item, TripDay } from "../../lib/api";
-import { clockOf, type StopTimes, summaryOf } from "../../lib/day-schedule";
+import type { ItineraryItem as Item, TripAccommodation, TripDay } from "../../lib/api";
+import { clockOf, type DaySchedule, legsOf, summaryOf } from "../../lib/day-schedule";
 import { formatTripDay, text } from "../../lib/i18n";
 import { formatDuration, ITINERARY_LIMITS } from "../../lib/itinerary";
 import { DayLight } from "./day-light";
 import type { Hover } from "./hover";
 import { ItineraryIcon } from "./itinerary-icon";
+import { WayBack } from "./leg-row";
+import { DayStart, NightRow } from "./night-row";
 import { OrderOffer } from "./order-offer";
 import type { LightOfDay } from "./use-day-light";
 import { dayElementId } from "./use-days-on-screen";
@@ -20,14 +22,21 @@ type Props = {
   day: TripDay;
   /** As they are on screen, also while one of them is held. */
   items: readonly Item[];
+  /** Where the traveller wakes up and where the night after the day is spent. */
+  nights: { from: TripAccommodation | null; to: TripAccommodation | null };
   /** When the traveller gets where; while an item is held, as it was before. */
-  stops: readonly StopTimes[];
+  schedule: DaySchedule;
   /** Missing while the day has no date, or nothing says where it is. */
   light: LightOfDay | undefined;
   /** Where the weather comes from is said once, at the end of the last day. */
   credit: boolean;
   chosenId: string | null;
   hover: Hover;
+  /** There is no map on the page: showing a hotel opens one over it. */
+  mapOpens: boolean;
+  /** Shows a hotel on the map. */
+  onShow(stopId: string): void;
+  onChooseStay(): void;
   onRetry(): void;
   onReorder(itemIds: string[]): void;
   onAdd(): void;
@@ -36,11 +45,18 @@ type Props = {
   children: ReactNode;
 };
 
-/** One day: its date and what it adds up to, its items, and at its foot what can be done with the whole of it. */
-export function DayPlan({ day, items, stops, light, credit, chosenId, hover, onRetry, onReorder, onAdd, onShorten, children }: Props) {
+/**
+ * One day: its date and what it adds up to, its items between the hotels it starts and ends at, and above the second one
+ * what can be done with the whole day.
+ */
+export function DayPlan({
+  day, items, nights, schedule, light, credit, chosenId, hover, mapOpens, onShow, onChooseStay, onRetry, onReorder, onAdd, onShorten, children,
+}: Props) {
   const language = useLanguage();
   const labels = text[language].trips.itinerary;
   const { dayNumber } = day;
+  const { stops, leave, back } = schedule;
+  const bed = { dayNumber, hover, chosenId, mapOpens, onShow };
   const title = formatTripDay(dayNumber, day.date, language);
   const planned = items.length > 0;
   const full = items.length >= ITINERARY_LIMITS.itemsPerDay;
@@ -55,9 +71,14 @@ export function DayPlan({ day, items, stops, light, credit, chosenId, hover, onR
         <motion.div layout="position" transition={springSnappy} className={styles.dayHead}>
           <h3 id={dayElementId(dayNumber, "title")} tabIndex={-1} className={styles.dayTitle}>{title}</h3>
           <p>{planned ? labels.count(items.length) : labels.freeDay}</p>
-          {planned && stops.length > 0 && <DaySummary stops={stops} onRetry={onRetry} />}
+          {((planned && stops.length > 0) || back) && <DaySummary schedule={schedule} onRetry={onRetry} />}
           {light && <DayLight light={light} items={items} stops={stops} chosenId={chosenId} hover={hover} />}
         </motion.div>
+        {nights.from && leave && (
+          <motion.div layout="position" transition={springSnappy}>
+            <DayStart {...bed} stay={nights.from} leaveAt={leave.at} leavesFirst={stops.length === 0 || stops[0].number !== null} />
+          </motion.div>
+        )}
         <div className={styles.stops}>
           <Reorder.Group
             as="ol" axis="y" aria-label={labels.planFor(title)} className={styles.items} data-empty={!planned || undefined}
@@ -76,8 +97,10 @@ export function DayPlan({ day, items, stops, light, credit, chosenId, hover, onR
             {planned ? labels.add : labels.addFirst}
           </button>
           {full && <p className={styles.full}>{labels.dayFull(ITINERARY_LIMITS.itemsPerDay)}</p>}
-          {day.items.length > 2 && <OrderOffer items={day.items} onApply={onShorten} />}
-          {stops.some(({ leg }) => leg?.metres) && <RouteNote />}
+          {day.items.length > 2 && <OrderOffer items={day.items} nights={nights} onApply={onShorten} />}
+          {back && <WayBack leg={back.leg} />}
+          <NightRow {...bed} stay={nights.to} arrive={back?.arrive ?? null} onChoose={onChooseStay} />
+          {legsOf(schedule).some((leg) => leg.metres) && <RouteNote />}
           {credit && <WeatherNote />}
         </motion.div>
       </div>
@@ -86,15 +109,15 @@ export function DayPlan({ day, items, stops, light, credit, chosenId, hover, onR
 }
 
 /** When the day ends and how much of it goes to travel. */
-function DaySummary({ stops, onRetry }: { stops: readonly StopTimes[]; onRetry(): void }) {
+function DaySummary({ schedule, onRetry }: { schedule: DaySchedule; onRetry(): void }) {
   const labels = text[useLanguage()].trips.itinerary;
-  const { end, travelMinutes } = summaryOf(stops);
+  const { end, travelMinutes } = summaryOf(schedule);
   const clock = end === null ? null : clockOf(end);
   return (
     <>
       <p>{clock ? labels.ends(clock.time, clock.nextDay) : labels.endUnknown}</p>
       {travelMinutes !== null && travelMinutes > 0 && <p>{labels.travel(formatDuration(travelMinutes))}</p>}
-      {stops.some(({ leg }) => leg?.state === "down") && (
+      {legsOf(schedule).some((leg) => leg.state === "down") && (
         <p className={styles.retry}>{labels.leg.failed} <button type="button" className={styles.quiet} onClick={onRetry}>{labels.leg.retry}</button></p>
       )}
     </>

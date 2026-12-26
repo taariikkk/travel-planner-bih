@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fetchDestinationPlaces, fetchSavedPlaces, rememberPlaces } from "../trips/[id]/place-source.ts";
+import { fetchDestinationPlaces, fetchSavedPlaces, fetchStays, rememberPlaces, rememberStays } from "../trips/[id]/place-source.ts";
 
 const bridge = { id: "bridge", name: "Stari most", category: "historic", latitude: 43.337, longitude: 17.815 };
 
@@ -67,4 +67,21 @@ test("a failed or empty answer is not remembered", async () => {
   await assert.rejects(load("mostar"));
   assert.deepEqual(await load("mostar"), []);
   assert.deepEqual(await load("mostar"), [bridge]);
+});
+
+test("the stays of a destination come from the database, and none is an answer too", async () => {
+  const source = fetcher({ body: [{ id: "hotel" }] }, { body: [] });
+
+  assert.deepEqual(await fetchStays("a b", source.fetch), [{ id: "hotel" }]);
+  assert.deepEqual(await fetchStays("mostar", source.fetch), []);
+  assert.deepEqual(source.requests, ["GET /api/accommodations?destinationId=a%20b", "GET /api/accommodations?destinationId=mostar"]);
+  await assert.rejects(fetchStays("mostar", fetcher({ status: 429 }).fetch));
+});
+
+test("a destination without stays is asked for once, and a failure again", async () => {
+  const answers = [() => Promise.reject(new Error("offline")), async () => []];
+  const load = rememberStays(() => answers.shift()());
+
+  await assert.rejects(load("mostar"));
+  assert.deepEqual([await load("mostar"), await load("mostar")], [[], []]);
 });

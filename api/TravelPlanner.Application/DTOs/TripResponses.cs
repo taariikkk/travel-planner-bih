@@ -14,7 +14,12 @@ public sealed record TripPlaceResponse(Guid Id, string Name, string Category, do
 public sealed record ItineraryItemResponse(
     Guid Id, int Order, string? Title, TimeOnly? StartTime, int? DurationMinutes, string? TravelMode, string? Notes, TripPlaceResponse? Place);
 
-public sealed record TripDayResponse(Guid Id, int DayNumber, DateOnly? Date, IReadOnlyList<ItineraryItemResponse> Items);
+/// <param name="Type">"hotel", "guesthouse", "hostel", "apartment" or "chalet".</param>
+public sealed record TripAccommodationResponse(Guid Id, string Name, string Type, double Latitude, double Longitude);
+
+/// <param name="Accommodation">Where the night after this day is spent; null when it is not chosen.</param>
+public sealed record TripDayResponse(
+    Guid Id, int DayNumber, DateOnly? Date, TripAccommodationResponse? Accommodation, IReadOnlyList<ItineraryItemResponse> Items);
 
 public sealed record TripDetailsResponse(
     Guid Id, string Title, DateOnly? StartDate, DateOnly? EndDate, int DayCount, int Travelers,

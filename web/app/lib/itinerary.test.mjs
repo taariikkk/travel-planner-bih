@@ -14,7 +14,7 @@ function item(id, order, overrides = {}) {
 }
 
 function day(dayNumber, ...ids) {
-  return { id: `day-${dayNumber}`, dayNumber, date: null, items: ids.map((id, order) => item(id, order)) };
+  return { id: `day-${dayNumber}`, dayNumber, date: null, accommodation: null, items: ids.map((id, order) => item(id, order)) };
 }
 
 const layout = (...days) => days.map(([dayNumber, ...itemIds]) => ({ dayNumber, itemIds }));
@@ -154,6 +154,27 @@ test("a day is where its first place is, else where the days before it ended, el
   const where = (dayNumber, trip = { days, destinations }) => { const point = placeOfDay(trip, dayNumber); return point && [point.latitude, point.longitude]; };
   assert.deepEqual([1, 2, 3, 4].map((dayNumber) => where(dayNumber)), [[44.34, 17.27], [43.337, 17.815], [43.257, 17.903], [43.257, 17.903]]);
   assert.equal(where(1, { days: [day(1)], destinations: [{ latitude: null, longitude: null }] }), null);
+});
+
+test("a day without places is where the traveller wakes up, or else where the night after it is spent", () => {
+  const hotel = (id, latitude) => ({ id, name: id, type: "hotel", latitude, longitude: 18 });
+  const [mostar, sarajevo] = [hotel("mostar", 43.34), hotel("sarajevo", 43.86)];
+  const destinations = [{ latitude: 44.34, longitude: 17.27 }];
+  const where = (days, dayNumber) => placeOfDay({ days, destinations }, dayNumber).latitude;
+
+  // The hotel is later than the places of its day.
+  const days = [{ ...day(1, "a"), accommodation: sarajevo }, day(2), { ...day(3), accommodation: mostar }];
+  assert.deepEqual([1, 2, 3].map((dayNumber) => where(days, dayNumber)), [43.337, 43.86, 43.86]);
+  assert.equal(where([{ ...day(1), accommodation: mostar }], 1), 43.34);
+});
+
+test("the next place of a day comes after the hotel of the night before, never after its own", () => {
+  const hotel = { id: "hotel", name: "Hotel", type: "hotel", latitude: 43.34, longitude: 17.81 };
+  const days = [{ ...day(1, "a"), accommodation: hotel }, { ...day(2, "b"), accommodation: hotel }];
+
+  assert.equal(lastPlaceBefore(days, 1, null).id, "place-a");
+  assert.equal(lastPlaceBefore(days, 2, 0).id, "hotel");
+  assert.equal(lastPlaceBefore(days, 2, null).id, "place-b");
 });
 
 test("a place close to a destination of the trip has the weather of that destination, a far one its own", () => {

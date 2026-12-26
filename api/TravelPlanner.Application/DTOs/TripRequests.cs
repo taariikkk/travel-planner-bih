@@ -26,5 +26,11 @@ public sealed record UpdateItineraryItemRequest(
 /// <summary><paramref name="Position"/> is the item's place in the day after the move (0-based, null: at the end).</summary>
 public sealed record MoveItineraryItemRequest(int? DayNumber, int? Position);
 
+/// <summary>Where to sleep on the named nights. Nights that are not named stay as they are.</summary>
+public sealed record SetTripNightsRequest(IReadOnlyList<SetTripNightRequest>? Nights);
+
+/// <summary>The night after day <paramref name="DayNumber"/>; without an <paramref name="AccommodationId"/> the night is cleared.</summary>
+public sealed record SetTripNightRequest(int? DayNumber, Guid? AccommodationId);
+
 /// <summary>Every item of the day, in the order it should have.</summary>
 public sealed record ReorderDayRequest(IReadOnlyList<Guid>? ItemIds);

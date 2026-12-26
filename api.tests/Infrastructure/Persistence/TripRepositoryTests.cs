@@ -481,6 +481,70 @@ public sealed class TripRepositoryTests
     }
 
     [PostgisFact]
+    public async Task Nights_are_saved_and_read_with_their_accommodation()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var first = await AddAccommodationAsync(context, "first");
+        var second = await AddAccommodationAsync(context, "second");
+        var trip = Trip.Plan(user.Id, "Trip", null, 4, 2, [], Now);
+        await new TripRepository(context).AddAsync(trip, default);
+
+        await ChangeAsync(trip, tracked => tracked.SetNights([new(1, first.Id), new(2, first.Id), new(3, first.Id)], Now));
+        await ChangeAsync(trip, tracked => tracked.SetNights([new(2, second.Id), new(3, null)], Now.AddHours(1)));
+
+        await using (var readContext = CreateContext())
+        {
+            var details = await new TripRepository(readContext).GetDetailsAsync(trip.Id, user.Id, default);
+            var days = details!.Days.OrderBy(day => day.DayNumber).ToArray();
+
+            Assert.Equal(["Trip test first", "Trip test second", null, null], days.Select(day => day.Accommodation?.Name));
+            Assert.Equal((43.859, 18.429), (days[0].Accommodation!.Location.Y, days[0].Accommodation!.Location.X));
+            Assert.Equal(Now.AddHours(1), details.UpdatedAt);
+            Assert.Empty(readContext.ChangeTracker.Entries());
+        }
+
+        // Shortening takes the nights with the days, and the trip can still be deleted with its user.
+        await ChangeAsync(trip, tracked => tracked.Reschedule(null, 1, removePlannedDays: false, Now));
+        Assert.Equal([first.Id], await context.TripDays.Where(day => day.TripId == trip.Id).Select(day => day.AccommodationId).ToListAsync());
+        await DeleteUserAsync(context, user.Id);
+        await DeleteAccommodationsAsync(context, first, second);
+    }
+
+    [PostgisFact]
+    public async Task An_accommodation_that_is_a_night_of_a_trip_cannot_be_deleted()
+    {
+        await using var context = CreateContext();
+        var user = await AddUserAsync(context);
+        var hotel = await AddAccommodationAsync(context, "kept");
+        var trip = Trip.Plan(user.Id, "Trip", null, 2, 2, [], Now);
+        trip.SetNights([new(1, hotel.Id)], Now);
+        await new TripRepository(context).AddAsync(trip, default);
+
+        var exception = await Assert.ThrowsAsync<PostgresException>(() => DeleteAccommodationsAsync(context, hotel));
+
+        // The code of a refused delete changed between versions of Postgres; the constraint is what matters.
+        Assert.Equal("FK_TripDay_Accommodation_AccommodationId", exception.ConstraintName);
+        await DeleteUserAsync(context, user.Id);
+        await DeleteAccommodationsAsync(context, hotel);
+    }
+
+    [PostgisFact]
+    public async Task AccommodationsExist_needs_every_one_of_them_and_takes_a_hidden_one()
+    {
+        await using var context = CreateContext();
+        var hotel = await AddAccommodationAsync(context, "shown");
+        var hidden = await AddAccommodationAsync(context, "hidden", isActive: false);
+        var repository = new TripRepository(context);
+
+        Assert.True(await repository.AccommodationsExistAsync([hotel.Id, hidden.Id], default));
+        Assert.True(await repository.AccommodationsExistAsync([], default));
+        Assert.False(await repository.AccommodationsExistAsync([hotel.Id, Guid.NewGuid()], default));
+
+        await DeleteAccommodationsAsync(context, hotel, hidden);
+    }
+
+    [PostgisFact]
     public async Task Database_rejects_inconsistent_itinerary_rows()
     {
         await using var context = CreateContext();
@@ -600,6 +664,26 @@ public sealed class TripRepositoryTests
         context.Places.Add(place);
         await context.SaveChangesAsync();
         return place;
+    }
+
+    private static async Task<Accommodation> AddAccommodationAsync(ApplicationDbContext context, string name, bool isActive = true)
+    {
+        var accommodation = new Accommodation
+        {
+            Id = Guid.NewGuid(), DestinationId = await SeededDestinationIdAsync(context, "sarajevo"), ManualKey = $"trip-test-{Guid.NewGuid():N}",
+            Name = $"Trip test {name}", IsActive = isActive, Type = AccommodationType.Hotel, Location = new Point(18.429, 43.859) { SRID = 4326 },
+            Address = "Ulica 1", DescriptionBs = "Opis bs", DescriptionEn = "Opis en", PriceMinKM = 100, PriceMaxKM = 150,
+            PriceCheckedOn = new(2026, 12, 26), PriceSourceUrl = "https://example.com/p", ContactLink = "https://example.com/"
+        };
+        context.Accommodations.Add(accommodation);
+        await context.SaveChangesAsync();
+        return accommodation;
+    }
+
+    private static async Task DeleteAccommodationsAsync(ApplicationDbContext context, params Accommodation[] accommodations)
+    {
+        foreach (var accommodation in accommodations)
+            await context.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM \"Accommodation\" WHERE \"Id\" = {accommodation.Id}");
     }
 
     private static ApplicationDbContext CreateContext(Func<Task>? beforeSave = null) => new(new DbContextOptionsBuilder<ApplicationDbContext>()

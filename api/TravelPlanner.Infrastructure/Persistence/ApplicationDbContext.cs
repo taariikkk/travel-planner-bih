@@ -158,6 +158,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.HasIndex(day => new { day.TripId, day.DayNumber }).IsUnique();
             entity.HasOne(day => day.Trip).WithMany(trip => trip.Days)
                 .HasForeignKey(day => day.TripId).OnDelete(DeleteBehavior.Cascade);
+            // Safe to restrict: the seeder hides an accommodation that has left its file and never deletes it.
+            entity.HasOne(day => day.Accommodation).WithMany()
+                .HasForeignKey(day => day.AccommodationId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ItineraryItem>(entity =>

@@ -505,7 +505,13 @@ istoj skali, a granica "do 150 KM" se povlači po njoj. Na mapi su iza prekidač
 
 "Upiši u budžet" u detaljima objekta predlaže trošak iz broja noći i soba (sredina
 raspona, uz ispisan račun) i upisuje ga u budžet izabranog putovanja. Korisnik iznos
-mijenja prije upisa.
+mijenja prije upisa. Uz "Upiši noći i u plan putovanja" iste noći ulaze i u itinerer.
+
+U itinereru svaki dan završava redom "Noć", u kojem se bira smještaj za jednu ili više
+noći. Dan tada počinje u smještaju prethodne noći i završava u večerašnjem: raspored
+kaže kad se kreće i kad se stiže nazad, ruta ima obje dionice, a na mapi su pribadače sa
+krevetom. Noći se upisuju kroz `PUT /api/trips/{id}/nights`, a dodaje ih migracija
+`AddTripNights`.
 
 ### Provjera
 

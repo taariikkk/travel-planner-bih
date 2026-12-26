@@ -240,6 +240,30 @@ public sealed class TripEndpointsTests
     }
 
     [Fact]
+    public async Task Nights_are_set_and_cleared_and_come_with_the_trip()
+    {
+        using var factory = new ApiFactory();
+        using var client = await factory.SignedInClientAsync();
+        var trip = await CreateAsync(client, NewTrip());
+        var root = $"/api/trips/{trip.Id}";
+        var hotel = factory.KnownAccommodation();
+
+        var set = await client.PutAsync($"{root}/nights", Json(
+            $$"""{"nights":[{"dayNumber":1,"accommodationId":"{{hotel}}"},{"dayNumber":2,"accommodationId":"{{hotel}}"}]}"""));
+        var days = (await ReadJsonAsync(set)).GetProperty("days");
+        Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+        var stay = days[0].GetProperty("accommodation");
+        Assert.Equal((hotel, "Hotel Europe", "hotel"),
+            (stay.GetProperty("id").GetGuid(), stay.GetProperty("name").GetString(), stay.GetProperty("type").GetString()));
+        Assert.Equal((43.8593, 18.4297), (stay.GetProperty("latitude").GetDouble(), stay.GetProperty("longitude").GetDouble()));
+        Assert.Equal(JsonValueKind.Null, days[2].GetProperty("accommodation").ValueKind);
+
+        await OkTripAsync(client.PutAsync($"{root}/nights", Json("""{"nights":[{"dayNumber":1,"accommodationId":null}]}""")));
+        var read = await client.GetFromJsonAsync<TripDetailsResponse>(root);
+        Assert.Equal([null, hotel, null], read!.Days.Select(day => day.Accommodation?.Id));
+    }
+
+    [Fact]
     public async Task Itinerary_requests_with_an_empty_or_malformed_body_return_bad_request()
     {
         using var factory = new ApiFactory();
@@ -247,7 +271,7 @@ public sealed class TripEndpointsTests
         var trip = await CreateAsync(client, NewTrip());
         var item = (await OkTripAsync(client.PostAsJsonAsync($"/api/trips/{trip.Id}/days/1/items", new { title = "Ručak" }))).Days[0].Items[0].Id;
 
-        foreach (var body in new[] { "", "{}", """{"title":"Ručak","startTime":"25:00","dayNumber":"x","itemIds":["x"]}""" })
+        foreach (var body in new[] { "", "{}", """{"title":"Ručak","startTime":"25:00","dayNumber":"x","itemIds":["x"],"nights":[{"dayNumber":"x"}]}""" })
         {
             foreach (var request in ItineraryRequests(trip.Id, item).Where(request => request.Content is not null))
             {
@@ -293,6 +317,9 @@ public sealed class TripEndpointsTests
         await IsRefusedAsync(HttpStatusCode.NotFound, "day-not-found", client.PostAsJsonAsync($"{root}/days/4/items", new { title = "Ručak" }));
         await IsRefusedAsync(HttpStatusCode.NotFound, "item-not-found", client.DeleteAsync($"{root}/items/{Guid.NewGuid()}"));
         await IsRefusedAsync(HttpStatusCode.NotFound, "place-not-found", client.PostAsJsonAsync($"{root}/days/2/items", new { placeId = Guid.NewGuid() }));
+        await IsRefusedAsync(HttpStatusCode.NotFound, "day-not-found", client.PutAsJsonAsync($"{root}/nights", new { nights = new[] { new { dayNumber = 4 } } }));
+        await IsRefusedAsync(HttpStatusCode.NotFound, "accommodation-not-found",
+            client.PutAsJsonAsync($"{root}/nights", new { nights = new[] { new { dayNumber = 1, accommodationId = Guid.NewGuid() } } }));
         await IsRefusedAsync(HttpStatusCode.Conflict, "item-limit", client.PostAsJsonAsync($"{root}/days/1/items", new { title = "16." }));
         await IsRefusedAsync(HttpStatusCode.Conflict, "stale-itinerary", client.PutAsJsonAsync($"{root}/days/1/order", new { itemIds = Array.Empty<Guid>() }));
     }
@@ -314,7 +341,7 @@ public sealed class TripEndpointsTests
         var body = await ReadJsonAsync(response);
         Assert.Equal(2, body.GetProperty("dayNumber").GetInt32());
         var leg = Assert.Single(body.GetProperty("legs").EnumerateArray());
-        Assert.Equal((bridge, bazaar), (leg.GetProperty("fromPlaceId").GetGuid(), leg.GetProperty("toPlaceId").GetGuid()));
+        Assert.Equal((bridge, bazaar), (leg.GetProperty("fromId").GetGuid(), leg.GetProperty("toId").GetGuid()));
         Assert.Equal(JsonValueKind.Null, leg.GetProperty("requestedMode").ValueKind);
         Assert.Equal("walk", leg.GetProperty("travelMode").GetString());
         Assert.True(leg.GetProperty("available").GetBoolean());
@@ -364,6 +391,7 @@ public sealed class TripEndpointsTests
         new(HttpMethod.Put, $"/api/trips/{trip}/days/1/order") { Content = JsonContent.Create(new { itemIds = new[] { item } }) },
         new(HttpMethod.Delete, $"/api/trips/{trip}/items/{item}"),
         new(HttpMethod.Get, $"/api/trips/{trip}/days/1/route"),
+        new(HttpMethod.Put, $"/api/trips/{trip}/nights") { Content = JsonContent.Create(new { nights = new[] { new { dayNumber = 1 } } }) },
     ];
 
     private static async Task<TripDetailsResponse> OkTripAsync(Task<HttpResponseMessage> request)
@@ -424,6 +452,10 @@ public sealed class TripEndpointsTests
             trips.Places[place.Id] = place;
             return place.Id;
         }
+
+        /// <summary>Adds an accommodation that a night can have and returns its id.</summary>
+        public Guid KnownAccommodation(double latitude = 43.8593, double longitude = 18.4297) =>
+            trips.AddAccommodation("Hotel Europe", latitude, longitude);
 
         public async Task<HttpClient> SignedInClientAsync(string email = "trips@example.com")
         {
