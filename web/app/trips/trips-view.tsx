@@ -10,15 +10,15 @@ import { easeOutExpo, LINE_HIDDEN } from "../components/tok/motion-presets";
 import tok from "../components/tok/tok.module.css";
 import { TripDialog } from "../components/trips/trip-dialog";
 import { TripForm } from "../components/trips/trip-form";
-import type { TripRequest } from "../lib/api";
+import type { TripRequest, TripSummary } from "../lib/api";
 import { BIH_OUTLINE_PATH, BIH_SIZE } from "../lib/bih-geo";
 import { text } from "../lib/i18n";
-import { groupTrips, localToday, type TripProblem } from "../lib/trips";
+import { groupTrips, localToday, type TripGroup, type TripProblem } from "../lib/trips";
 import { createTrip, listTrips, useSessionExpiry } from "./trip-api";
 import { TripRow } from "./trip-row";
 import styles from "./trips.module.css";
 
-type Load = { status: "loading" | "error" } | { status: "ready"; groups: ReturnType<typeof groupTrips> };
+type Load = { status: "loading" | "error" } | { status: "ready"; groups: TripGroup<TripSummary>[] };
 
 /** The traveller's trips by status, nearest first, and the dialog that starts a new one. */
 export function TripsView() {

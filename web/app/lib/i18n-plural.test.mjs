@@ -26,7 +26,12 @@ test("counts itinerary items in both languages", () => {
   assert.deepEqual([1, 3].map(text.en.trips.itinerary.count), ["1 item", "3 items"]);
 });
 
+const keys = (value) => Object.entries(value).flatMap(([key, entry]) => (entry && typeof entry === "object" && !Array.isArray(entry) ? keys(entry).map((inner) => `${key}.${inner}`) : [key]));
+
 test("itinerary texts exist in both languages", () => {
-  const keys = (value) => Object.entries(value).flatMap(([key, entry]) => (entry && typeof entry === "object" && !Array.isArray(entry) ? keys(entry).map((inner) => `${key}.${inner}`) : [key]));
   assert.deepEqual(keys(text.bs.trips.itinerary), keys(text.en.trips.itinerary));
+});
+
+test("budget texts exist in both languages", () => {
+  assert.deepEqual(keys(text.bs.budget), keys(text.en.budget));
 });

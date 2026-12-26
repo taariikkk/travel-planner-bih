@@ -186,8 +186,8 @@ Hercegovina, Neum, Jahorina i Bjelašnica, Banja Luka, Travnik/Počitelj/Višegr
 ## Frontend i dizajn
 
 **Rute (planirane):** početna, wizard/preporuke (postojeća ruta), `/explore`
-(stranica "Istraži"), `/destinations/[slug]`, `/settings`, `/dashboard`, `/trips` i
-`/trips/[id]` (dashboard i trips u sedmici 5-6).
+(stranica "Istraži"), `/destinations/[slug]`, `/settings`, `/dashboard`, `/trips`, `/trips/[id]`,
+`/trips/[id]/budget` i `/budget` (dashboard je još prazan).
 
 **Navigacija:** jedan gornji navbar ("ostrvo", `app/components/site-header/`) za
 sve, bez lijevog sidebara. Gost vidi Kako funkcioniše, Istraži, Prijava, BS/EN i
@@ -250,6 +250,7 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Stranica destinacije (`app/destinations/[slug]/`): fotografija nije u luku, nego se na skrol zatvara u leću na stvarnoj lokaciji na obrisu BiH (geometrija u `arrival-geometry.ts`). Mjesta su na mapi u samoj stranici (`places-map-preview.tsx`, kooperativni gestovi da skrol stranice ne zumira mapu), a kompas (`places-compass-dial.tsx`) je ruža vjetrova u uglu mape: sjever gore, svako mjesto po stvarnom smjeru i udaljenosti, i ono van prikaza mape. Hover se dijeli između kompasa, mape i izdvojenih mjesta; klik otvara explorer preko cijele stranice. Mapa na stranici učitava Mapbox tek kad se približi ekranu. Explorer učitava svoju mapu najviše jednom po posjeti. Raspored sekcije mjesta ide po linijama grida, bez `grid-area`.
 - Mapa destinacije je noćni Mapbox Standard u Tok paleti, a satelit je na zahtjev. Oporavak od 429 i grešaka tokena je u `map-recovery.ts`: satelit tiho pada na noćnu mapu, a prekidač odbrojava. Nema bannera.
 - Itinerer (`app/trips/[id]/`): od 960 px zaglavlje i dani stoje lijevo, a mapa dana desno; na uspravnom tabletu mapa je usidrena pri dnu, a na telefonu se otvara dugmetom "Mapa" preko cijelog ekrana. Pribadače nose iste brojeve i boju kao lista (žad), a ono što se gleda je krečnjak i u listi i na mapi. Upozorenje uz rutu, Mapbox logo i izvori ostaju vidljivi. Dan sa datumom ispod naslova ima traku neba od 04:00 do 24:00 (`day-light.tsx`): stavke stoje u njoj, vremena izlaska i zalaska ispod nje, a "sada" samo danas. Dnevne boje neba stoje samo u toj traci.
+- Budžet (`app/trips/[id]/budget/`, pregled u `app/budget/`): glavni prikaz je vodostaj pod mostom (`components/budget/bridge-gauge.tsx`, geometrija u `lib/bridge-gauge.ts`). Tjeme luka je plan, voda je potrošeno; bez plana je luk isprekidan i suh, a preko plana voda pređe kamen. Voda miruje i pri učitavanju, a pomjeri se samo kad se iznos promijeni. Tik ispod i tik iznad plana crtež se drži malo dalje od tjemena, da se vidi na kojoj je strani, a tačan broj nosi tekst. Crtež je `aria-hidden`. Trake kategorija su jedne boje (žad), uz naziv, postotak i iznos.
 - Commons slike se traže samo u standardnim širinama (120, 250, 330, 500, 960, 1280, 1920, 3840) kroz `web/app/lib/commons-image.ts`. Nestandardne širine Wikimedia ograničava (429). Unsplash slike destinacija (`images.unsplash.com`) idu kroz isti `photoThumbnail`/`photoLoader` sa parametrom `w` u istim koracima.
 - Kurirana fotografija destinacije ima alt tekst na oba jezika i link licence (`licenseUrl`); kredit tada ima dva linka (autor → izvor, licenca → tekst licence) kroz `components/tok/photo-credit.tsx`. Mostar: Kenneth Sonntag, Unsplash (`XVv47YyUBXM`).
 
@@ -432,15 +433,21 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 
 ## Budžet
 
-- **Dizajn** je u `docs/superpowers/specs/2026-12-26-budget-design.md`. API je gotov (`BudgetEndpoints`); ekrani su sljedeći
-  (`docs/superpowers/plans/2026-12-26-budget.md`, Task 5-9).
+- **Dizajn** je u `docs/superpowers/specs/2026-12-26-budget-design.md`. API (`BudgetEndpoints`) i ekrani su gotovi.
 - **Novac je `decimal` u KM.** Iznos je cijeli broj feninga: treća decimala se odbija (`KmAmount.IsValid`), ne zaokružuje se.
   EUR se samo prikazuje i računa iz KM zbira, a ne upisuje.
 - **Pravila žive u entitetima** (`Expense.Create`/`Update`, `Trip.SetPlannedBudget`). `BudgetService` radi validaciju sa
   porukama, vlasništvo i limite. AI alat `add_expense` ide kroz `IBudgetService`.
 - **Troškovi imaju svoj repozitorij** (`IExpenseRepository`): dodavanje troška ne učitava itinerar i ne mijenja `Trip.UpdatedAt`.
   `Trip.Expenses` je samo za čitanje.
-- **Svaka izmjena vraća cijeli budžet** (plan, zbir, svih pet kategorija i sa nulom, troškovi od najnovijeg). Klijent ne sabira.
+- **Svaka izmjena vraća cijeli budžet** (plan, zbir, svih pet kategorija i sa nulom, troškovi od najnovijeg). Klijent ne sabira,
+  nego odgovorom zamijeni budžet na ekranu. Dijalog se ne zatvara dok se čuva, a dok jedna izmjena traje druga se ne šalje
+  (`use-sending.ts`). `expense-not-found` zatvori formu, ponovo učita budžet i to kaže.
+  Kad se odgovor na dodavanje izgubi, prvo se čita budžet (`findAdded`), pa tek onda šalje ponovo, da se trošak ne upiše dvaput.
+- **Pravila na klijentu** su u `web/app/lib/budget.ts` i računaju u feninzima. `parseKm` čita iznos kako ga ljudi pišu; tačno tri
+  cifre iza separatora su hiljade ("12,505" je 12505), pa ispod polja uvijek piše kako je iznos shvaćen.
+- **Prikaz iznosa** ide kroz `formatKm`, `formatEur(toEur(km))` i `formatPlanUse` (`i18n.ts`); na EN valuta je "BAM". Izbor
+  "Uz EUR" pamti pregledač (`useShowEur`) i važi na svim ekranima budžeta.
 - **Kategorije** su `accommodation`, `food`, `transport`, `activities`, `other` (`ExpenseCategories`, tim redom), i u bazi i u API-ju.
 - **Limiti**: trošak 0,01-100.000 KM, plan 0,01-1.000.000 KM ili `null`, opis do 120 znakova, 500 troškova po putovanju (meki,
   409 `expense-limit`). Plan smije biti manji od potrošenog. Baza čuva sve osim broja troškova i treće decimale

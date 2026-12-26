@@ -33,7 +33,8 @@ test("marks redesigned routes as night routes", () => {
   assert.equal(isNightRoute("/login"), true);
   assert.equal(isNightRoute("/register"), true);
   assert.equal(isNightRoute("/settings"), true);
-  for (const path of ["/explorer", "/login/extra", "/settings/extra", "/dashboard", "/budget"]) assert.equal(isNightRoute(path), false, path);
+  assert.equal(isNightRoute("/budget"), true);
+  for (const path of ["/explorer", "/login/extra", "/settings/extra", "/dashboard", "/budget/extra"]) assert.equal(isNightRoute(path), false, path);
 });
 
 test("marks single destination pages as night routes", () => {
@@ -46,6 +47,15 @@ test("marks the trips list and single trip pages as night routes", () => {
   assert.equal(isNightRoute("/trips"), true);
   assert.equal(isNightRoute("/trips/abc"), true);
   for (const path of ["/trips/abc/extra", "/trips/", "/tripsx"]) assert.equal(isNightRoute(path), false, path);
+});
+
+test("the budget of one trip is a night route and belongs to the budgets, not to the trips", () => {
+  assert.equal(isNightRoute("/trips/abc/budget"), true);
+  assert.equal(isNightRoute("/trips/abc/budget/extra"), false);
+  assert.equal(isActivePath("/trips/abc/budget", "/budget"), true);
+  assert.equal(isActivePath("/trips/abc/budget", "/trips"), false);
+  assert.equal(isActivePath("/budget", "/budget"), true);
+  assert.equal(isActivePath("/trips/abc", "/budget"), false);
 });
 
 test("treats destination pages as part of explore and matches nested routes", () => {

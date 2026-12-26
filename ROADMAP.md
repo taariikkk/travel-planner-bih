@@ -303,7 +303,9 @@ Izbačeno iz MVP-a: rute do graničnih gradova (Dubrovnik, Split, Beograd) idu u
 ### Budžet
 - [x] `Expense` CRUD endpoint-i, sve u KM, uz opcioni planirani budžet putovanja
 - [x] Endpoint koji vraća zbir po kategorijama (smještaj, hrana, prevoz, aktivnosti, ostalo)
-- [ ] Frontend: prikaz budžeta sa opcionim EUR prikazom (fiksni kurs 1,95583)
+- [x] Frontend: prikaz budžeta sa opcionim EUR prikazom (fiksni kurs 1,95583)
+- [x] Budžet putovanja (`/trips/[id]/budget`): vodostaj pod mostom, kategorije, troškovi, plan
+- [x] Pregled budžeta svih putovanja (`/budget`) i red sa budžetom na stranici putovanja
 
 ### Smještaj
 - [ ] Proširenje `Accommodation` (nova migracija): koordinate (PostGIS point), opis,
