@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { useAuth } from "../components/auth-provider";
-import { apiFetch, type DayRoute, type TripDetails, type TripRequest, type TripSummary } from "../lib/api";
+import {
+  apiFetch, type DayRoute, type ExpenseRequest, type TripBudget, type TripBudgetSummary, type TripDetails, type TripRequest, type TripSummary,
+} from "../lib/api";
 import { getAuthModeHref } from "../lib/auth-return-to";
 import { type ItineraryChange, itineraryRequest } from "../lib/itinerary-sync";
 import { tripProblem, type TripProblem } from "../lib/trips";
@@ -63,6 +65,32 @@ export function changeItinerary(token: string, id: string, change: ItineraryChan
 /** The ways between the places of one day. */
 export function getDayRoute(token: string, id: string, dayNumber: number, signal?: AbortSignal): Promise<TripResult<DayRoute>> {
   return send(`${tripPath(id)}/days/${dayNumber}/route`, { signal }, token, readJson<DayRoute>);
+}
+
+/** Every trip with its plan and what was spent on it. */
+export function listBudgets(token: string, signal?: AbortSignal): Promise<TripResult<TripBudgetSummary[]>> {
+  return send("/api/budgets", { signal }, token, readJson<TripBudgetSummary[]>);
+}
+
+export function getBudget(token: string, id: string, signal?: AbortSignal): Promise<TripResult<TripBudget>> {
+  return send(`${tripPath(id)}/budget`, { signal }, token, readJson<TripBudget>);
+}
+
+/** Null removes the plan. This and every change to an expense answer with the whole budget. */
+export function setBudgetPlan(token: string, id: string, plannedKm: number | null): Promise<TripResult<TripBudget>> {
+  return send(`${tripPath(id)}/budget`, { method: "PUT", body: JSON.stringify({ plannedKm }) }, token, readJson<TripBudget>);
+}
+
+export function addExpense(token: string, id: string, request: ExpenseRequest): Promise<TripResult<TripBudget>> {
+  return send(`${tripPath(id)}/expenses`, { method: "POST", body: JSON.stringify(request) }, token, readJson<TripBudget>);
+}
+
+export function updateExpense(token: string, id: string, expenseId: string, request: ExpenseRequest): Promise<TripResult<TripBudget>> {
+  return send(`${tripPath(id)}/expenses/${encodeURIComponent(expenseId)}`, { method: "PUT", body: JSON.stringify(request) }, token, readJson<TripBudget>);
+}
+
+export function removeExpense(token: string, id: string, expenseId: string): Promise<TripResult<TripBudget>> {
+  return send(`${tripPath(id)}/expenses/${encodeURIComponent(expenseId)}`, { method: "DELETE" }, token, readJson<TripBudget>);
 }
 
 /** What to do with a `session` problem: sign out and come back to `returnTo` after login. */

@@ -1,5 +1,5 @@
-import { EmptyStatePage } from "../components/empty-state-page";
+import { BudgetsView } from "./budgets-view";
 
 export default function BudgetPage() {
-  return <EmptyStatePage pageKey="budget" />;
+  return <BudgetsView />;
 }

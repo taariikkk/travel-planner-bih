@@ -27,7 +27,12 @@
   font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; transition: border-color .4s var(--ease-out), background-color .4s var(--ease-out);
 }
 .destination:hover { border-color: var(--jade); background: var(--jade-wash); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 26px; }
+/* One line from the start: the amount comes later and must not move the days below. */
+.budgetLine { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; min-height: 44px; margin-top: 10px; font-size: 16px; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.budgetLine span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.budgetLine svg { flex: none; color: var(--jade); transition: transform .5s var(--ease-out); }
+.budgetLine:hover svg { transform: translateX(4px); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
 .saved { flex: 1 1 200px; margin: 0; color: var(--mist); font-size: 14px; line-height: 1.5; }
 
 /* ---------- Delete confirmation ---------- */
@@ -59,5 +64,5 @@
   .title { font-size: clamp(27px, 9vw, 42px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .back, .back svg, .destination { transition: none; }
+  .back, .back svg, .destination, .budgetLine svg { transition: none; }
 }

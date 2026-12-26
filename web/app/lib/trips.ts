@@ -16,7 +16,8 @@ export type TripStatus = "current" | "upcoming" | "undated" | "past";
 export type TripProblem =
   | { kind: "planned-days"; itemCount: number }
   | { kind: "trip-limit" | "destination-limit" | "not-found" | "destination-not-found" | "invalid" | "session" | "unknown" }
-  | { kind: ItineraryProblemKind };
+  | { kind: ItineraryProblemKind }
+  | { kind: "expense-limit" | "expense-not-found" };
 
 /** `stale-itinerary` and a missing day or item mean the trip changed elsewhere, so it is loaded again. */
 type ItineraryProblemKind = "item-limit" | "stale-itinerary" | "day-not-found" | "item-not-found" | "place-not-found";
@@ -65,16 +66,20 @@ export function tripStatus(trip: Pick<TripSummary, "startDate" | "endDate">, tod
 
 const STATUS_ORDER: readonly TripStatus[] = ["current", "upcoming", "undated", "past"];
 const compareText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
-const byStart = (left: TripSummary, right: TripSummary) => compareText(left.startDate ?? "", right.startDate ?? "");
-const compareInGroup: Record<TripStatus, (left: TripSummary, right: TripSummary) => number> = {
+/** What a trip is grouped and sorted by; its budget in the overview has the same. */
+type GroupedTrip = Pick<TripSummary, "startDate" | "endDate" | "updatedAt">;
+const byStart = (left: GroupedTrip, right: GroupedTrip) => compareText(left.startDate ?? "", right.startDate ?? "");
+const compareInGroup: Record<TripStatus, (left: GroupedTrip, right: GroupedTrip) => number> = {
   current: byStart,
   upcoming: byStart,
   undated: (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
   past: (left, right) => compareText(right.endDate ?? "", left.endDate ?? ""),
 };
 
+export type TripGroup<T> = { status: TripStatus; trips: T[] };
+
 /** Non-empty groups in the order a traveller needs them; the nearest trip leads each one. */
-export function groupTrips(trips: readonly TripSummary[], today: string): { status: TripStatus; trips: TripSummary[] }[] {
+export function groupTrips<T extends GroupedTrip>(trips: readonly T[], today: string): TripGroup<T>[] {
   return STATUS_ORDER
     .map((status) => ({
       status,
@@ -88,8 +93,8 @@ export function plannedItemsBeyond(trip: Pick<TripDetails, "days">, dayCount: nu
   return trip.days.reduce((count, day) => (day.dayNumber > dayCount ? count + day.items.length : count), 0);
 }
 
-const NOT_FOUND_CODES = ["destination-not-found", "day-not-found", "item-not-found", "place-not-found"] as const;
-const CONFLICT_CODES = ["trip-limit", "destination-limit", "item-limit", "stale-itinerary"] as const;
+const NOT_FOUND_CODES = ["destination-not-found", "day-not-found", "item-not-found", "place-not-found", "expense-not-found"] as const;
+const CONFLICT_CODES = ["trip-limit", "destination-limit", "item-limit", "stale-itinerary", "expense-limit"] as const;
 
 export function tripProblem(status: number, body: unknown): TripProblem {
   if (status === 401 || status === 403) return { kind: "session" };

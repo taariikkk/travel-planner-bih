@@ -1,0 +1,37 @@
+/* Rows of the budget overview. The page around them, its groups and its empty state follow the trips list
+   (trips.module.css). */
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows > li { border-bottom: 1px solid var(--hairline); }
+.rows > li:first-child .row { padding-top: 6px; }
+.row { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 8px clamp(20px, 2.6vw, 36px); padding: 26px 0; }
+.row:has(.rowLink:focus-visible) { outline: 2px solid var(--jade); outline-offset: 4px; border-radius: 16px; }
+/* The name comes first for readers and keyboards, the bridge first for the eye. */
+.rowGauge { order: -1; }
+.rowBody { display: grid; gap: 6px; min-width: 0; }
+.rowTitle { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(23px, 2.2vw, 31px); line-height: 1.12; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.rowLink::after { content: ""; position: absolute; z-index: 1; inset: 0; }
+.row .rowLink:focus-visible { outline: none; }
+.rowLink span {
+  padding-bottom: 3px; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0% 1px;
+  transition: background-size .8s var(--ease-out);
+}
+.rowLink:hover span { background-size: 100% 1px; }
+.rowDates { margin: 0; color: var(--mist); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.rowAmount { margin: 0; font-size: 16px; line-height: 1.45; text-align: right; font-variant-numeric: tabular-nums; }
+.rowAmount[data-empty] { color: var(--stone); }
+.rowEur { display: block; color: var(--stone); font-size: 13px; }
+
+/* ---------- No trips yet: the bridge that waits for a plan ---------- */
+.empty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 40px clamp(40px, 6vw, 104px); margin-top: clamp(56px, 9vh, 104px); }
+.emptyGauge { order: 1; }
+
+@media (max-width: 719px) {
+  .row { grid-template-columns: 84px minmax(0, 1fr); }
+  .rowGauge { align-self: start; }
+  .rowAmount { grid-column: 2; text-align: left; }
+  .empty { grid-template-columns: minmax(0, 1fr); }
+  .emptyGauge { order: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rowLink span { transition: none; }
+}

@@ -160,6 +160,29 @@ export type TripRequest = {
   removePlannedDays: boolean;
 };
 
+export type ExpenseCategory = "accommodation" | "food" | "transport" | "activities" | "other";
+
+export type Expense = { id: string; category: ExpenseCategory; amountKm: number; description: string | null; createdAt: string };
+
+export type CategoryTotal = { category: ExpenseCategory; amountKm: number };
+
+/** One trip of GET /api/budgets. `plannedKm` is null while the trip has no plan. */
+export type TripBudgetSummary = Pick<TripSummary, "title" | "startDate" | "endDate" | "dayCount" | "updatedAt"> & {
+  tripId: string;
+  plannedKm: number | null;
+  totalKm: number;
+};
+
+/** GET /api/trips/{id}/budget, also the answer to every change. `byCategory` holds all categories, `expenses` newest first. */
+export type TripBudget = Omit<TripBudgetSummary, "updatedAt"> & {
+  travelers: number;
+  byCategory: CategoryTotal[];
+  expenses: Expense[];
+};
+
+/** Body of POST and PUT for one expense. */
+export type ExpenseRequest = { category: ExpenseCategory; amountKm: number; description: string | null };
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5138";
 
 // Not `async`: an async wrapper subscribes to fetch's promise one microtask late,

@@ -49,14 +49,16 @@ export function isProtectedPath(pathname: string): boolean {
 }
 
 /** Routes already moved to the night "Tok" design; add a route here when it is redesigned. */
-const nightRoutes = ["/", "/explore", "/recommendations", "/login", "/register", "/settings", "/trips"];
+const nightRoutes = ["/", "/explore", "/recommendations", "/login", "/register", "/settings", "/trips", "/budget"];
 /** A single destination page, e.g. /destinations/mostar. */
 const destinationRoute = /^\/destinations\/[^/]+$/;
 /** A single trip page, e.g. /trips/{id}. */
 const tripRoute = /^\/trips\/[^/]+$/;
+/** The budget of a single trip, e.g. /trips/{id}/budget. */
+const tripBudgetRoute = /^\/trips\/[^/]+\/budget$/;
 
 export function isNightRoute(pathname: string): boolean {
-  return nightRoutes.includes(pathname) || destinationRoute.test(pathname) || tripRoute.test(pathname);
+  return nightRoutes.includes(pathname) || destinationRoute.test(pathname) || tripRoute.test(pathname) || tripBudgetRoute.test(pathname);
 }
 
 /** Login and register fill the whole screen; they carry the brand and the language switch themselves. */
@@ -66,8 +68,9 @@ export function hasSiteHeader(pathname: string): boolean {
   return !bareRoutes.includes(pathname);
 }
 
-/** Whether a navigation link points at the current page; destination pages belong to explore. */
+/** Whether a navigation link points at the current page; destination pages belong to explore, a trip's budget to the budgets. */
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/explore") return pathname === href || pathname.startsWith("/destinations/");
+  if (tripBudgetRoute.test(pathname)) return href === "/budget";
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }

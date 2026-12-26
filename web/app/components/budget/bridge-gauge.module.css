@@ -1,0 +1,31 @@
+/* The bridge fades into its banks on both sides. The water moves through its paths (bridge-gauge.tsx), so nothing here animates. */
+.gauge {
+  display: block; width: 100%; height: auto; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 11%, #000 89%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 11%, #000 89%, transparent);
+}
+.gauge path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.gauge .stone { fill: var(--night-high); stroke: rgb(236 230 218 / 26%); stroke-width: 1.2; }
+/* A dash across the whole ring is the joint between two of its stones. */
+.gauge .joints { stroke: rgb(236 230 218 / 20%); stroke-width: 18; stroke-linecap: butt; stroke-dasharray: .055 .945; }
+.gauge .edge { stroke: rgb(236 230 218 / 16%); }
+.gauge .arch { stroke: var(--limestone); stroke-width: 2; }
+.gauge .bed { stroke: var(--hairline-strong); }
+
+.shallow { stop-color: var(--jade); stop-opacity: .62; }
+.deep { stop-color: var(--jade-deep); stop-opacity: .3; }
+.gauge .surface { stroke: var(--jade); stroke-width: 2.4; }
+.gauge .depth { stroke: rgb(93 193 172 / 42%); }
+.gauge .flood { fill: rgb(93 193 172 / 34%); }
+
+/* No plan yet: only where the bridge would stand. */
+.gauge:not([data-plan]) :is(.joints, .edge) { display: none; }
+.gauge:not([data-plan]) .stone { fill: none; stroke: var(--hairline); }
+.gauge:not([data-plan]) .arch { stroke: var(--stone); stroke-dasharray: 7 11; }
+
+/* In a row of the overview: the shape alone, with lines that hold at this size. */
+.gauge[data-size="sm"] :is(.joints, .edge, .depth) { display: none; }
+.gauge[data-size="sm"] .arch { stroke-width: 6; }
+.gauge[data-size="sm"] .surface { stroke-width: 7; }
+.gauge[data-size="sm"] :is(.stone, .bed) { stroke-width: 4; }
+.gauge[data-size="sm"]:not([data-plan]) .arch { stroke-dasharray: 20 26; }

@@ -67,6 +67,11 @@ test("groupTrips orders groups and trips", () => {
   ]);
 });
 
+test("groupTrips also groups the budgets of trips", () => {
+  const budget = { tripId: "a", title: "a", startDate: null, endDate: null, dayCount: 3, plannedKm: null, totalKm: 12.4, updatedAt: "2027-05-01T10:00:00Z" };
+  assert.deepEqual(groupTrips([budget], TODAY), [{ status: "undated", trips: [budget] }]);
+});
+
 test("groupTrips puts trips under way first and the latest past trip on top", () => {
   const groups = groupTrips([
     trip("past-old", "2027-01-01", "2027-01-03"),
@@ -119,6 +124,11 @@ test("tripProblem tells apart what changed under an itinerary", () => {
   // A code only counts with its own status.
   assert.deepEqual(tripProblem(404, { code: "stale-itinerary" }), { kind: "not-found" });
   assert.deepEqual(tripProblem(409, { code: "item-not-found" }), { kind: "unknown" });
+});
+
+test("tripProblem tells apart what changed under a budget", () => {
+  assert.deepEqual(tripProblem(404, { code: "expense-not-found" }), { kind: "expense-not-found" });
+  assert.deepEqual(tripProblem(409, { code: "expense-limit" }), { kind: "expense-limit" });
 });
 
 test("tripProblem falls back to unknown", () => {

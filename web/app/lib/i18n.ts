@@ -108,9 +108,41 @@ export function formatMonths(months: readonly number[] | null | undefined, langu
   return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(labels);
 }
 
+/** German writes numbers like Bosnian, for browsers without Bosnian; they would fall back to their own language. */
+const numberLocales: Record<Language, string[]> = { bs: ["bs-BA", "de-DE"], en: ["en-GB"] };
+const amountFormats = (language: Language) => ({
+  whole: new Intl.NumberFormat(numberLocales[language], { maximumFractionDigits: 0 }),
+  cents: new Intl.NumberFormat(numberLocales[language], { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+});
+const amountNumbers: Record<Language, ReturnType<typeof amountFormats>> = { bs: amountFormats("bs"), en: amountFormats("en") };
+
+/** The number alone, "1.250,50" or "24": for a field whose label names the currency. */
+export function formatAmount(amount: number, language: Language, cents: "auto" | "always" = "auto"): string {
+  const { whole, cents: withCents } = amountNumbers[language];
+  return (cents === "auto" && Number.isInteger(amount) ? whole : withCents).format(amount);
+}
+
+/** "412 KM", "1.250,50 KM"; in English "1,250.50 BAM". `always` keeps ",00", for amounts one below another. */
+export function formatKm(amount: number, language: Language, cents: "auto" | "always" = "auto"): string {
+  return `${formatAmount(amount, language, cents)} ${text[language].destinationPage.story.currency}`;
+}
+
+/** An amount that is already in EUR (`toEur`): "409,03 €", in English "€409.03". */
+export function formatEur(eur: number, language: Language): string {
+  const amount = formatAmount(eur, language, "always");
+  return language === "bs" ? `${amount} €` : `€${amount}`;
+}
+
+/** "412,40 od 800 KM", or "412,40 KM, bez plana"; before any expense just "bez plana". */
+export function formatPlanUse(totalKm: number, plannedKm: number | null, language: Language): string {
+  const { noPlan, ofPlan } = text[language].budget;
+  if (plannedKm !== null) return ofPlan(formatAmount(totalKm, language), formatKm(plannedKm, language));
+  return totalKm > 0 ? `${formatKm(totalKm, language)}, ${noPlan}` : noPlan;
+}
+
 /** A KM (BAM) range per the language: "45–80 KM" in Bosnian, "45–80 BAM" in English. */
 export function formatKmRange(range: { min: number; max: number }, language: Language): string {
-  const number = new Intl.NumberFormat(language === "bs" ? "bs-BA" : "en-GB", { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(numberLocales[language], { maximumFractionDigits: 2 });
   const amount = range.min === range.max ? number.format(range.max) : `${number.format(range.min)}–${number.format(range.max)}`;
   return `${amount} ${text[language].destinationPage.story.currency}`;
 }
@@ -143,7 +175,7 @@ export const text = {
   bs: {
     navigation: { how: "Kako funkcioniše", publicExplore: "Istraži", explore: "Istraži", login: "Prijava", register: "Kreiraj račun", dashboard: "Pregled", recommendations: "Preporuke", trips: "Putovanja", budget: "Budžet", settings: "Postavke", main: "Glavna navigacija", menu: "Otvori navigaciju", closeMenu: "Zatvori navigaciju", logout: "Odjavi se", loading: "Provjeravamo prijavu…", home: "Početna", menuLabel: "Meni", account: "Meni računa" },
     site: { data: "Podaci: Wikidata, Wikipedia i OpenStreetMap", photos: "Fotografije: Unsplash i Wikimedia Commons" },
-    pages: { dashboard: { number: "01 — PREGLED", title: ["Tvoja putovanja,", "na jednom mjestu."], description: "Ovdje ćeš uskoro vidjeti nadolazeća putovanja, itinerer i sačuvana mjesta.", action: "Pronađi preporuke" }, budget: { number: "03 — BUDŽET", title: ["Jasan pregled,", "bez iznenađenja."], description: "Praćenje troškova u KM i opcioni prikaz u EUR bit će dostupni uz itinerer.", action: "Pogledaj putovanja" }, explore: { number: "01 — ISTRAŽI", title: ["Cijela BiH,", "bliže nego što misliš."], description: "Pretraga svih destinacija uskoro stiže. Do tada pronađi mjesta kroz preporuke po svojoj mjeri.", action: "Pronađi preporuke" } },
+    pages: { dashboard: { number: "01 — PREGLED", title: ["Tvoja putovanja,", "na jednom mjestu."], description: "Ovdje ćeš uskoro vidjeti nadolazeća putovanja, itinerer i sačuvana mjesta.", action: "Pronađi preporuke" }, explore: { number: "01 — ISTRAŽI", title: ["Cijela BiH,", "bliže nego što misliš."], description: "Pretraga svih destinacija uskoro stiže. Do tada pronađi mjesta kroz preporuke po svojoj mjeri.", action: "Pronađi preporuke" } },
     settings: { title: ["Tvoj profil,", "tvoj način putovanja."], description: "Uredi ime i interesovanja koja koristimo za preporuke.", name: "Ime za prikaz", email: "Email", emailHint: "Email je tvoja prijava i ovdje se ne mijenja.", interests: "Interesovanja", interestsHint: "Odaberi sve što te privlači. Po njima se rangiraju preporuke.", selectedCount: (count: number) => (count === 0 ? "Ništa nije odabrano" : `Odabrano: ${count}`), save: "Sačuvaj promjene", saving: "Spremamo…", saved: "Promjene su sačuvane.", loadError: "Postavke trenutno nisu dostupne. Osvježi stranicu ili se prijavi ponovo.", saveError: "Promjene nisu sačuvane." },
     trips: {
       title: ["Putovanja", "koja čekaju put."],
@@ -414,6 +446,85 @@ export const text = {
           noSaved: "Još nemaš sačuvanih mjesta. Sačuvaj ih na stranici destinacije.",
           freeHint: "Nije na listi? Dodaj slobodnu stavku.",
           freeIdeas: ["Ručak", "Kafa", "Odmor", "Kupovina"],
+        },
+      },
+    },
+    budget: {
+      title: ["Budžet", "svakog putovanja."],
+      description: "Koliko je planirano, koliko potrošeno i koliko još ostaje.",
+      loading: "Učitavamo budžet…",
+      loadError: "Budžet trenutno ne možemo učitati.",
+      retry: "Pokušaj ponovo",
+      emptyTitle: ["Još nema putovanja,", "pa ni troškova."],
+      emptyText: "Kreiraj putovanje, a njegov budžet će se pojaviti ovdje.",
+      emptyAction: "Otvori putovanja",
+      name: "Budžet",
+      noPlan: "bez plana",
+      ofPlan: (total: string, plan: string) => `${total} od ${plan}`,
+      categories: { accommodation: "Smještaj", food: "Hrana", transport: "Prijevoz", activities: "Aktivnosti", other: "Ostalo" },
+      percent: (share: number) => (share === 0 ? "<1 %" : `${share} %`),
+      details: {
+        /** Follows the total, so the two read as one sentence. */
+        spentOf: (plan: string) => `potrošeno od ${plan}`,
+        spentSoFar: "potrošeno do sada",
+        left: (amount: string) => `Ostalo ${amount}`,
+        spent: "Plan je tačno potrošen",
+        over: (amount: string) => `Plan je probijen za ${amount}`,
+        perPerson: (amount: string) => `${amount} po osobi`,
+        add: "Dodaj trošak",
+        setPlan: "Postavi plan",
+        editPlan: "Izmijeni plan",
+        withEur: "Uz EUR",
+        byCategory: "Po kategorijama",
+        expenses: "Troškovi",
+        noExpenses: "Još nema troškova. Upiši prvi čim nešto platiš.",
+        expenseGone: "Ovaj trošak je u međuvremenu obrisan.",
+      },
+      said: {
+        added: (what: string) => `Dodano: ${what}.`,
+        changed: (what: string) => `Izmijenjeno: ${what}.`,
+        removed: (what: string) => `Obrisano: ${what}.`,
+        planSet: (amount: string) => `Plan je ${amount}.`,
+        planRemoved: "Plan je uklonjen.",
+        none: (total: string) => `Ukupno ${total}.`,
+        left: (total: string, amount: string) => `Ukupno ${total}, ostalo ${amount}.`,
+        spent: (total: string) => `Ukupno ${total}, plan je tačno potrošen.`,
+        over: (total: string, amount: string) => `Ukupno ${total}, plan je probijen za ${amount}.`,
+      },
+      form: {
+        addTitle: "Novi trošak",
+        editTitle: "Izmijeni trošak",
+        amount: "Iznos u KM",
+        amountHint: "Npr. 24 ili 12,50",
+        category: "Kategorija",
+        description: "Opis, ako želiš",
+        descriptionPlaceholder: "Npr. ručak u Mostaru",
+        save: "Sačuvaj trošak",
+        saving: "Spremamo…",
+        cancel: "Odustani",
+        delete: "Obriši",
+        deleteTitle: "Obrisati trošak?",
+        deleteText: (what: string) => `Iz budžeta se briše: ${what}. Ovo se ne može vratiti.`,
+        deleteConfirm: "Obriši trošak",
+        deleting: "Brišemo…",
+        keep: "Zadrži trošak",
+        planTitle: "Plan za putovanje",
+        planText: "Koliko ukupno želiš potrošiti, za sve putnike zajedno.",
+        savePlan: "Sačuvaj plan",
+        removePlan: "Ukloni plan",
+        errors: {
+          empty: "Upiši iznos.",
+          format: "Upiši iznos brojevima, npr. 24 ili 12,50.",
+          decimals: "Iznos može imati najviše dvije decimale.",
+          range: (min: string, max: string) => `Iznos može biti od ${min} do ${max}.`,
+          category: "Odaberi kategoriju.",
+          invalid: "Provjeri unesene podatke i pokušaj ponovo.",
+          expenseLimit: "Ovo putovanje ima 500 troškova, koliko najviše može. Obriši neki pa pokušaj ponovo.",
+          tripGone: "Ovo putovanje više ne postoji.",
+          notSaved: "Trošak nije sačuvan. Pokušaj ponovo.",
+          unsure: "Nema odgovora, pa ne znamo da li je trošak sačuvan. Pokušaj ponovo: prvo provjeravamo, pa se neće upisati dvaput.",
+          notDeleted: "Trošak nije obrisan. Pokušaj ponovo.",
+          planNotSaved: "Plan nije sačuvan. Pokušaj ponovo.",
         },
       },
     },
@@ -720,7 +831,7 @@ export const text = {
   en: {
     navigation: { how: "How it works", publicExplore: "Explore", explore: "Explore", login: "Log in", register: "Create account", dashboard: "Overview", recommendations: "Recommendations", trips: "Trips", budget: "Budget", settings: "Settings", main: "Main navigation", menu: "Open navigation", closeMenu: "Close navigation", logout: "Log out", loading: "Checking your session…", home: "Home", menuLabel: "Menu", account: "Account menu" },
     site: { data: "Data: Wikidata, Wikipedia and OpenStreetMap", photos: "Photos: Unsplash and Wikimedia Commons" },
-    pages: { dashboard: { number: "01 — OVERVIEW", title: ["Your travels,", "all in one place."], description: "Your upcoming trips, itinerary, and saved places will appear here soon.", action: "Find recommendations" }, budget: { number: "03 — BUDGET", title: ["A clear overview,", "without surprises."], description: "Expense tracking in BAM with an optional EUR view will arrive with the itinerary.", action: "View trips" }, explore: { number: "01 — EXPLORE", title: ["All of BiH,", "closer than you think."], description: "Search across every destination is coming soon. Until then, discover places through recommendations tailored to you.", action: "Find recommendations" } },
+    pages: { dashboard: { number: "01 — OVERVIEW", title: ["Your travels,", "all in one place."], description: "Your upcoming trips, itinerary, and saved places will appear here soon.", action: "Find recommendations" }, explore: { number: "01 — EXPLORE", title: ["All of BiH,", "closer than you think."], description: "Search across every destination is coming soon. Until then, discover places through recommendations tailored to you.", action: "Find recommendations" } },
     settings: { title: ["Your profile,", "your way to travel."], description: "Edit your name and the interests we use for recommendations.", name: "Display name", email: "Email", emailHint: "Your email is how you sign in, so it cannot be changed here.", interests: "Interests", interestsHint: "Choose everything that appeals to you. Recommendations are ranked by them.", selectedCount: (count: number) => (count === 0 ? "Nothing selected" : `Selected: ${count}`), save: "Save changes", saving: "Saving…", saved: "Your changes have been saved.", loadError: "Settings are currently unavailable. Refresh the page or sign in again.", saveError: "Your changes could not be saved." },
     trips: {
       title: ["Trips", "waiting for the road."],
@@ -991,6 +1102,84 @@ export const text = {
           noSaved: "You have no saved places yet. Save them on a destination page.",
           freeHint: "Not on the list? Add a free item.",
           freeIdeas: ["Lunch", "Coffee", "A rest", "Shopping"],
+        },
+      },
+    },
+    budget: {
+      title: ["The budget", "of every trip."],
+      description: "What you planned, what you have spent and what is still left.",
+      loading: "Loading the budget…",
+      loadError: "We cannot load the budget right now.",
+      retry: "Try again",
+      emptyTitle: ["No trips yet,", "so no expenses either."],
+      emptyText: "Create a trip and its budget will appear here.",
+      emptyAction: "Open trips",
+      name: "Budget",
+      noPlan: "no plan",
+      ofPlan: (total: string, plan: string) => `${total} of ${plan}`,
+      categories: { accommodation: "Accommodation", food: "Food", transport: "Transport", activities: "Activities", other: "Other" },
+      percent: (share: number) => (share === 0 ? "<1%" : `${share}%`),
+      details: {
+        spentOf: (plan: string) => `spent of ${plan}`,
+        spentSoFar: "spent so far",
+        left: (amount: string) => `${amount} left`,
+        spent: "The plan is spent exactly",
+        over: (amount: string) => `${amount} over the plan`,
+        perPerson: (amount: string) => `${amount} per person`,
+        add: "Add an expense",
+        setPlan: "Set a plan",
+        editPlan: "Change the plan",
+        withEur: "With EUR",
+        byCategory: "By category",
+        expenses: "Expenses",
+        noExpenses: "No expenses yet. Add the first one as soon as you pay for something.",
+        expenseGone: "This expense was deleted in the meantime.",
+      },
+      said: {
+        added: (what: string) => `Added: ${what}.`,
+        changed: (what: string) => `Changed: ${what}.`,
+        removed: (what: string) => `Deleted: ${what}.`,
+        planSet: (amount: string) => `The plan is ${amount}.`,
+        planRemoved: "The plan is removed.",
+        none: (total: string) => `${total} in total.`,
+        left: (total: string, amount: string) => `${total} in total, ${amount} left.`,
+        spent: (total: string) => `${total} in total, the plan is spent exactly.`,
+        over: (total: string, amount: string) => `${total} in total, ${amount} over the plan.`,
+      },
+      form: {
+        addTitle: "New expense",
+        editTitle: "Edit the expense",
+        amount: "Amount in BAM",
+        amountHint: "E.g. 24 or 12.50",
+        category: "Category",
+        description: "Description, if you like",
+        descriptionPlaceholder: "E.g. lunch in Mostar",
+        save: "Save the expense",
+        saving: "Saving…",
+        cancel: "Cancel",
+        delete: "Delete",
+        deleteTitle: "Delete the expense?",
+        deleteText: (what: string) => `This removes it from the budget: ${what}. It cannot be undone.`,
+        deleteConfirm: "Delete the expense",
+        deleting: "Deleting…",
+        keep: "Keep the expense",
+        planTitle: "Plan for the trip",
+        planText: "How much you want to spend altogether, for all travellers.",
+        savePlan: "Save the plan",
+        removePlan: "Remove the plan",
+        errors: {
+          empty: "Enter an amount.",
+          format: "Enter the amount in numbers, e.g. 24 or 12.50.",
+          decimals: "An amount can have at most two decimals.",
+          range: (min: string, max: string) => `An amount can be from ${min} to ${max}.`,
+          category: "Choose a category.",
+          invalid: "Check the details and try again.",
+          expenseLimit: "This trip has 500 expenses, the most it can keep. Delete one and try again.",
+          tripGone: "This trip no longer exists.",
+          notSaved: "The expense was not saved. Try again.",
+          unsure: "There is no answer, so we do not know if the expense was saved. Try again: we check first, so it is not added twice.",
+          notDeleted: "The expense was not deleted. Try again.",
+          planNotSaved: "The plan was not saved. Try again.",
         },
       },
     },

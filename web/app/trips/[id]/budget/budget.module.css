@@ -1,0 +1,106 @@
+/* The budget of one trip in the "Tok" night design: the bridge beside its figures, then the categories beside the
+   expenses. The forms wear the trip form's fields (trip-form.module.css). */
+.page {
+  position: relative; min-height: 100svh; overflow-x: clip; padding: calc(var(--header-space, 88px) + 28px) var(--page-gutter) clamp(72px, 11vh, 136px);
+  background: radial-gradient(50% 480px at 12% 40px, rgb(93 193 172 / 7%), transparent 70%), var(--night);
+  color: var(--limestone); font-family: var(--font-body);
+}
+.inner { width: 100%; max-width: 1240px; margin-inline: auto; }
+
+.back { display: inline-flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; color: var(--mist); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; transition: color .4s var(--ease-out); }
+.back span { min-width: 0; }
+.back svg { flex: none; transition: transform .5s var(--ease-out); }
+.back:hover { color: var(--limestone); }
+.back:hover svg { transform: translateX(-4px); }
+.title { margin: 16px 0 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(34px, 4.2vw, 60px); line-height: 1.04; letter-spacing: -.04em; }
+
+/* ---------- The bridge and the figures ---------- */
+.overview, .details { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px clamp(40px, 6vw, 96px); }
+.overview { align-items: center; margin-top: clamp(20px, 4vh, 44px); }
+.figures { container-type: inline-size; min-width: 0; }
+.figures p { margin: 0; }
+/* As large as the column allows for this many characters. */
+.total {
+  font-family: var(--font-editorial); font-size: min(clamp(52px, 6vw, 88px), calc(168cqi / var(--chars))); line-height: 1;
+  letter-spacing: -.04em; white-space: nowrap; font-variant-numeric: lining-nums;
+}
+.figures .totalEur { margin-top: 10px; color: var(--stone); font-size: 19px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.figures .of { margin-top: 10px; color: var(--mist); font-size: 17px; line-height: 1.5; }
+.figures .standing { margin-top: 22px; font-family: var(--font-editorial); font-size: clamp(22px, 2vw, 27px); line-height: 1.25; letter-spacing: -.015em; }
+/* No red in the palette: over the plan is said in words, with the mark the forms use for a wrong field. */
+.standing[data-kind="over"]::before { content: "! "; font-weight: 600; }
+.figures .each { margin-top: 6px; color: var(--stone); font-size: 15px; line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
+
+.toggle {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--mist); font: 400 14px/1.2 var(--font-body); transition: color .4s var(--ease-out), background-color .4s var(--ease-out);
+}
+.toggle:hover { background: var(--night-high); color: var(--limestone); }
+.toggle[aria-pressed="true"] { color: var(--limestone); }
+/* A ring that closes into a dot, so a choice does not depend on colour alone. */
+.mark { flex: none; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 50%; transition: background-color .35s var(--ease-out); }
+.toggle[aria-pressed="true"] .mark { border-color: var(--jade); background: var(--jade); }
+
+/* ---------- Categories and expenses ---------- */
+.details { align-items: start; margin-top: clamp(56px, 9vh, 104px); padding-top: 36px; border-top: 1px solid var(--hairline); }
+.heading { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(24px, 2.2vw, 30px); line-height: 1.15; letter-spacing: -.02em; scroll-margin-top: calc(var(--chrome-top, 88px) + 24px); }
+.heading:focus { outline: none; }
+.amount { flex: none; font-size: 16px; line-height: 1.4; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.amountEur { display: block; color: var(--stone); font-size: 13px; }
+
+.categories, .expenses { margin: 0; padding: 0; list-style: none; }
+.categories { display: grid; gap: 24px; margin-top: 26px; }
+.category { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 10px 18px; }
+.categoryName { min-width: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.percent { color: var(--stone); font-size: 14px; font-variant-numeric: tabular-nums; }
+.category .amount { grid-column: 3; min-width: 11ch; }
+.category[data-empty] { color: var(--stone); }
+.bar { position: relative; grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 4px; background: rgb(93 193 172 / 13%); }
+.bar::before {
+  content: ""; position: absolute; inset: 0; border-radius: 4px; background: var(--jade);
+  transform: translateX(calc((var(--share) - 100) * 1%)); transition: transform 1.1s var(--ease-out);
+}
+
+.notice { margin: 14px 0 0; font-size: 15px; line-height: 1.55; }
+.notice:empty { display: none; }
+.empty { max-width: 34ch; margin: 22px 0 0; color: var(--mist); font-size: 16px; line-height: 1.65; }
+.expenses { margin-top: 12px; }
+.expense {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--hairline);
+  background: transparent; color: var(--limestone); font: 400 16px/1.4 var(--font-body); text-align: left; transition: border-color .4s var(--ease-out);
+}
+.expense:hover { border-color: var(--jade); }
+.expenseName { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.expenseCategory { display: block; color: var(--stone); font-size: 13px; }
+.open { flex: none; color: var(--stone); transition: transform .5s var(--ease-out), color .4s var(--ease-out); }
+.expense:hover .open { color: var(--jade); transform: translateX(3px); }
+
+/* ---------- In the forms ---------- */
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.choice {
+  position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 20px 0 16px; cursor: pointer;
+  border: 1px solid var(--hairline-strong); border-radius: 999px; color: var(--mist); font-size: 14px; line-height: 1;
+  transition: color .35s var(--ease-out), border-color .35s var(--ease-out), background-color .35s var(--ease-out);
+}
+.choice:hover { border-color: rgb(236 230 218 / 40%); color: var(--limestone); }
+/* Over the whole pill, so the browser scrolls to it and touch finds it, but unseen. */
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--jade); background: var(--jade); color: var(--night); }
+.choice:has(input:checked) .mark { background: currentColor; }
+.choice:has(input:focus-visible) { outline: 2px solid var(--jade); outline-offset: 3px; }
+.question { overflow-wrap: anywhere; }
+.delete { margin-left: auto; }
+
+@media (max-width: 959px) {
+  .page { padding-top: calc(var(--header-space, 72px) + 16px); }
+  .title { margin-top: 8px; }
+  .overview, .details { grid-template-columns: minmax(0, 1fr); }
+  .overview { gap: 28px; }
+}
+@media (max-width: 480px) {
+  .delete { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .back, .back svg, .toggle, .mark, .bar::before, .expense, .open, .choice { transition: none; }
+}

@@ -3,10 +3,10 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../../components/auth-provider";
 import { useLanguage } from "../../components/language-provider";
-import { MagneticButton, MagneticLink } from "../../components/tok/magnetic-link";
+import { MagneticButton } from "../../components/tok/magnetic-link";
 import { easeOutExpo, LINE_HIDDEN } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
 import { TripArch } from "../../components/trips/trip-arch";
@@ -21,6 +21,8 @@ import { type RemovedDays, saveTripEdit, type TripFormProblem } from "../../lib/
 import { changeItinerary, getDayRoute, getTrip, updateTrip, useSessionExpiry } from "../trip-api";
 import { DeleteTripDialog } from "./delete-trip-dialog";
 import { Itinerary } from "./itinerary";
+import { TripBudgetLine } from "./trip-budget-line";
+import { MissingTrip, TripState } from "./trip-state";
 import styles from "./trip.module.css";
 
 type Load = { status: "loading" | "error" | "not-found" } | { status: "ready"; sync: ItinerarySync; routes: DayRoutes };
@@ -77,23 +79,6 @@ export function TripView({ id, mapToken }: { id: string; mapToken: string | null
     );
   }
   return <main className={styles.state}><p role="status">{labels.details.loading}</p></main>;
-}
-
-function TripState({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <main className={styles.state}>
-      <div className={styles.stateCopy}>
-        {/* The alert wraps the heading: a role on the heading itself would replace it. */}
-        <div role="alert"><h1>{title}</h1></div>
-        {children}
-      </div>
-    </main>
-  );
-}
-
-function MissingTrip() {
-  const labels = text[useLanguage()].trips.details;
-  return <TripState title={labels.notFound}><MagneticLink href="/trips">{labels.back}</MagneticLink></TripState>;
 }
 
 type ScreenProps = { id: string; token: string; mapToken: string | null; sync: ItinerarySync; routes: DayRoutes; onSessionExpired(): void };
@@ -186,6 +171,7 @@ function TripScreen({ id, token, mapToken, sync, routes, onSessionExpired }: Scr
                 ))}
               </ol>
             ) : <p className={styles.travelers}>{labels.noDestinations}</p>}
+            <TripBudgetLine id={id} token={token} />
             <div className={styles.actions}>
               <MagneticButton variant="ghost" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("edit"); }}>{labels.details.edit}</MagneticButton>
               <MagneticButton variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("delete"); }}>{labels.details.delete}</MagneticButton>
