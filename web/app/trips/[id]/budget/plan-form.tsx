@@ -5,11 +5,11 @@ import { useLanguage } from "../../../components/language-provider";
 import { MagneticButton } from "../../../components/tok/magnetic-link";
 import tok from "../../../components/tok/tok.module.css";
 import form from "../../../components/trips/trip-form.module.css";
-import { BUDGET_LIMITS, parseKm } from "../../../lib/budget";
+import { BUDGET_LIMITS, type ChangeProblem, parseKm } from "../../../lib/budget";
 import { formatAmount, text } from "../../../lib/i18n";
 import { FormProblem } from "./form-problem";
 import { KmField, kmErrorText } from "./km-field";
-import { type ChangeProblem, useSending } from "./use-sending";
+import { useSending } from "./use-sending";
 
 type Props = {
   plannedKm: number | null;

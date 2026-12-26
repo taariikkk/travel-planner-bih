@@ -37,6 +37,14 @@ test("what is pressed is large enough for a finger", () => {
   assert.ok(Number(rule(".handle").match(/height:\s*(\d+)px/)?.[1]) >= 44);
 });
 
+test("the dialog that adds a stay to a budget keeps to a phone's width and a finger's size", () => {
+  const dialog = readFileSync(new URL("../destinations/[slug]/add-to-plan.module.css", import.meta.url), "utf8").replace(/\/\*[^]*?\*\//g, "");
+  for (const selector of [".otherTrip", ".suggested"]) assert.ok(Number(rule(selector, dialog).match(/min-height:\s*(\d+)px/)?.[1]) >= 44, selector);
+  // The two counters stand beside each other only where both fit; the calculation breaks between its two halves.
+  assert.match(rule(".counts", dialog), /repeat\(auto-fit, minmax\(min\(100%, \d+px\), 1fr\)\)/);
+  assert.match(rule(".cost", dialog), /flex-wrap:\s*wrap/);
+});
+
 test("a long name breaks, a price never does", () => {
   assert.match(rule(".name"), /overflow-wrap:\s*anywhere/);
   for (const selector of [".price", ".eur"]) assert.match(rule(selector), /white-space:\s*nowrap/, selector);

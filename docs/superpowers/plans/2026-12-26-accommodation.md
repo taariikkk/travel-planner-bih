@@ -110,9 +110,11 @@ Test `AccommodationTests.cs`, `ApplicationDbContextModelTests.cs`.
 
 ### Task 10: "Upiši u budžet"
 
-**Files:** Create `web/app/lib/stay-cost.ts`, `add-stay-cost.tsx`; Modify `stay-detail.tsx`, `budget-view.tsx` (izdvojen siguran upis).
+**Files:** Create `web/app/lib/stay-cost.ts`, `stay-cost.test.mjs`, `add-stay-cost.tsx`, `components/trips/stepper.tsx` (izdvojen iz forme putovanja);
+Modify `stay-detail.tsx`, `add-to-plan.tsx`, `add-to-day.tsx`, `trip-chooser.tsx` (zajednički korak "prvo putovanje"), `budget.ts` i
+`trip-api.ts` (izdvojen siguran upis), `budget-view.tsx`.
 
-- [ ] Račun (noći, sobe, sredina raspona), izgubljen odgovor, `expense-limit`, obrisano putovanje, istekla prijava.
+- [x] Račun (noći, sobe, sredina raspona), izgubljen odgovor, `expense-limit`, obrisano putovanje, istekla prijava.
 
 ## PR 4: itinerer (`feature/accommodation-itinerary`)
 

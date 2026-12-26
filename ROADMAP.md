@@ -327,7 +327,7 @@ Dizajn: `docs/superpowers/specs/2026-12-26-accommodation-design.md`.
 - [x] Cijene smještaja i u EUR
 
 **PR 3: budžet**
-- [ ] "Upiši u budžet" iz detalja objekta
+- [x] "Upiši u budžet" iz detalja objekta, na stranici i u panelu mape: noći, sobe i predložen iznos
 
 **PR 4: itinerer**
 - [ ] Smještaj po noći: dan počinje i završava u njemu, u rasporedu, ruti i na mapi

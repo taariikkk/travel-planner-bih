@@ -10,24 +10,27 @@ import { Arrow } from "../../components/tok/arrow";
 import { easeOutExpo } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
 import { TripDialog } from "../../components/trips/trip-dialog";
+import { STAYS_ANCHOR } from "../../lib/accommodations";
 import type { TripSummary } from "../../lib/api";
 import { getAuthModeHref } from "../../lib/auth-return-to";
-import { text } from "../../lib/i18n";
+import { formatKm, text } from "../../lib/i18n";
 import { holdsDestination, TRIP_LIMITS, tripChoices } from "../../lib/trips";
 import { addTripDestination, useSessionExpiry } from "../../trips/trip-api";
 import { dayElementId } from "../../trips/[id]/use-days-on-screen";
+import { AddStayCost, type PricedStay } from "./add-stay-cost";
 import { AddToDay, type PlannedPlace } from "./add-to-day";
 import { type PlannedDestination, TripChooser } from "./trip-chooser";
 import styles from "./add-to-plan.module.css";
 
-type AddedPlace = { placeId: string; trip: TripSummary; dayNumber: number };
+/** What a button adds: the destination of the page or one of its places to a trip, or the price of a stay to its budget. */
+type Adding = { kind: "destination" } | { kind: "place"; place: PlannedPlace } | { kind: "stay"; stay: PricedStay };
+type Added = { trip: TripSummary } & ({ kind: "place"; id: string; dayNumber: number } | { kind: "stay"; id: string; amountKm: number });
 type AddToPlanState = {
   guest: boolean;
   disabled: boolean;
-  /** The last place that was put in a day, until something else is added. */
-  added: AddedPlace | null;
-  /** Without a place it is the destination that is added. */
-  open(opener: HTMLElement, place?: PlannedPlace): void;
+  /** The last place or stay that was added, until something else is. */
+  added: Added | null;
+  open(opener: HTMLElement, adding: Adding): void;
 };
 
 const AddToPlanContext = createContext<AddToPlanState | null>(null);
@@ -39,8 +42,8 @@ function useAddToPlan(): AddToPlanState {
 }
 
 /**
- * One dialog for every "Dodaj u plan" and "Dodaj u dan" button on the page. Guests go to login and come back here;
- * everyone else stays on the page after adding.
+ * One dialog for every "Dodaj u plan", "Dodaj u dan" and "Upiši u budžet" button on the page. Guests go to login and come
+ * back here; everyone else stays on the page after adding.
  */
 export function AddToPlanProvider({ children, ...destination }: PlannedDestination & { children: ReactNode }) {
   const { status } = useAuth();
@@ -48,10 +51,10 @@ export function AddToPlanProvider({ children, ...destination }: PlannedDestinati
   const router = useRouter();
   const reduce = useReducedMotion();
   const titleId = useId();
-  const [adding, setAdding] = useState<"destination" | PlannedPlace | null>(null);
+  const [adding, setAdding] = useState<Adding | null>(null);
   const [savedTrip, setSavedTrip] = useState<TripSummary | null>(null);
-  const [added, setAdded] = useState<AddedPlace | null>(null);
-  /** The trip of the last place, also once its message is gone. */
+  const [added, setAdded] = useState<Added | null>(null);
+  /** The trip of the last place or stay, also once its message is gone. */
   const [lastTrip, setLastTrip] = useState<TripSummary | null>(null);
   /** Set while a trip is being saved: the dialog stays, and no second request starts. */
   const busyRef = useRef(false);
@@ -63,15 +66,15 @@ export function AddToPlanProvider({ children, ...destination }: PlannedDestinati
     guest: status === "guest",
     disabled: status === "checking",
     added,
-    open(opener, place) {
+    open(opener, next) {
       if (status === "guest") {
-        router.push(getAuthModeHref("/login", pagePath));
+        router.push(getAuthModeHref("/login", next.kind === "stay" ? `${pagePath}#${STAYS_ANCHOR}` : pagePath));
         return;
       }
       openerRef.current = opener;
       setSavedTrip(null);
       setAdded(null);
-      setAdding(place ?? "destination");
+      setAdding(next);
     },
   }), [added, pagePath, router, status]);
 
@@ -90,19 +93,32 @@ export function AddToPlanProvider({ children, ...destination }: PlannedDestinati
     if (!busyRef.current) setAdding(null);
   }
 
+  function finish(next: Added) {
+    setAdding(null);
+    setLastTrip(next.trip);
+    setAdded(next);
+  }
+
   return (
     <AddToPlanContext.Provider value={value}>
       {children}
       <TripDialog open={adding !== null} onClose={close} labelledBy={titleId}>
-        {adding === "destination" ? (
+        {adding?.kind === "destination" && (
           <AddDestination
             destination={destination} titleId={titleId} busyRef={busyRef} onClose={close}
             onSaved={(trip) => { setAdding(null); setSavedTrip(trip); }}
           />
-        ) : adding && (
+        )}
+        {adding?.kind === "place" && (
           <AddToDay
-            place={adding} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
-            onAdded={(trip, dayNumber) => { setAdding(null); setLastTrip(trip); setAdded({ placeId: adding.id, trip, dayNumber }); }}
+            place={adding.place} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
+            onAdded={(trip, dayNumber) => finish({ kind: "place", id: adding.place.id, trip, dayNumber })}
+          />
+        )}
+        {adding?.kind === "stay" && (
+          <AddStayCost
+            stay={adding.stay} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
+            onAdded={(trip, amountKm) => finish({ kind: "stay", id: adding.stay.id, trip, amountKm })}
           />
         )}
       </TripDialog>
@@ -134,21 +150,27 @@ export function AddToPlanProvider({ children, ...destination }: PlannedDestinati
 /** Tok pill that opens the shared dialog for the destination of the page. */
 export function AddToPlanButton() {
   const labels = text[useLanguage()].trips.add;
-  return <AddButton label={labels.button} loginRequired={labels.loginRequired} />;
+  return <AddButton adding={{ kind: "destination" }} label={labels.button} loginRequired={labels.loginRequired} />;
 }
 
 /** The same for one place of the destination. */
 export function AddToDayButton({ place }: { place: PlannedPlace }) {
   const labels = text[useLanguage()].trips.add;
-  return <AddButton place={place} label={labels.dayButton} loginRequired={labels.dayLoginRequired} />;
+  return <AddButton adding={{ kind: "place", place: { id: place.id, name: place.name } }} label={labels.dayButton} loginRequired={labels.dayLoginRequired} />;
 }
 
-function AddButton({ place, label, loginRequired }: { place?: PlannedPlace; label: string; loginRequired: string }) {
+/** What one object costs, for the budget of a trip. */
+export function AddStayCostButton({ stay }: { stay: PricedStay }) {
+  const labels = text[useLanguage()].destinationPage.stays.budget;
+  return <AddButton adding={{ kind: "stay", stay }} label={labels.button} loginRequired={labels.loginRequired} />;
+}
+
+function AddButton({ adding, label, loginRequired }: { adding: Adding; label: string; loginRequired: string }) {
   const plan = useAddToPlan();
   return (
     <button
       type="button" className={`${tok.ghost} ${tok.small}`} disabled={plan.disabled} aria-haspopup={plan.guest ? undefined : "dialog"}
-      title={plan.guest ? loginRequired : undefined} onClick={(event) => plan.open(event.currentTarget, place && { id: place.id, name: place.name })}
+      title={plan.guest ? loginRequired : undefined} onClick={(event) => plan.open(event.currentTarget, adding)}
     >
       <span className={tok.buttonLabel}>{label}</span>
       <span className={tok.buttonIcon}>
@@ -166,10 +188,27 @@ export function AddedToDay({ placeId }: { placeId: string }) {
   const { added } = useAddToPlan();
   return (
     <p role="status" className={styles.added}>
-      {added?.placeId === placeId && (
+      {added?.kind === "place" && added.id === placeId && (
         <>
           <span>{labels.dayDone(added.trip.title, added.dayNumber)}</span>
           <Link href={`/trips/${added.trip.id}#${dayElementId(added.dayNumber)}`} className={styles.noticeLink}>{labels.open}<Arrow size={16} /></Link>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** Which budget the stay went to and for how much, beside the stay for the same reason. */
+export function AddedStayCost({ stayId }: { stayId: string }) {
+  const language = useLanguage();
+  const labels = text[language].destinationPage.stays.budget;
+  const { added } = useAddToPlan();
+  return (
+    <p role="status" className={styles.added}>
+      {added?.kind === "stay" && added.id === stayId && (
+        <>
+          <span>{labels.done(added.trip.title, formatKm(added.amountKm, language))}</span>
+          <Link href={`/trips/${added.trip.id}/budget`} className={styles.noticeLink}>{labels.open}<Arrow size={16} /></Link>
         </>
       )}
     </p>

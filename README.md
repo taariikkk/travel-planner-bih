@@ -503,6 +503,10 @@ istoj skali, a granica "do 150 KM" se povlači po njoj. Na mapi su iza prekidač
 "Mjesta / Smještaj". Destinacija bez smještaja upućuje na najbližu koja ga ima, do
 50 km.
 
+"Upiši u budžet" u detaljima objekta predlaže trošak iz broja noći i soba (sredina
+raspona, uz ispisan račun) i upisuje ga u budžet izabranog putovanja. Korisnik iznos
+mijenja prije upisa.
+
 ### Provjera
 
 `dotnet test api.tests/TravelPlanner.Api.Tests.csproj` koristi fiksne HTTP

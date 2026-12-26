@@ -96,6 +96,13 @@ Hotel Story           ━━━━━━━━━━━━━│━━━       
 "Upiši u budžet" u detaljima objekta: putovanje, broj noći i soba (jedna na dva putnika), pa iznos. Predložen je sredina
 raspona, uz ispisan račun, a korisnik ga potvrđuje. Upis ide kroz postojeći `POST /api/trips/{id}/expenses`.
 
+- Noći: dani manje jedan, najmanje jedna, kad putovanje ide samo u tu destinaciju. Sa još nekom destinacijom predložena je jedna
+  noć, jer se ne zna kako su podijeljene.
+- Iznos prati noći i sobe dok ga korisnik ne upiše. Upisan iznos se ne prepisuje, a "Vrati prijedlog" ga vraća na račun.
+- Opis troška je "Hotel Story, 3 noći", a sa više soba i njihov broj. Predugačak naziv se skraćuje (120 znakova).
+- Izgubljen odgovor se provjerava u budžetu prije novog slanja, istom logikom kao na ekranu budžeta.
+- Upis ne dodaje destinaciju u putovanje i ne mijenja plan po danima.
+
 ## Itinerer
 
 Svaki dan pamti gdje se spava **te noći** (`TripDay.AccommodationId`). Dan zato počinje u smještaju prethodne noći, a završava u

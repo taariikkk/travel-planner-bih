@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { type RefObject, useEffect, useEffectEvent, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useEffectEvent, useState } from "react";
 import { useAuth } from "../../components/auth-provider";
 import { useLanguage } from "../../components/language-provider";
 import { MagneticButton } from "../../components/tok/magnetic-link";
 import { TripForm } from "../../components/trips/trip-form";
 import type { TripDetails, TripRequest, TripSummary } from "../../lib/api";
 import { formatTripDates, text } from "../../lib/i18n";
-import { draftFromDestination, localToday, TRIP_LIMITS, type TripChoice, type TripProblem } from "../../lib/trips";
+import { draftFromDestination, localToday, TRIP_LIMITS, type TripChoice, type TripProblem, tripsAhead } from "../../lib/trips";
 import { createTrip, listTrips, useSessionExpiry } from "../../trips/trip-api";
 import styles from "./add-to-plan.module.css";
 
@@ -160,5 +160,47 @@ export function TripChooser({ title, titleId, destination, busyRef, choose, skip
         </>
       )}
     </div>
+  );
+}
+
+type StepProps = Pick<Props, "title" | "titleId" | "destination" | "busyRef" | "onClose"> & {
+  /** Where the last thing from this page went: the next one most likely goes to the same trip. */
+  lastTrip: TripSummary | null;
+  /** What comes after the trip. Both ways lead back to the trips; `onGone` also says that this one was deleted in the meantime. */
+  children(trip: TripSummary, back: { onOther(): void; onGone(): void }): ReactNode;
+};
+
+const offerAll = (trips: readonly TripSummary[], today: string) => tripsAhead(trips, today).map((trip) => ({ trip, state: "available" as const }));
+
+/** First the trip, then what `children` asks about it. */
+export function TripStep({ lastTrip, children, ...chooser }: StepProps) {
+  const { gone } = text[useLanguage()].trips.add;
+  const [trip, setTrip] = useState(lastTrip);
+  /** Null until the traveller comes back from a trip, and then why. */
+  const [returned, setReturned] = useState<string | null>(null);
+
+  function backToTrips(reason: string) {
+    setReturned(reason);
+    setTrip(null);
+  }
+
+  if (trip) return children(trip, { onOther: () => backToTrips(""), onGone: () => backToTrips(gone) });
+  return (
+    <TripChooser
+      {...chooser} choose={offerAll} skipOnly={returned === null} notice={returned ?? ""}
+      onPick={async (picked) => { setTrip(picked); return null; }} onCreated={setTrip}
+    />
+  );
+}
+
+/** The trip that was picked, under the title of the step after it. */
+export function ChosenTrip({ trip, busyRef, onOther }: { trip: Pick<TripSummary, "title" | "startDate" | "endDate" | "dayCount">; busyRef: RefObject<boolean>; onOther(): void }) {
+  const language = useLanguage();
+  return (
+    <p className={styles.chosenTrip}>
+      <span className={styles.tripTitle}>{trip.title}</span>
+      <span className={styles.tripDates}>{formatTripDates(trip.startDate, trip.endDate, trip.dayCount, language)}</span>
+      <button type="button" className={styles.otherTrip} onClick={() => { if (!busyRef.current) onOther(); }}>{text[language].trips.add.otherTrip}</button>
+    </p>
   );
 }

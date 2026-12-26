@@ -10,6 +10,7 @@ import type { Accommodation } from "../../lib/api";
 import { toEur } from "../../lib/budget";
 import { formatDate, formatEurRange, formatKmRange, text, type Language } from "../../lib/i18n";
 import { creditedPhoto } from "../../lib/photo-credit";
+import { AddedStayCost, AddStayCostButton } from "./add-to-plan";
 import { DestinationPhoto } from "./destination-photo";
 import { PlaceIcon } from "./place-detail";
 import { formatDistance } from "./place-format";
@@ -21,7 +22,7 @@ import { sarajevoDate } from "./weather-presentation";
 type FactsProps = {
   stay: Accommodation;
   language: Language;
-  /** Stands between the object's own website and the directions. */
+  /** Stands before the directions. */
   children?: ReactNode;
 };
 
@@ -66,16 +67,20 @@ export function StayFacts({ stay, language, children }: FactsProps) {
         <div><dt>{address}</dt><dd>{stay.address}</dd></div>
         {phoneHref ? <div><dt>{phone}</dt><dd><a href={phoneHref}>{stay.phone}</a></dd></div> : null}
       </dl>
-      <div className={styles.actions}>
-        {site ? <a className={`${tok.primary} ${tok.small}`} href={site} target="_blank" rel="noopener noreferrer">
-          <span className={tok.buttonLabel}>{labels.site}</span>
-          <span className={tok.buttonIcon}><Arrow size={15} /></span>
-        </a> : null}
-        {children}
-        <a className={`${tok.ghost} ${tok.small}`} href={directionsUrl(stay.latitude, stay.longitude)} target="_blank" rel="noopener noreferrer">
-          <span className={tok.buttonLabel}>{directions}</span>
-          <span className={tok.buttonIcon}><Arrow size={15} /></span>
-        </a>
+      <div>
+        <div className={styles.actions}>
+          {site ? <a className={`${tok.primary} ${tok.small}`} href={site} target="_blank" rel="noopener noreferrer">
+            <span className={tok.buttonLabel}>{labels.site}</span>
+            <span className={tok.buttonIcon}><Arrow size={15} /></span>
+          </a> : null}
+          <AddStayCostButton stay={stay} />
+          {children}
+          <a className={`${tok.ghost} ${tok.small}`} href={directionsUrl(stay.latitude, stay.longitude)} target="_blank" rel="noopener noreferrer">
+            <span className={tok.buttonLabel}>{directions}</span>
+            <span className={tok.buttonIcon}><Arrow size={15} /></span>
+          </a>
+        </div>
+        <AddedStayCost stayId={stay.id} />
       </div>
       {location ? <p className={styles.source}><a href={location} target="_blank" rel="noopener noreferrer">{labels.location}</a></p> : null}
     </div>

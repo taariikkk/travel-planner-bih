@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BUDGET_LIMITS, categoryShares, EXPENSE_CATEGORIES, findAdded, parseKm, perPerson, planState, toEur } from "./budget.ts";
+import { BUDGET_LIMITS, categoryShares, createExpenseAdder, EXPENSE_CATEGORIES, findAdded, parseKm, perPerson, planState, toEur } from "./budget.ts";
 import { formatAmount, formatEur, formatKm, formatPlanUse, text } from "./i18n.ts";
 
 const MAX = BUDGET_LIMITS.amountKm;
@@ -83,6 +83,150 @@ test("finds an expense that was saved although its answer was lost", () => {
   // The same lunch from yesterday is not the one that was just sent, and neither is what another tab added.
   assert.equal(findAdded(before, before, lunch), null);
   for (const other of [{ amountKm: 24.5 }, { category: "other" }, { description: "Kafa" }]) assert.equal(findAdded(before, [saved("new", other), saved("old")], lunch), null);
+});
+
+/* ---------- Adding: the one change that must not reach the server twice ---------- */
+
+const HOTEL = { category: "accommodation", amountKm: 355.5, description: "Hotel Story, 3 noći" };
+const LONGER = { ...HOTEL, amountKm: 474, description: "Hotel Story, 4 noći" };
+const LOST = { ok: false, problem: { kind: "unknown" } };
+
+/** A budget on a server whose answers can get lost: `lose` names, per call, what the traveller does not get to see. */
+function server(...lose) {
+  const calls = [];
+  let expenses = [{ id: "old", ...HOTEL, createdAt: "" }];
+  const answer = (name, work) => async (...args) => {
+    calls.push(name);
+    const fate = lose.shift() ?? "answered";
+    if (typeof fate === "object") return { ok: false, problem: fate };
+    if (fate === "unsent") return LOST;
+    const problem = work(...args);
+    if (fate === "lost") return LOST;
+    return problem ? { ok: false, problem } : { ok: true, data: { expenses } };
+  };
+  return {
+    calls,
+    remove: (id) => { expenses = expenses.filter((expense) => expense.id !== id); },
+    added: () => expenses.filter(({ id }) => id !== "old").map(({ amountKm, description }) => [amountKm, description]),
+    api: {
+      read: answer("read", () => {}),
+      send: answer("send", (request) => { expenses = [{ id: `new${calls.length}`, ...request, createdAt: "" }, ...expenses]; }),
+      update: answer("update", (id, request) => {
+        if (!expenses.some((expense) => expense.id === id)) return { kind: "expense-not-found" };
+        expenses = expenses.map((expense) => (expense.id === id ? { ...expense, ...request } : expense));
+      }),
+    },
+  };
+}
+const ONLY_HOTEL = [[355.5, HOTEL.description]];
+const OLD = [{ id: "old", ...HOTEL, createdAt: "" }];
+
+test("an expense is sent once, and the budget is read first only when nobody knows what is in it", async () => {
+  const known = server();
+  assert.equal((await createExpenseAdder(known.api)(HOTEL, OLD)).ok, true);
+  assert.deepEqual(known.calls, ["send"]);
+
+  const unknown = server();
+  const result = await createExpenseAdder(unknown.api)(HOTEL);
+  assert.equal(result.data.expenses.length, 2);
+  assert.deepEqual(unknown.calls, ["read", "send"]);
+  assert.deepEqual(unknown.added(), ONLY_HOTEL);
+});
+
+test("nothing is sent while the budget cannot be read, and the reason is passed on", async () => {
+  for (const problem of [{ kind: "unknown" }, { kind: "not-found" }, { kind: "session" }]) {
+    const { api, calls } = server(problem);
+    assert.deepEqual(await createExpenseAdder(api)(HOTEL), { ok: false, problem });
+    assert.deepEqual(calls, ["read"]);
+  }
+});
+
+test("a refusal is an answer, so there is nothing to look for", async () => {
+  for (const kind of ["expense-limit", "not-found", "session", "invalid"]) {
+    const { api, calls } = server({ kind });
+    assert.deepEqual(await createExpenseAdder(api)(HOTEL, OLD), { ok: false, problem: { kind } });
+    assert.deepEqual(calls, ["send"]);
+  }
+});
+
+test("when the answer is lost, the budget says that the expense is there", async () => {
+  const { api, calls, added } = server("lost");
+  const result = await createExpenseAdder(api)(HOTEL, OLD);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.expenses.length, 2);
+  assert.deepEqual(calls, ["send", "read"]);
+  assert.deepEqual(added(), ONLY_HOTEL);
+});
+
+test("an expense that never reached the server is sent again, after another look", async () => {
+  const { api, calls, added } = server("unsent");
+  const add = createExpenseAdder(api);
+  assert.deepEqual(await add(HOTEL, OLD), LOST);
+  assert.equal((await add(HOTEL, OLD)).ok, true);
+  // A slow server may have saved it after the first look, so a second try always looks again.
+  assert.deepEqual(calls, ["send", "read", "read", "send"]);
+  assert.deepEqual(added(), ONLY_HOTEL);
+});
+
+test("an expense that the server saves after the first look is not added twice", async () => {
+  const slow = server("unsent");
+  const add = createExpenseAdder(slow.api);
+  assert.deepEqual(await add(HOTEL, OLD), LOST);
+  await slow.api.send(HOTEL);
+  assert.equal((await add(HOTEL, OLD)).ok, true);
+  assert.deepEqual(slow.added(), ONLY_HOTEL);
+});
+
+test("while nobody knows, the traveller is told so, and trying again adds nothing twice", async () => {
+  const { api, calls, added } = server("lost", "lost", "lost");
+  const add = createExpenseAdder(api);
+  assert.deepEqual(await add(HOTEL, OLD), { ok: false, problem: { kind: "unsure" } });
+  assert.deepEqual(await add(HOTEL, OLD), { ok: false, problem: { kind: "unsure" } });
+  assert.equal((await add(HOTEL, OLD)).ok, true);
+  assert.deepEqual(calls, ["send", "read", "read", "read"]);
+  assert.deepEqual(added(), ONLY_HOTEL);
+});
+
+test("a trip that is gone or a session that ended is said also after a lost answer", async () => {
+  for (const kind of ["not-found", "session"]) {
+    const { api } = server("lost", { kind });
+    assert.deepEqual(await createExpenseAdder(api)(HOTEL, OLD), { ok: false, problem: { kind } });
+  }
+});
+
+test("a form that says something else by now changes the expense that got through", async () => {
+  const { api, calls, added } = server("lost", "lost");
+  const add = createExpenseAdder(api);
+  await add(HOTEL, OLD);
+  const result = await add(LONGER, OLD);
+  assert.equal(result.data.expenses.find(({ id }) => id !== "old").amountKm, 474);
+  assert.deepEqual(calls, ["send", "read", "read", "update"]);
+  assert.deepEqual(added(), [[474, LONGER.description]]);
+});
+
+test("the expense that got through is handed over when changing it fails, and stays the one that is changed", async () => {
+  const { api, calls, added } = server("lost", "lost", "answered", "unsent");
+  const add = createExpenseAdder(api);
+  await add(HOTEL, OLD);
+  const failed = await add(LONGER, OLD);
+  assert.deepEqual(failed.problem, { kind: "unknown" });
+  assert.equal(failed.found.expense.amountKm, 355.5);
+  assert.equal(failed.found.budget.expenses.length, 2);
+  assert.equal((await add(LONGER, OLD)).ok, true);
+  assert.deepEqual(calls, ["send", "read", "read", "update", "update"]);
+  assert.deepEqual(added(), [[474, LONGER.description]]);
+});
+
+test("an expense that was deleted while it was being changed is added anew", async () => {
+  const gone = server("lost", "lost", "answered", "unsent");
+  const add = createExpenseAdder(gone.api);
+  await add(HOTEL, OLD);
+  await add(LONGER, OLD);
+  gone.remove("new1");
+  assert.deepEqual((await add(LONGER, OLD)).problem, { kind: "unknown" });
+  assert.deepEqual(gone.added(), []);
+  assert.equal((await add(LONGER, OLD)).ok, true);
+  assert.deepEqual(gone.added(), [[474, LONGER.description]]);
 });
 
 test("converts to EUR at the fixed rate", () => {
