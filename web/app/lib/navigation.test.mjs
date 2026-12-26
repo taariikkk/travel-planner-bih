@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAccountItems, getNavigationItems, isActivePath, isNightRoute } from "./navigation.ts";
+import { getAccountItems, getNavigationItems, hasSiteHeader, isActivePath, isNightRoute } from "./navigation.ts";
 
 test("returns public navigation for a signed-out visitor", () => {
   assert.deepEqual(getNavigationItems(false), [
@@ -53,4 +53,9 @@ test("treats destination pages as part of explore and matches nested routes", ()
   assert.equal(isActivePath("/explorer", "/explore"), false);
   assert.equal(isActivePath("/trips/42", "/trips"), true);
   assert.equal(isActivePath("/login", "/"), false);
+});
+
+test("login and register stand without the site header, every other page keeps it", () => {
+  for (const path of ["/login", "/register"]) assert.equal(hasSiteHeader(path), false, path);
+  for (const path of ["/", "/explore", "/settings", "/trips/abc", "/login/extra"]) assert.equal(hasSiteHeader(path), true, path);
 });
