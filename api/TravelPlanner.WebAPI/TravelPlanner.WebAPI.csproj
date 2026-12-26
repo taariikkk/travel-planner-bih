@@ -13,6 +13,7 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
   <ItemGroup>
+    <Content Update="SeedData/accommodations/*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Update="SeedData/curated-destinations/*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Update="SeedData/manual-destinations.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Update="SeedData/manual-places/*.json" CopyToOutputDirectory="PreserveNewest" />

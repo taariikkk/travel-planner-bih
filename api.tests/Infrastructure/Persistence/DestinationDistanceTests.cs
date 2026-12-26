@@ -45,8 +45,10 @@ public sealed class DestinationDistanceTests
         var sarajevo = await repository.GetBySlugAsync("sarajevo", "bs", default);
         Assert.NotNull(sarajevo);
         Assert.Null(sarajevo.DistanceFromSarajevoKm);
-        Assert.Equal(2, commands.Sql.Count);
+        // The destination, its places and the summary of its accommodation: one query each, whatever they hold.
+        Assert.Equal(3, commands.Sql.Count);
         Assert.Single(commands.Sql, sql => sql.Contains("FROM \"Destination\""));
+        Assert.Single(commands.Sql, sql => sql.Contains("FROM \"Accommodation\""));
         var placesSql = Assert.Single(commands.Sql, sql => sql.Contains("FROM \"Place\""));
         Assert.DoesNotContain("SELECT *", placesSql);
         Assert.DoesNotContain("ManualOverrideFields", placesSql);
@@ -101,6 +103,15 @@ public sealed class DestinationDistanceTests
 public sealed class PostgisFactAttribute : FactAttribute
 {
     public PostgisFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_POSTGIS_CONNECTION")))
+            Skip = "Set TEST_POSTGIS_CONNECTION to run against a PostGIS database.";
+    }
+}
+
+public sealed class PostgisTheoryAttribute : TheoryAttribute
+{
+    public PostgisTheoryAttribute()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_POSTGIS_CONNECTION")))
             Skip = "Set TEST_POSTGIS_CONNECTION to run against a PostGIS database.";

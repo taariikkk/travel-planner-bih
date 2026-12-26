@@ -717,5 +717,6 @@ public sealed class DestinationEndpointsTests
         }).ToList();
 
         public Task<IReadOnlyList<Destination>> GetAllWithTranslationsAsync(CancellationToken cancellationToken) => Task.FromResult(destinations);
+        public Task<DestinationCentre?> FindCentreAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

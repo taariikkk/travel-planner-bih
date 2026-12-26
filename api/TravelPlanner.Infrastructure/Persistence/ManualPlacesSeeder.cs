@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using NetTopologySuite.Geometries;
@@ -14,7 +13,7 @@ namespace TravelPlanner.Api.Infrastructure.Persistence;
 /// Loads the manual places from SeedData/manual-places: one JSON array per destination, named by its slug
 /// (mostar.json). Keys and OSM ids are unique across all files, and every record of a file lists that slug.
 /// </summary>
-public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHostEnvironment environment)
+public sealed class ManualPlacesSeeder(ApplicationDbContext context, IHostEnvironment environment)
 {
     public const string FolderName = "manual-places";
 
@@ -34,12 +33,7 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
 
     public Task SeedJsonAsync(string json, CancellationToken cancellationToken) => SeedRecordsAsync(Parse(json), cancellationToken);
 
-    /// <summary>Reads every *.json file of the folder in a stable (ordinal) order.</summary>
-    public static IReadOnlyList<(string Name, string Json)> ReadFiles(string folder) =>
-        Directory.GetFiles(folder, "*.json")
-            .OrderBy(path => path, StringComparer.Ordinal)
-            .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))
-            .ToArray();
+    public static IReadOnlyList<(string Name, string Json)> ReadFiles(string folder) => SeedJson.ReadFiles(folder);
 
     public static IReadOnlyList<ManualPlace> ParseFiles(IEnumerable<(string Name, string Json)> files)
     {
@@ -149,7 +143,7 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
                 if (destinations.Length == 0 || destinations.Any(string.IsNullOrWhiteSpace)
                     || destinations.Distinct().Count() != destinations.Length) throw Invalid($"Neispravne destinacije: {key}.");
                 var externalId = item.TryGetProperty("externalId", out var external) && external.ValueKind != JsonValueKind.Null ? external.GetString() : null;
-                if (externalId is not null && (!OsmId().IsMatch(externalId) || !ids.Add(externalId))) throw Invalid($"Neispravan ili ponovljen ExternalId: {key}.");
+                if (externalId is not null && (!SeedJson.OsmId().IsMatch(externalId) || !ids.Add(externalId))) throw Invalid($"Neispravan ili ponovljen ExternalId: {key}.");
                 var fields = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
                 foreach (var property in item.GetProperty("fields").EnumerateObject())
                 {
@@ -190,6 +184,4 @@ public sealed partial class ManualPlacesSeeder(ApplicationDbContext context, IHo
 
     // Parse prefixes these with the file name; SeedRecordsAsync runs after Parse, so its errors name the folder.
     private static ValidationException Invalid(string message) => new(message);
-    [GeneratedRegex("^(node|way|relation)/[1-9][0-9]*$", RegexOptions.CultureInvariant)]
-    private static partial Regex OsmId();
 }

@@ -1,17 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using TravelPlanner.Api.Domain.Entities;
+using static TravelPlanner.Api.Infrastructure.Persistence.SeedJson;
 
 namespace TravelPlanner.Api.Infrastructure.Persistence;
 
-/// <summary>A KM (BAM) amount range, per person per day.</summary>
-public sealed record KmRange(decimal Min, decimal Max);
-
 /// <summary>Daily spend per person in KM. Total is required; the parts are optional and must fit in it.</summary>
 public sealed record DailyBudget(KmRange Total, KmRange? MealsAndDrinks, KmRange? Admissions, IReadOnlyList<string> Excludes);
-
-public sealed record CuratedImage(string Url, string Author, string License, string? LicenseUrl, string SourceUrl, string AltBs, string AltEn);
 
 /// <summary>
 /// One curated destination, read from SeedData/curated-destinations/{slug}.json. The whole record is editorial:
@@ -131,7 +126,7 @@ public sealed record CuratedDestination(
 }
 
 /// <summary>Reads and validates SeedData/curated-destinations: one JSON object per destination, named {slug}.json.</summary>
-public static partial class CuratedDestinations
+public static class CuratedDestinations
 {
     public const string FolderName = "curated-destinations";
 
@@ -151,46 +146,21 @@ public static partial class CuratedDestinations
         "bestTimeToVisitEn", "bestMonths", "bestSeasons", "tags", "typicalStayDays", "budget", "image"
     };
 
-    // Bosnia and Herzegovina (about 42.56-45.28 N, 15.72-19.62 E) with a small margin, as /api/weather uses.
-    private const double MinLatitude = 42.4, MaxLatitude = 45.4, MinLongitude = 15.6, MaxLongitude = 19.8;
-    private const int MaxTextLength = 5_000, MaxShortTextLength = 300, MaxTags = 20, MaxTagLength = 50, MaxStayDays = 30;
-    private const decimal MaxKm = 10_000;
+    private const int MaxTextLength = 5_000, MaxTags = 20, MaxTagLength = 50, MaxStayDays = 30;
 
-    /// <summary>Reads every *.json file of the folder in a stable (ordinal) order.</summary>
-    public static IReadOnlyList<(string Name, string Json)> ReadFiles(string folder) =>
-        Directory.GetFiles(folder, "*.json")
-            .OrderBy(path => path, StringComparer.Ordinal)
-            .Select(path => (Path.GetFileName(path), File.ReadAllText(path)))
-            .ToArray();
+    public static IReadOnlyList<(string Name, string Json)> ReadFiles(string folder) => SeedJson.ReadFiles(folder);
 
-    public static IReadOnlyList<CuratedDestination> ParseFiles(IEnumerable<(string Name, string Json)> files)
-    {
-        var records = new List<CuratedDestination>();
-        foreach (var (name, json) in files)
+    public static IReadOnlyList<CuratedDestination> ParseFiles(IEnumerable<(string Name, string Json)> files) =>
+        files.Select(file => Named($"{FolderName}/{file.Name}", () =>
         {
-            var source = $"{FolderName}/{name}";
-            try
-            {
-                var record = Parse(json);
-                if (!string.Equals($"{record.Slug}.json", name, StringComparison.Ordinal))
-                    throw Invalid($"Fajl se mora zvati po slugu ({record.Slug}.json).");
-                records.Add(record);
-            }
-            catch (ValidationException exception) { throw new ValidationException($"{source}: {exception.Message}"); }
-            catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
-            { throw new ValidationException($"{source}: Neispravan JSON: {exception.Message}"); }
-        }
-
-        return records;
-    }
+            var record = Parse(file.Json);
+            return file.Name == $"{record.Slug}.json" ? record : throw Invalid($"Fajl se mora zvati po slugu ({record.Slug}.json).");
+        })).ToArray();
 
     private static CuratedDestination Parse(string json)
     {
         using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object) throw Invalid("Očekivan JSON objekat.");
-        foreach (var property in root.EnumerateObject())
-            if (!Properties.Contains(property.Name)) throw Invalid($"Nepoznato svojstvo: {property.Name}.");
+        var root = SeedJson.Object(document.RootElement, null, Properties);
 
         var slug = Text(root, "slug", 180);
         if (!SlugPattern().IsMatch(slug)) throw Invalid("Slug smije imati mala slova, brojeve i crtice.");
@@ -199,11 +169,7 @@ public static partial class CuratedDestinations
         var region = Text(root, "region", 100);
         if (!Regions.Contains(region)) throw Invalid($"Regija mora biti entitet: {region}.");
 
-        var location = Object(root.GetProperty("location"), "location", "latitude", "longitude");
-        var latitude = location.GetProperty("latitude").GetDouble();
-        var longitude = location.GetProperty("longitude").GetDouble();
-        if (latitude is < MinLatitude or > MaxLatitude || longitude is < MinLongitude or > MaxLongitude)
-            throw Invalid("Lokacija nije u Bosni i Hercegovini.");
+        var (latitude, longitude) = Location(root);
 
         var bestTimeBs = OptionalText(root, "bestTimeToVisitBs", MaxShortTextLength);
         var bestTimeEn = OptionalText(root, "bestTimeToVisitEn", MaxShortTextLength);
@@ -213,7 +179,7 @@ public static partial class CuratedDestinations
         var tags = Strings(root.GetProperty("tags"), "tags");
         if (tags.Count is 0 or > MaxTags || tags.Any(tag => tag.Length > MaxTagLength)) throw Invalid("Neispravni tagovi.");
 
-        var stay = Object(root.GetProperty("typicalStayDays"), "typicalStayDays", "min", "max", "recommended");
+        var stay = SeedJson.Object(root.GetProperty("typicalStayDays"), "typicalStayDays", "min", "max", "recommended");
         var min = stay.GetProperty("min").GetInt32();
         var max = stay.GetProperty("max").GetInt32();
         int? recommended = stay.TryGetProperty("recommended", out var value) ? value.GetInt32() : null;
@@ -221,7 +187,7 @@ public static partial class CuratedDestinations
             throw Invalid("typicalStayDays: vrijedi 1 <= min <= recommended <= max <= 30.");
 
         var (tier, budget) = ReadBudget(root.GetProperty("budget"));
-        var image = root.TryGetProperty("image", out var imageElement) ? ReadImage(imageElement) : null;
+        var image = root.TryGetProperty("image", out var imageElement) ? SeedJson.Image(imageElement) : null;
 
         return new CuratedDestination(slug, Text(root, "name", 200), type, region, latitude, longitude,
             Text(root, "descriptionBs", MaxTextLength), Text(root, "descriptionEn", MaxTextLength), bestTimeBs, bestTimeEn,
@@ -253,7 +219,7 @@ public static partial class CuratedDestinations
 
     private static (string Tier, DailyBudget? Budget) ReadBudget(JsonElement element)
     {
-        var budget = Object(element, "budget", "level", "perPersonPerDayKm", "excludes");
+        var budget = SeedJson.Object(element, "budget", "level", "perPersonPerDayKm", "excludes");
         var tier = Text(budget, "level", 16);
         if (!BudgetTiers.Contains(tier)) throw Invalid($"Nepoznat nivo budžeta: {tier}.");
 
@@ -265,7 +231,7 @@ public static partial class CuratedDestinations
             return (tier, null);
         }
 
-        var amounts = Object(amountsElement, "perPersonPerDayKm", "total", "mealsAndDrinks", "admissions");
+        var amounts = SeedJson.Object(amountsElement, "perPersonPerDayKm", "total", "mealsAndDrinks", "admissions");
         var total = Range(amounts.GetProperty("total"), "total");
         var meals = amounts.TryGetProperty("mealsAndDrinks", out var mealsElement) ? Range(mealsElement, "mealsAndDrinks") : null;
         var admissions = amounts.TryGetProperty("admissions", out var admissionsElement) ? Range(admissionsElement, "admissions") : null;
@@ -279,61 +245,4 @@ public static partial class CuratedDestinations
             throw Invalid("budget.excludes: dozvoljeno je accommodation, transport, activities.");
         return (tier, new DailyBudget(total, meals, admissions, excludes));
     }
-
-    private static KmRange Range(JsonElement element, string name)
-    {
-        if (element.ValueKind != JsonValueKind.Array || element.GetArrayLength() != 2) throw Invalid($"{name}: očekivan [min, max].");
-        var min = element[0].GetDecimal();
-        var max = element[1].GetDecimal();
-        if (min < 0 || max < min || max > MaxKm) throw Invalid($"{name}: vrijedi 0 <= min <= max <= {MaxKm}.");
-        return new KmRange(min, max);
-    }
-
-    private static CuratedImage ReadImage(JsonElement element)
-    {
-        var image = Object(element, "image", "url", "author", "license", "licenseUrl", "sourceUrl", "altBs", "altEn");
-        var licenseUrl = OptionalText(image, "licenseUrl", 2_000);
-        return new CuratedImage(HttpsUrl(Text(image, "url", 2_000)), Text(image, "author", 200), Text(image, "license", 100),
-            licenseUrl is null ? null : HttpsUrl(licenseUrl), HttpsUrl(Text(image, "sourceUrl", 2_000)),
-            Text(image, "altBs", MaxShortTextLength), Text(image, "altEn", MaxShortTextLength));
-    }
-
-    private static string HttpsUrl(string value) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(uri.Host)
-            ? value
-            : throw Invalid($"Dozvoljeni su samo HTTPS URL-ovi: {value}.");
-
-    private static JsonElement Object(JsonElement element, string name, params string[] allowed)
-    {
-        if (element.ValueKind != JsonValueKind.Object) throw Invalid($"{name} mora biti objekat.");
-        foreach (var property in element.EnumerateObject())
-            if (!allowed.Contains(property.Name, StringComparer.Ordinal)) throw Invalid($"Nepoznato svojstvo: {name}.{property.Name}.");
-        return element;
-    }
-
-    private static List<string> Strings(JsonElement element, string name)
-    {
-        if (element.ValueKind != JsonValueKind.Array) throw Invalid($"{name} mora biti niz.");
-        var values = element.EnumerateArray().Select(item => item.GetString()).ToList();
-        if (values.Any(string.IsNullOrWhiteSpace) || values.Distinct(StringComparer.Ordinal).Count() != values.Count)
-            throw Invalid($"{name}: prazne ili ponovljene vrijednosti.");
-        return values!;
-    }
-
-    private static string Text(JsonElement element, string name, int maxLength) =>
-        OptionalText(element, name, maxLength) ?? throw Invalid($"Nedostaje {name}.");
-
-    private static string? OptionalText(JsonElement element, string name, int maxLength)
-    {
-        if (!element.TryGetProperty(name, out var value)) return null;
-        var text = value.ValueKind == JsonValueKind.String ? value.GetString() : throw Invalid($"{name} mora biti tekst.");
-        if (string.IsNullOrWhiteSpace(text) || text.Length > maxLength || text != text.Trim())
-            throw Invalid($"{name}: prazan, predug ili sa razmacima na krajevima.");
-        return text;
-    }
-
-    private static ValidationException Invalid(string message) => new(message);
-
-    [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
-    private static partial Regex SlugPattern();
 }

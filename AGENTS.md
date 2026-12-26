@@ -136,6 +136,12 @@ destinacijama se **ne piše u kod**. Ide u bazu na jedan od dva načina:
   oboje. Dnevni budžet je u KM po osobi (`budget.perPersonPerDayKm`), okvirno;
   `excludes` su ključevi `accommodation`, `transport`, `activities`. Seeder
   nikad ne briše destinaciju čiji je fajl uklonjen.
+- **Smještaj** je u `SeedData/accommodations/{slug}.json`, jedan fajl po destinaciji (polja i primjer za
+  novi grad su u `README.md` u tom folderu). `CuratedAccommodationsSeeder` ga upisuje po polju `key`, zadnji u
+  nizu seedera. Objekat uklonjen iz fajla dobija `IsActive = false` i ne briše se, jer može biti u nečijem
+  putovanju; svaki upit koji nudi smještaj zato filtrira `IsActive`. Cijena je raspon u KM za sobu za dvoje, po
+  noći, uvijek sa danom provjere i izvorom. Slika je samo sa Commonsa ili uz izričitu dozvolu objekta; slike sa
+  Bookinga i stranica hotela nisu slobodne. Zajednička pravila čitanja JSON-a su u `SeedJson.cs`.
 - **Šta nije destinacija**: tip dolazi iz `Wikidata:ClassTypeMappings` (P31), a
   `Wikidata:ExcludedClasses` (stadion, aerodrom, stanica, općina, grad i regija
   kao administrativne jedinice, zanat, nematerijalna baština) označava zapis kao
@@ -312,6 +318,10 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
   `/map-places` samo čitaju bazu, a stranicu destinacije učitava Next server
   (SSR), pa bi limit po IP-u dijelili svi korisnici. Preispitati kad
   `ForwardedHeaders` bude postavljen na deployu.
+- **Smještaj**: `GET /api/accommodations?destinationId=` je anoniman, čita samo bazu i ima limit
+  `accommodations` (60/min po IP-u). Destinacija bez smještaja je `200 []`, a nepoznata 404. Čitanje ide kroz
+  `IHotelProvider`, pa ga kasnije može zamijeniti plaćeni provajder. Sažetak uz `GET /api/destinations/{slug}` je
+  jedan upit (`DestinationDistanceTests` broji upite te stranice).
 - **Auth**: `/api/auth/*` ima rate limit `auth` (Argon2id troši 64 MiB po
   pozivu). Lozinka 8-128 znakova, ime do 100, email do 254, najviše 20
   preferencija do 50 znakova. Prijava s nepoznatim emailom i dalje računa hash,

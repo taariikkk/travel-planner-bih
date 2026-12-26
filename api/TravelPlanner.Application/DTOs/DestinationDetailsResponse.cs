@@ -8,7 +8,7 @@ public sealed record DestinationDetailsResponse(Guid Id, string Slug, string Nam
     TextAttributionResponse? DescriptionAttribution = null, string? DescriptionLanguage = null,
     string Type = "other", IReadOnlyList<string>? BestSeasons = null, string? BestTimeToVisitLanguage = null,
     IReadOnlyList<int>? BestMonths = null, int? SuggestedStayRecommendedDays = null,
-    DailyBudgetResponse? DailyBudget = null, string? ImageAlt = null);
+    DailyBudgetResponse? DailyBudget = null, string? ImageAlt = null, AccommodationSummaryResponse? Accommodation = null);
 
 /// <summary>Photo credit. LicenseUrl links the licence when it is known (curated photos).</summary>
 public sealed record ImageAttributionResponse(string Author, string License, string Url, string? LicenseUrl = null);
