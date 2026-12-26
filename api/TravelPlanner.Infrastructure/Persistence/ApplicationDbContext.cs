@@ -126,6 +126,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             {
                 table.HasCheckConstraint("CK_Trip_DayCount", $"\"DayCount\" BETWEEN 1 AND {Trip.MaxDays}");
                 table.HasCheckConstraint("CK_Trip_Travelers", $"\"Travelers\" BETWEEN 1 AND {Trip.MaxTravelers}");
+                table.HasCheckConstraint("CK_Trip_PlannedBudget", $"\"PlannedBudgetKM\" > 0 AND \"PlannedBudgetKM\" <= {Trip.MaxPlannedBudgetKm:0}");
                 table.HasCheckConstraint(
                     "CK_Trip_Dates",
                     "(\"StartDate\" IS NULL AND \"EndDate\" IS NULL) OR (\"StartDate\" IS NOT NULL AND \"EndDate\" IS NOT NULL AND \"EndDate\" = \"StartDate\" + (\"DayCount\" - 1))");
@@ -133,6 +134,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             // Ids are set by the domain; without this EF would treat a new day added to a tracked trip as existing.
             entity.Property(trip => trip.Id).ValueGeneratedNever();
             entity.Property(trip => trip.Title).IsRequired().HasMaxLength(Trip.MaxTitleLength);
+            entity.Property(trip => trip.PlannedBudgetKM).HasPrecision(12, 2);
             entity.Property(trip => trip.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(trip => trip.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasOne(trip => trip.User).WithMany(user => user.Trips)
@@ -187,10 +189,21 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<Expense>(entity =>
         {
-            entity.ToTable("Expense");
-            entity.Property(expense => expense.Category).IsRequired();
+            entity.ToTable("Expense", table =>
+            {
+                table.HasCheckConstraint("CK_Expense_Amount", $"\"AmountKM\" > 0 AND \"AmountKM\" <= {Expense.MaxAmountKm:0}");
+                table.HasCheckConstraint(
+                    "CK_Expense_Category",
+                    $"\"Category\" IN ({string.Join(", ", ExpenseCategories.All.Select(category => $"'{ExpenseCategories.NameOf(category)}'"))})");
+            });
+            // Set by the domain, as on Trip.
+            entity.Property(expense => expense.Id).ValueGeneratedNever();
+            entity.Property(expense => expense.Category).HasMaxLength(16).HasConversion(
+                category => ExpenseCategories.NameOf(category),
+                name => ParseCategory(name));
             entity.Property(expense => expense.AmountKM).HasPrecision(18, 2);
-            entity.Property(expense => expense.Description).IsRequired();
+            entity.Property(expense => expense.Description).HasMaxLength(Expense.MaxDescriptionLength);
+            entity.Property(expense => expense.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasOne(expense => expense.Trip).WithMany(trip => trip.Expenses)
                 .HasForeignKey(expense => expense.TripId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -242,6 +255,11 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .HasForeignKey(savedPlace => savedPlace.PlaceId).OnDelete(DeleteBehavior.Restrict);
         });
     }
+
+    private static ExpenseCategory ParseCategory(string name) =>
+        ExpenseCategories.TryParse(name, out var category)
+            ? category
+            : throw new InvalidOperationException($"Unknown expense category '{name}'.");
 
     private static void ConfigureStringList(PropertyBuilder<List<string>> property)
     {

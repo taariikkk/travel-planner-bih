@@ -129,6 +129,7 @@ public static class DependencyInjection
         services.AddScoped<IDestinationSearchRepository, DestinationSearchRepository>();
         services.AddScoped<ISavedPlaceRepository, SavedPlaceRepository>();
         services.AddScoped<ITripRepository, TripRepository>();
+        services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IDestinationDataProvider, WikidataProvider>();
         services.AddScoped<IWikipediaSummaryProvider, WikipediaSummaryProvider>();
         services.AddScoped<IImageProvider, WikimediaCommonsImageProvider>();

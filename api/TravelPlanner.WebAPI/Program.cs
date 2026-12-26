@@ -162,6 +162,7 @@ app.MapDestinationEndpoints();
 app.MapSearchEndpoints();
 app.MapSavedPlaceEndpoints();
 app.MapTripEndpoints();
+app.MapBudgetEndpoints();
 app.MapWeatherEndpoints();
 
 app.Run();

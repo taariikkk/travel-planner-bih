@@ -11,9 +11,11 @@ public sealed class Trip
     public const int MaxTravelers = 20;
     public const int MaxDestinations = 10;
     public const int MaxItemsPerDay = 15;
+    public const decimal MaxPlannedBudgetKm = 1_000_000m;
 
     private readonly List<TripDay> days = [];
     private readonly List<TripDestination> destinations = [];
+    private readonly List<Expense> expenses = [];
 
     private Trip()
     {
@@ -26,13 +28,18 @@ public sealed class Trip
     public DateOnly? EndDate { get; private set; }
     public int DayCount { get; private set; }
     public int Travelers { get; private set; }
+
+    /// <summary>What the traveller means to spend on the whole trip. Null: no plan.</summary>
+    public decimal? PlannedBudgetKM { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
     public User User { get; private set; } = null!;
     public IReadOnlyList<TripDay> Days => days;
     public IReadOnlyList<TripDestination> Destinations => destinations;
-    public List<Expense> Expenses { get; private set; } = [];
+
+    /// <summary>Read only: expenses are written on their own, so that adding one does not load the whole trip.</summary>
+    public IReadOnlyList<Expense> Expenses => expenses;
 
     public static Trip Plan(
         Guid userId,
@@ -62,6 +69,16 @@ public sealed class Trip
         var normalizedTitle = NormalizeTitle(title);
         Travelers = GuardTravelers(travelers);
         Title = normalizedTitle;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Null removes the plan. It may be lower than what is already spent.</summary>
+    public void SetPlannedBudget(decimal? amountKm, DateTimeOffset now)
+    {
+        if (amountKm is { } amount && !KmAmount.IsValid(amount, MaxPlannedBudgetKm))
+            throw new ArgumentOutOfRangeException(nameof(amountKm), amountKm, $"A planned budget is 0.01 to {MaxPlannedBudgetKm} KM, with at most two decimals.");
+
+        PlannedBudgetKM = amountKm;
         UpdatedAt = now;
     }
 
