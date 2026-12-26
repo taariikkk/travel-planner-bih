@@ -2,6 +2,8 @@
 web/node_modules/
 web/.next/
 web/.env.local
+# Source videos; the site serves the versions built by web/scripts
+web/public/videos/
 
 # .NET
 api/bin/

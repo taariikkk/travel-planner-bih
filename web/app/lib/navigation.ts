@@ -59,6 +59,13 @@ export function isNightRoute(pathname: string): boolean {
   return nightRoutes.includes(pathname) || destinationRoute.test(pathname) || tripRoute.test(pathname);
 }
 
+/** Login and register fill the whole screen; they carry the brand and the language switch themselves. */
+const bareRoutes = ["/login", "/register"];
+
+export function hasSiteHeader(pathname: string): boolean {
+  return !bareRoutes.includes(pathname);
+}
+
 /** Whether a navigation link points at the current page; destination pages belong to explore. */
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/explore") return pathname === href || pathname.startsWith("/destinations/");

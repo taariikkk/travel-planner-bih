@@ -46,6 +46,9 @@
   border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Done: a tick that draws itself. */
+.tick path { stroke-dasharray: 1; animation: drawTick .5s var(--ease-out) both; }
+@keyframes drawTick { from { stroke-dashoffset: 1; } }
 /* Waiting for something as large as a map: a ring of light. */
 .ring {
   display: block; width: 52px; height: 52px; border-radius: 50%;
@@ -75,7 +78,7 @@
 @media (prefers-reduced-motion: reduce) {
   .primary::before, .ghost::before { transition: none; }
   .primary:hover .buttonIcon svg, .ghost:hover .buttonIcon svg { animation: none; }
-  .grain, .ring { animation: none; }
+  .grain, .ring, .tick path { animation: none; }
   .spinner { border-right-color: currentColor; animation: breathe 1.6s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .35; } }
 }

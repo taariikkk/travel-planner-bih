@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAuthModeHref } from "../lib/auth-return-to";
-import { isNightRoute, isProtectedPath } from "../lib/navigation";
+import { hasSiteHeader, isNightRoute, isProtectedPath } from "../lib/navigation";
 import { text } from "../lib/i18n";
 import { useAuth } from "./auth-provider";
 import { BrandMark } from "./brand-mark";
@@ -18,7 +18,7 @@ const subscribeToHydration = () => () => {};
 
 /**
  * One shell for every visitor: the floating header island above the page, signed in or not.
- * The header itself chooses its links from the session.
+ * The header itself chooses its links from the session. Login and register go without it (hasSiteHeader).
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -29,6 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const protectedPage = isProtectedPath(pathname);
   const theme = isNightRoute(pathname) ? "night" : "paper";
+  const withHeader = hasSiteHeader(pathname);
   const headerState = useHeaderState();
   // The menu belongs to the page it was opened on, so any navigation closes it.
   const [menu, setMenu] = useState({ open: false, path: pathname });
@@ -49,9 +50,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </div>;
   }
 
-  return <div className={styles.shell} data-theme={theme} data-header={headerState}>
-    <a className={styles.skip} href="#main-content" inert={menuOpen}>{text[language].home.skip}</a>
-    <SiteHeader theme={theme} state={headerState} menuOpen={menuOpen} onMenuOpenChange={(open) => setMenu({ open, path: pathname })} />
+  // Without a header there is nothing to skip either. The page keeps its place in the tree, so it is not mounted twice.
+  return <div className={styles.shell} data-theme={theme} data-header={withHeader ? headerState : "none"}>
+    {withHeader && <a className={styles.skip} href="#main-content" inert={menuOpen}>{text[language].home.skip}</a>}
+    {withHeader && <SiteHeader theme={theme} state={headerState} menuOpen={menuOpen} onMenuOpenChange={(open) => setMenu({ open, path: pathname })} />}
     <div id="main-content" className={styles.content} inert={menuOpen}>{children}</div>
   </div>;
 }

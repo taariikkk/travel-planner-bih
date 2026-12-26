@@ -29,12 +29,14 @@
 .shell { --header-space: 88px; --chrome-top: 88px; }
 .shell[data-header="scrolled"] { --chrome-top: 84px; }
 .shell[data-header="hidden"] { --chrome-top: 0px; }
+.shell[data-header="none"] { --header-space: 0px; --chrome-top: 0px; }
 .content { min-width: 0; }
 .shell[data-theme="paper"] .content { padding-top: var(--header-space); }
 @media (max-width: 959px) {
   .shell { --header-space: 72px; --chrome-top: 72px; }
   .shell[data-header="scrolled"] { --chrome-top: 76px; }
   .shell[data-header="hidden"] { --chrome-top: 0px; }
+  .shell[data-header="none"] { --header-space: 0px; --chrome-top: 0px; }
 }
 
 .neutralBrand {
