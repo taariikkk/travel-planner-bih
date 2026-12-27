@@ -25,7 +25,7 @@ public sealed class WeatherService(
         var normalizedLongitude = Normalize(longitude, options.CoordinatePrecision);
         var location = new WeatherLocation((double)normalizedLatitude, (double)normalizedLongitude);
         var now = clock.GetUtcNow();
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(options.TimeZoneId)).Date);
+        var today = now.DateIn(options.TimeZoneId);
         var forecastEligible = date >= today && date < today.AddDays(options.ForecastHorizonDays);
         var forecastDays = forecastEligible
             ? Math.Min(options.ForecastDays, options.ForecastHorizonDays - date.DayNumber + today.DayNumber)
