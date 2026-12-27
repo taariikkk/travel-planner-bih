@@ -9,18 +9,17 @@ import { useLanguage } from "../../components/language-provider";
 import { Arrow } from "../../components/tok/arrow";
 import { easeOutExpo } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
+import { AddToDay, type PlannedPlace } from "../../components/trips/add-to-day";
+import { AddToPlan } from "../../components/trips/add-to-plan";
 import { TripDialog } from "../../components/trips/trip-dialog";
 import { STAYS_ANCHOR } from "../../lib/accommodations";
 import type { TripSummary } from "../../lib/api";
 import { getAuthModeHref } from "../../lib/auth-return-to";
 import { formatKm, text } from "../../lib/i18n";
 import type { NightRange } from "../../lib/trip-nights";
-import { holdsDestination, TRIP_LIMITS, tripChoices } from "../../lib/trips";
-import { addTripDestination, useSessionExpiry } from "../../trips/trip-api";
+import { draftFromDestination, holdsDestination, type PlannableDestination } from "../../lib/trips";
 import { dayElementId } from "../../trips/[id]/use-days-on-screen";
 import { AddStayCost, type PricedStay } from "./add-stay-cost";
-import { AddToDay, type PlannedPlace } from "./add-to-day";
-import { type PlannedDestination, TripChooser } from "./trip-chooser";
 import styles from "./add-to-plan.module.css";
 
 /** What a button adds: the destination of the page or one of its places to a trip, or the price of a stay to its budget, with its nights if asked. */
@@ -46,7 +45,7 @@ function useAddToPlan(): AddToPlanState {
  * One dialog for every "Dodaj u plan", "Dodaj u dan" and "Upiši u budžet" button on the page. Guests go to login and come
  * back here; everyone else stays on the page after adding.
  */
-export function AddToPlanProvider({ children, ...destination }: PlannedDestination & { children: ReactNode }) {
+export function AddToPlanProvider({ children, ...destination }: PlannableDestination & { children: ReactNode }) {
   const { status } = useAuth();
   const labels = text[useLanguage()].trips;
   const router = useRouter();
@@ -104,22 +103,10 @@ export function AddToPlanProvider({ children, ...destination }: PlannedDestinati
     <AddToPlanContext.Provider value={value}>
       {children}
       <TripDialog open={adding !== null} onClose={close} labelledBy={titleId}>
-        {adding?.kind === "destination" && (
-          <AddDestination
-            destination={destination} titleId={titleId} busyRef={busyRef} onClose={close}
-            onSaved={(trip) => { setAdding(null); setSavedTrip(trip); }}
-          />
-        )}
-        {adding?.kind === "place" && (
-          <AddToDay
-            place={adding.place} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
-            onAdded={(trip, dayNumber) => finish({ kind: "place", id: adding.place.id, trip, dayNumber })}
-          />
-        )}
-        {adding?.kind === "stay" && (
-          <AddStayCost
-            stay={adding.stay} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
-            onAdded={(trip, amountKm, nights) => finish({ kind: "stay", id: adding.stay.id, trip, amountKm, nights })}
+        {adding && (
+          <AddingContent
+            adding={adding} destination={destination} lastTrip={lastTrip} titleId={titleId} busyRef={busyRef} onClose={close}
+            onSaved={(trip) => { setAdding(null); setSavedTrip(trip); }} onAdded={finish}
           />
         )}
       </TripDialog>
@@ -146,6 +133,37 @@ export function AddToPlanProvider({ children, ...destination }: PlannedDestinati
       </div>
     </AddToPlanContext.Provider>
   );
+}
+
+type ContentProps = {
+  adding: Adding;
+  destination: PlannableDestination;
+  lastTrip: TripSummary | null;
+  titleId: string;
+  busyRef: RefObject<boolean>;
+  onClose(): void;
+  onSaved(trip: TripSummary): void;
+  onAdded(added: Added): void;
+};
+
+/** What the dialog asks, by the button that opened it. */
+function AddingContent({ adding, destination, lastTrip, onSaved, onAdded, ...plan }: ContentProps) {
+  const newTrip = { returnTo: `/destinations/${destination.slug}`, initial: draftFromDestination(destination) };
+  switch (adding.kind) {
+    case "destination": return <AddToPlan destination={destination} {...newTrip} {...plan} onSaved={onSaved} />;
+    case "place": return (
+      <AddToDay
+        place={adding.place} lastTrip={lastTrip} {...newTrip} {...plan}
+        onAdded={(trip, dayNumber) => onAdded({ kind: "place", id: adding.place.id, trip, dayNumber })}
+      />
+    );
+    case "stay": return (
+      <AddStayCost
+        stay={adding.stay} destination={destination} lastTrip={lastTrip} {...plan}
+        onAdded={(trip, amountKm, nights) => onAdded({ kind: "stay", id: adding.stay.id, trip, amountKm, nights })}
+      />
+    );
+  }
 }
 
 /** Tok pill that opens the shared dialog for the destination of the page. */
@@ -220,42 +238,5 @@ export function AddedStayCost({ stayId }: { stayId: string }) {
         </>
       )}
     </p>
-  );
-}
-
-type DestinationProps = {
-  destination: PlannedDestination;
-  titleId: string;
-  busyRef: RefObject<boolean>;
-  onClose(): void;
-  onSaved(trip: TripSummary): void;
-};
-
-function AddDestination({ destination, titleId, busyRef, onClose, onSaved }: DestinationProps) {
-  const labels = text[useLanguage()].trips;
-  const { token } = useAuth();
-  const expireSession = useSessionExpiry(`/destinations/${destination.slug}`);
-
-  async function add(trip: TripSummary): Promise<string | null> {
-    if (!token) return null;
-    const result = await addTripDestination(token, trip.id, destination.id);
-    if (result.ok) {
-      onSaved(result.data);
-      return null;
-    }
-    switch (result.problem.kind) {
-      case "session": expireSession(); return null;
-      case "destination-limit": return labels.form.destinationLimit(TRIP_LIMITS.destinations);
-      case "destination-not-found": return labels.add.notPlannable;
-      case "not-found": return labels.add.gone;
-      default: return labels.add.error;
-    }
-  }
-
-  return (
-    <TripChooser
-      title={labels.add.title(destination.name)} titleId={titleId} destination={destination} busyRef={busyRef}
-      choose={(trips, today) => tripChoices(trips, destination.id, today)} onPick={add} onCreated={onSaved} onClose={onClose}
-    />
   );
 }

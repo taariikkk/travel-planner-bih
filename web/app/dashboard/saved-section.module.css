@@ -1,0 +1,47 @@
+/* Everything saved but the destination with the big photo: arches for destinations, rows for places, and a map of all of it. */
+.low { display: grid; justify-items: start; padding: 84px max(var(--page-gutter), calc(50% - 620px)) 0; scroll-margin-top: calc(var(--chrome-top, 88px) - 40px); }
+/* The photo runs out into the colour of its shade. */
+.low[data-after-photo] { background: linear-gradient(180deg, #0a1a1c, #0f2a2b 300px, var(--night) 900px); }
+.low h2 { margin: 0; outline: none; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.08; letter-spacing: -.03em; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 40px clamp(36px, 6vw, 88px); width: 100%; margin-top: 28px; }
+.atlas { position: sticky; top: calc(var(--chrome-top, 88px) + 12px); }
+
+.towns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 30px 24px; margin: 0; padding: 0; list-style: none; }
+.towns li { display: grid; align-content: start; gap: 8px; transition: opacity .3s; }
+.towns li[data-active] { --arch-line: rgb(93 193 172 / 90%); }
+.towns b { font-family: var(--font-editorial); font-weight: 400; font-size: 22px; line-height: 1.2; }
+.name { display: grid; gap: 2px; min-width: 0; }
+.name b { overflow-wrap: anywhere; }
+.name small { color: var(--stone); font-size: 14px; line-height: 1.45; }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+.places { margin: 0; padding: 0; border-top: 1px solid var(--hairline); list-style: none; }
+.towns + .places { margin-top: 34px; }
+.places li { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--hairline); transition: border-color .3s, opacity .3s; }
+.places li[data-active] { border-color: rgb(93 193 172 / 60%); }
+.places b { font-weight: 500; line-height: 1.35; }
+.places .actions { flex: none; gap: 14px; }
+.lists li[data-leaving] { opacity: .45; }
+.all { margin-top: 18px; }
+
+.empty { max-width: 46ch; margin: 18px 0 24px; color: var(--mist); font-size: 17px; line-height: 1.6; }
+
+@media (max-width: 959px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .atlas { position: static; width: min(100%, 460px); margin-inline: auto; }
+}
+@media (max-width: 719px) {
+  .low { padding-top: 56px; }
+  /* The arches go on past the edge of the screen. */
+  .towns {
+    grid-template-columns: none; grid-auto-columns: min(72%, 300px); grid-auto-flow: column; gap: 22px; margin-right: calc(-1 * var(--page-gutter)); padding-right: var(--page-gutter);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  }
+  .towns::-webkit-scrollbar { display: none; }
+  .towns li { scroll-snap-align: start; }
+  .places li { gap: 12px; }
+  .places .actions { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .towns li, .places li { transition: none; }
+}

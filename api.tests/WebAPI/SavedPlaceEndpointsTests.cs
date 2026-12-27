@@ -1,13 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using NetTopologySuite.Geometries;
-using TravelPlanner.Api.Domain.Entities;
+using TravelPlanner.Api.Tests.Fakes;
 using TravelPlanner.Application.DTOs;
 using TravelPlanner.Application.Interfaces;
 using Xunit;
@@ -71,21 +69,23 @@ public sealed class SavedPlaceEndpointsTests
     }
 
     [Fact]
-    public async Task List_describes_saved_places_but_not_saved_destinations()
+    public async Task List_describes_a_saved_place_with_its_destination_and_a_saved_destination()
     {
         using var factory = new ApiFactory();
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(client));
-        var bridge = new Place { Id = Guid.NewGuid(), Name = "Stari most", Category = "historic", Location = new Point(17.815, 43.337) { SRID = 4326 } };
-        factory.AddKnownPlace(bridge);
+        var mostar = new TripDestinationResponse(Guid.NewGuid(), "mostar", "Mostar", "city", "Federacija BiH", 43.3438, 17.8078,
+            "https://images.unsplash.com/mostar", new ImageAttributionResponse("Kenneth Sonntag", "Unsplash License", "https://unsplash.com/photos/mostar"));
+        var bridge = new TripPlaceResponse(Guid.NewGuid(), "Stari most", "historic", 43.337, 17.815);
+        factory.SavedPlaces.Targets.Add(bridge.Id, new SavedTarget(bridge, mostar));
+        factory.SavedPlaces.Targets.Add(mostar.Id, new SavedTarget(null, mostar));
         await client.PostAsJsonAsync("/api/saved-places", new { placeId = bridge.Id });
-        await client.PostAsJsonAsync("/api/saved-places", new { destinationId = factory.KnownTarget() });
+        await client.PostAsJsonAsync("/api/saved-places", new { destinationId = mostar.Id });
 
         var savedPlaces = await client.GetFromJsonAsync<SavedPlaceResponse[]>("/api/saved-places");
 
-        Assert.Equal(2, savedPlaces!.Length);
-        Assert.Equal(new TripPlaceResponse(bridge.Id, "Stari most", "historic", 43.337, 17.815), Assert.Single(savedPlaces, saved => saved.PlaceId == bridge.Id).Place);
-        Assert.Null(Assert.Single(savedPlaces, saved => saved.DestinationId is not null).Place);
+        Assert.Equal([(mostar.Id, null, null, mostar), (null, bridge.Id, bridge, mostar)],
+            savedPlaces!.Select(saved => (saved.DestinationId, saved.PlaceId, saved.Place, saved.Destination)));
     }
 
     [Fact]
@@ -127,20 +127,15 @@ public sealed class SavedPlaceEndpointsTests
     private sealed class ApiFactory : TestApiFactory
     {
         private readonly InMemoryUsers users = new();
-        private readonly InMemorySavedPlaces savedPlaces = new();
+
+        public InMemorySavedPlaceRepository SavedPlaces { get; } = new();
 
         /// <summary>Returns the id of a destination or place that exists.</summary>
         public Guid KnownTarget()
         {
             var id = Guid.NewGuid();
-            savedPlaces.Targets.Add(id);
+            SavedPlaces.Targets.Add(id, new SavedTarget());
             return id;
-        }
-
-        public void AddKnownPlace(Place place)
-        {
-            savedPlaces.Targets.Add(place.Id);
-            savedPlaces.Places.Add(place.Id, place);
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -150,44 +145,8 @@ public sealed class SavedPlaceEndpointsTests
                 services.RemoveAll<IUserRepository>();
                 services.RemoveAll<ISavedPlaceRepository>();
                 services.AddSingleton<IUserRepository>(users);
-                services.AddSingleton<ISavedPlaceRepository>(savedPlaces);
+                services.AddSingleton<ISavedPlaceRepository>(SavedPlaces);
             });
         }
-    }
-
-    private sealed class InMemorySavedPlaces : ISavedPlaceRepository
-    {
-        private readonly List<SavedPlace> savedPlaces = [];
-        public HashSet<Guid> Targets { get; } = [];
-        public Dictionary<Guid, Place> Places { get; } = [];
-
-        public Task<SavedPlace?> AddAsync(SavedPlace savedPlace, CancellationToken cancellationToken)
-        {
-            var existing = savedPlaces.SingleOrDefault(place => place.UserId == savedPlace.UserId && place.DestinationId == savedPlace.DestinationId && place.PlaceId == savedPlace.PlaceId);
-            if (existing is not null) return Task.FromResult<SavedPlace?>(existing);
-            if (!Targets.Contains(savedPlace.DestinationId ?? savedPlace.PlaceId!.Value)) return Task.FromResult<SavedPlace?>(null);
-            // EF Core fills the navigation when it loads the list.
-            if (savedPlace.PlaceId is { } placeId && Places.TryGetValue(placeId, out var known))
-                typeof(SavedPlace).GetProperty(nameof(SavedPlace.Place))!.SetValue(savedPlace, known);
-            savedPlaces.Add(savedPlace);
-            return Task.FromResult<SavedPlace?>(savedPlace);
-        }
-
-        public Task<bool> RemoveAsync(Guid id, Guid userId, CancellationToken cancellationToken)
-        {
-            var savedPlace = savedPlaces.SingleOrDefault(place => place.Id == id && place.UserId == userId);
-            if (savedPlace is null) return Task.FromResult(false);
-            savedPlaces.Remove(savedPlace);
-            return Task.FromResult(true);
-        }
-
-        public Task<IReadOnlyList<SavedPlace>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<SavedPlace>>(savedPlaces.Where(place => place.UserId == userId).ToArray());
-
-        public Task<bool> ExistsForDestinationAsync(Guid userId, Guid destinationId, CancellationToken cancellationToken) =>
-            Task.FromResult(savedPlaces.Any(place => place.UserId == userId && place.DestinationId == destinationId));
-
-        public Task<bool> ExistsForPlaceAsync(Guid userId, Guid placeId, CancellationToken cancellationToken) =>
-            Task.FromResult(savedPlaces.Any(place => place.UserId == userId && place.PlaceId == placeId));
     }
 }

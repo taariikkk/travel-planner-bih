@@ -1,35 +1,43 @@
 "use client";
 
 import { type RefObject, useEffect, useEffectEvent, useState } from "react";
-import { useAuth } from "../../components/auth-provider";
-import { useLanguage } from "../../components/language-provider";
-import { MagneticButton } from "../../components/tok/magnetic-link";
 import type { TripDetails, TripSummary } from "../../lib/api";
 import { formatTripDay, text } from "../../lib/i18n";
 import { dayChoices } from "../../lib/itinerary";
-import { addPlaceToDay, getTrip, useSessionExpiry } from "../../trips/trip-api";
-import { ChosenTrip, type PlannedDestination, TripStep } from "./trip-chooser";
-import styles from "./add-to-plan.module.css";
+import type { TripFormState } from "../../lib/trips";
+import { getTrip, placeAdder, useSessionExpiry } from "../../trips/trip-api";
+import { useAuth } from "../auth-provider";
+import { useLanguage } from "../language-provider";
+import { MagneticButton } from "../tok/magnetic-link";
+import { ChosenTrip, TripStep } from "./trip-chooser";
+import styles from "./trip-chooser.module.css";
 
 export type PlannedPlace = { id: string; name: string };
 
 type Props = {
   place: PlannedPlace;
-  destination: PlannedDestination;
+  /** The page to come back to after a login. */
+  returnTo: string;
+  /** What a new trip starts with. */
+  initial: TripFormState;
   /** Where the last place went: the next one most likely goes to the same trip. */
   lastTrip: TripSummary | null;
   titleId: string;
   busyRef: RefObject<boolean>;
   onClose(): void;
-  onAdded(trip: TripSummary, dayNumber: number): void;
+  /** `itemId` is the new item of the day. */
+  onAdded(trip: TripDetails, dayNumber: number, itemId: string | null): void;
 };
 
 /** First the trip, then one of its days. */
-export function AddToDay({ place, destination, lastTrip, titleId, busyRef, onClose, onAdded }: Props) {
+export function AddToDay({ place, returnTo, initial, lastTrip, titleId, busyRef, onClose, onAdded }: Props) {
   const labels = text[useLanguage()].trips.add;
+  const { token } = useAuth();
+  /** One for this opening of the dialog: it remembers a place that was sent but never answered. */
+  const [add] = useState(() => placeAdder(token ?? ""));
   return (
-    <TripStep title={labels.title(place.name)} titleId={titleId} destination={destination} lastTrip={lastTrip} busyRef={busyRef} onClose={onClose}>
-      {(trip, back) => <DayChooser trip={trip} place={place} returnTo={`/destinations/${destination.slug}`} titleId={titleId} busyRef={busyRef} {...back} onAdded={onAdded} />}
+    <TripStep title={labels.title(place.name)} titleId={titleId} returnTo={returnTo} initial={initial} lastTrip={lastTrip} busyRef={busyRef} onClose={onClose}>
+      {(trip, back) => <DayChooser trip={trip} place={place} add={add} returnTo={returnTo} titleId={titleId} busyRef={busyRef} {...back} onAdded={onAdded} />}
     </TripStep>
   );
 }
@@ -37,17 +45,18 @@ export function AddToDay({ place, destination, lastTrip, titleId, busyRef, onClo
 type DayProps = {
   trip: TripSummary;
   place: PlannedPlace;
+  add: ReturnType<typeof placeAdder>;
   returnTo: string;
   titleId: string;
   busyRef: RefObject<boolean>;
   onOther(): void;
   /** The trip was deleted in the meantime. */
   onGone(): void;
-  onAdded(trip: TripSummary, dayNumber: number): void;
+  onAdded: Props["onAdded"];
 };
 type Load = { status: "loading" | "error" } | { status: "ready"; trip: TripDetails };
 
-function DayChooser({ trip, place, returnTo, titleId, busyRef, onOther, onGone, onAdded }: DayProps) {
+function DayChooser({ trip, place, add, returnTo, titleId, busyRef, onOther, onGone, onAdded }: DayProps) {
   const language = useLanguage();
   const labels = text[language].trips;
   const { token } = useAuth();
@@ -83,14 +92,14 @@ function DayChooser({ trip, place, returnTo, titleId, busyRef, onOther, onGone, 
   // opened gives the focus to its first button.
   useEffect(() => { document.getElementById(titleId)?.focus(); }, [load.status, titleId]);
 
-  async function add(dayNumber: number) {
-    if (!token || busyRef.current) return;
+  async function choose(current: TripDetails, dayNumber: number) {
+    if (busyRef.current) return;
     busyRef.current = true;
     setAddingTo(dayNumber);
     setError("");
-    const result = await addPlaceToDay(token, trip.id, dayNumber, place.id);
+    const result = await add(current, dayNumber, place.id);
     busyRef.current = false;
-    if (result.ok) return onAdded(result.data, dayNumber);
+    if (result.ok) return onAdded(result.trip, dayNumber, result.itemId);
     setAddingTo(null);
     const { kind } = result.problem;
     if (kind === "session") expireSession();
@@ -100,7 +109,7 @@ function DayChooser({ trip, place, returnTo, titleId, busyRef, onOther, onGone, 
       // The plan was changed in another tab, so its days are read again.
       setError(labels.add.dayChanged);
       setAttempt((current) => current + 1);
-    } else setError(labels.add.placeError);
+    } else setError(kind === "unsure" ? labels.add.placeUnsure : labels.add.placeError);
   }
 
   return (
@@ -136,7 +145,7 @@ function DayChooser({ trip, place, returnTo, titleId, busyRef, onOther, onGone, 
                   {state === "full" ? (
                     <div className={styles.trip} data-full="">{copy}<span className={styles.tripState}>{labels.add.dayFull}</span></div>
                   ) : (
-                    <button type="button" className={styles.trip} aria-busy={addingTo === dayNumber || undefined} onClick={() => void add(dayNumber)}>
+                    <button type="button" className={styles.trip} aria-busy={addingTo === dayNumber || undefined} onClick={() => void choose(load.trip, dayNumber)}>
                       {copy}
                       {addingTo === dayNumber ? <span className={styles.tripState}>{labels.add.adding}</span>
                         : state === "added" && <span className={styles.tripState}>{labels.add.inDay}</span>}

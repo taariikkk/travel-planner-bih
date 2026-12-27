@@ -1,4 +1,5 @@
-const DEFAULT_RETURN_TO = "/recommendations";
+/** Whoever comes back looks for their trip; somebody new finds the way to the recommendations there. */
+const DEFAULT_RETURN_TO = "/dashboard";
 
 export function getSafeReturnTo(value: string | null): string {
   if (!value?.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return DEFAULT_RETURN_TO;

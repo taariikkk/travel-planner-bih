@@ -1,3 +1,5 @@
+import type { TripTiming } from "./dashboard";
+
 export type Language = "bs" | "en";
 export const LANGUAGE_COOKIE = "travelPlanner.language";
 export const getLanguage = (value: string | undefined): Language => value === "en" ? "en" : "bs";
@@ -8,6 +10,12 @@ const tagTranslations: Record<string, Record<Language, string>> = {
 export function formatTagLabel(tag: string, language: Language) { const label = tagTranslations[tag.toLocaleLowerCase("bs")]?.[language] ?? tag; return `${label.charAt(0).toLocaleLowerCase(language)}${label.slice(1)}`; }
 export function formatTag(tag: string, language: Language) { const label = formatTagLabel(tag, language); return `#${label.charAt(0).toLocaleUpperCase(language)}${label.slice(1)}`; }
 export function formatDestinationType(type: string, language: Language) { const label = tagTranslations[type.toLocaleLowerCase("bs")]?.[language] ?? type; return `${label.charAt(0).toLocaleUpperCase(language)}${label.slice(1)}`; }
+
+/** The kind of a place ("Muzej"). A kind without a translation stays as it is stored. */
+export function formatPlaceCategory(category: string, language: Language): string {
+  const names: Record<string, string> = text[language].destinationExtras.categories;
+  return names[category] ?? category;
+}
 
 /** A destination's region is its BiH entity; the API stores the Bosnian name (Wikidata:Regions in appsettings.json). */
 const regionTranslations: Record<string, Record<Language, string>> = {
@@ -40,6 +48,11 @@ const monthNames: Record<Language, readonly string[]> = {
 const weekdayNames: Record<Language, readonly string[]> = {
   bs: ["ned", "pon", "uto", "sri", "čet", "pet", "sub"],
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+
+const longWeekdayNames: Record<Language, readonly string[]> = {
+  bs: ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
 };
 
 /** Splits a "YYYY-MM-DD" date; the weekday is read in UTC, so the viewer's time zone cannot shift it. */
@@ -86,6 +99,30 @@ export function formatTripDay(dayNumber: number, date: string | null, language: 
 export function formatDayDate(date: string, language: Language): string {
   const { day, month, weekday } = dateParts(date, language);
   return language === "bs" ? `${weekday} ${day}. ${Number(date.slice(5, 7))}.` : `${weekday} ${month.slice(0, 3)} ${day}`;
+}
+
+/** The day of the month alone, "8.", in English "8", and the first letters of its month: for an arch too narrow for more. */
+export function formatDayOfMonth(date: string, language: Language): { day: string; month: string } {
+  const { day, month } = dateParts(date, language);
+  return { day: language === "bs" ? `${day}.` : String(day), month: month.slice(0, 3) };
+}
+
+/** "januar 2027", in English "January 2027". January is 1. */
+export function formatMonth({ year, month }: { year: number; month: number }, language: Language): string {
+  return `${monthNames[language][month - 1]} ${year}`;
+}
+
+/** "pon", "uto"… "ned". */
+export function weekdaysFromMonday(language: Language): string[] {
+  const [sunday, ...rest] = weekdayNames[language];
+  return [...rest, sunday];
+}
+
+/** "petak, 8. januar", in English "Friday, January 8". */
+export function formatLongDay(date: string, language: Language): string {
+  const { day, month } = dateParts(date, language);
+  const weekday = longWeekdayNames[language][new Date(Date.parse(date)).getUTCDay()];
+  return language === "bs" ? `${weekday}, ${day}. ${month}` : `${weekday}, ${month} ${day}`;
 }
 
 /**
@@ -188,7 +225,6 @@ export const text = {
   bs: {
     navigation: { how: "Kako funkcioniše", publicExplore: "Istraži", explore: "Istraži", login: "Prijava", register: "Kreiraj račun", dashboard: "Pregled", recommendations: "Preporuke", trips: "Putovanja", budget: "Budžet", settings: "Postavke", main: "Glavna navigacija", menu: "Otvori navigaciju", closeMenu: "Zatvori navigaciju", logout: "Odjavi se", loading: "Provjeravamo prijavu…", home: "Početna", menuLabel: "Meni", account: "Meni računa" },
     site: { data: "Podaci: Wikidata, Wikipedia i OpenStreetMap", photos: "Fotografije: Unsplash i Wikimedia Commons" },
-    pages: { dashboard: { number: "01 — PREGLED", title: ["Tvoja putovanja,", "na jednom mjestu."], description: "Ovdje ćeš uskoro vidjeti nadolazeća putovanja, itinerer i sačuvana mjesta.", action: "Pronađi preporuke" }, explore: { number: "01 — ISTRAŽI", title: ["Cijela BiH,", "bliže nego što misliš."], description: "Pretraga svih destinacija uskoro stiže. Do tada pronađi mjesta kroz preporuke po svojoj mjeri.", action: "Pronađi preporuke" } },
     settings: { title: ["Tvoj profil,", "tvoj način putovanja."], description: "Uredi ime i interesovanja koja koristimo za preporuke.", name: "Ime za prikaz", email: "Email", emailHint: "Email je tvoja prijava i ovdje se ne mijenja.", interests: "Interesovanja", interestsHint: "Odaberi sve što te privlači. Po njima se rangiraju preporuke.", selectedCount: (count: number) => (count === 0 ? "Ništa nije odabrano" : `Odabrano: ${count}`), save: "Sačuvaj promjene", saving: "Spremamo…", saved: "Promjene su sačuvane.", loadError: "Postavke trenutno nisu dostupne. Osvježi stranicu ili se prijavi ponovo.", saveError: "Promjene nisu sačuvane." },
     trips: {
       title: ["Putovanja", "koja čekaju put."],
@@ -282,6 +318,7 @@ export const text = {
         dayDone: (title: string, dayNumber: number) => `Dodano u „${title}“, dan ${dayNumber}.`,
         dayChanged: "Putovanje je u međuvremenu promijenjeno. Izaberi dan ponovo.",
         placeError: "Mjesto nije dodano. Pokušaj ponovo.",
+        placeUnsure: "Nema odgovora, pa ne znamo da li je mjesto dodano. Pokušaj ponovo: prvo provjeravamo, pa se neće dodati dvaput.",
       },
       details: {
         back: "Sva putovanja",
@@ -493,6 +530,164 @@ export const text = {
           freeHint: "Nije na listi? Dodaj slobodnu stavku.",
           freeIdeas: ["Ručak", "Kafa", "Odmor", "Kupovina"],
         },
+      },
+    },
+    dashboard: {
+      greeting: { morning: "Dobro jutro", day: "Dobar dan", evening: "Dobro veče" },
+      hello: (greeting: string, name: string | null) => (name ? `${greeting}, ${name}.` : `${greeting}.`),
+      totals: {
+        trips: (count: number) => pluralBs(count, "putovanje", "putovanja", "putovanja"),
+        saved: (count: number) => pluralBs(count, "sačuvano mjesto", "sačuvana mjesta", "sačuvanih mjesta"),
+        spent: "ukupno potrošeno",
+      },
+      loading: "Učitavamo pregled…",
+      errorTitle: "Pregled se nije učitao",
+      errorText: "Provjeri vezu i pokušaj ponovo. Novo putovanje možeš započeti i odavde.",
+      retry: "Pokušaj ponovo",
+      tripGone: "To putovanje je u međuvremenu obrisano, pa je otvoreno sljedeće.",
+      lastTripGone: "To putovanje je u međuvremenu obrisano.",
+      tripError: "Putovanje se nije učitalo. Pokušaj ponovo.",
+      tabs: "Tvoja putovanja",
+      allTrips: "Sva putovanja",
+      soon: (timing: TripTiming) => {
+        if (timing.kind === "undated") return "bez datuma";
+        if (timing.kind === "past") return "prošlo";
+        if (timing.kind === "current") return "u toku";
+        if (timing.daysUntil === 1) return "sutra";
+        const { daysUntil: days, monthsUntil: months } = timing;
+        return months === null ? `za ${days} ${pluralBs(days, "dan", "dana", "dana")}` : `za ${months} ${pluralBs(months, "mjesec", "mjeseca", "mjeseci")}`;
+      },
+      status: (timing: TripTiming, dayCount: number, ready: boolean) => {
+        if (timing.kind === "undated") return "Još bez datuma";
+        if (timing.kind === "past") return "Ovo putovanje je prošlo";
+        if (timing.kind === "current") return dayCount === 1 ? "Danas je dan puta" : `Danas je ${timing.currentDay}. od ${dayCount} dana`;
+        const left = timing.daysUntil === 1 ? "Polazak je sutra" : `Još ${timing.daysUntil} ${pluralBs(timing.daysUntil, "dan", "dana", "dana")} do polaska`;
+        return ready ? `${left}, sve je spremno` : left;
+      },
+      openTrip: "Otvori putovanje",
+      setDates: "Postavi datume",
+      directions: "Navigacija",
+      nextStop: (time: string) => `Sljedeće u ${time}:`,
+      photo: "Foto",
+      bridge: {
+        days: "Dani putovanja",
+        plan: (amount: string) => `plan ${amount}`,
+        day: (dayNumber: number) => `${dayNumber}. dan`,
+        items: (count: number) => (count === 0 ? "slobodan" : `${count} ${pluralBs(count, "stavka", "stavke", "stavki")}`),
+        night: (stay: string | null) => (stay ? `noć: ${stay}` : "noć bez smještaja"),
+      },
+      day: {
+        today: (date: string) => `Danas, ${date}`,
+        sunset: (time: string) => `Zalazak sunca oko ${time}`,
+        upTo: (degrees: number) => `do ${degrees} °C`,
+        average: (month: string, degrees: number) => `prosjek za ${month} ${degrees} °C`,
+        weatherSource: "Prognoza",
+        open: "Otvori dan",
+        next: "sljedeće",
+        night: "Noć:",
+        noStay: "Noć još nema smještaj.",
+        findStay: "Nađi smještaj",
+        last: "Kraj putovanja, bez noćenja",
+        free: "Ovaj dan je slobodan.",
+        nearby: (count: number) => (count === 1 ? "U blizini je jedno tvoje sačuvano mjesto:" : `U blizini su ${count} tvoja sačuvana mjesta:`),
+        noNearby: "U blizini nema sačuvanih mjesta.",
+        away: (distance: string) => `${distance} zračnom linijom`,
+        add: "Dodaj",
+        addLabel: (name: string) => `Dodaj u ovaj dan: ${name}`,
+        other: "Nađi nešto drugo",
+      },
+      readings: {
+        title: { before: "Šta još fali do polaska", during: "Šta još fali", ready: "Sve je spremno" },
+        of: (done: string, total: string) => `${done} od ${total}`,
+        days: (count: number, remaining: boolean) => (remaining ? pluralBs(count, "preostali dan sa planom", "preostala dana sa planom", "preostalih dana sa planom") : pluralBs(count, "dan sa planom", "dana sa planom", "dana sa planom")),
+        nights: (count: number, remaining: boolean) => (remaining ? pluralBs(count, "preostala noć sa smještajem", "preostale noći sa smještajem", "preostalih noći sa smještajem") : pluralBs(count, "noć sa smještajem", "noći sa smještajem", "noći sa smještajem")),
+        planDay: (dayNumber: number) => `Isplaniraj ${dayNumber}. dan`,
+        findStay: (dayNumber: number) => `Nađi smještaj za ${dayNumber}. noć`,
+        daysDone: "Svaki dan ima plan",
+        nightsDone: "Svaka noć ima smještaj",
+        spent: "potrošeno",
+        spentNoPlan: "potrošeno, bez plana",
+        spentOver: (amount: string) => `potrošeno, ${amount} preko plana`,
+        addExpense: "Dodaj trošak",
+        setPlan: "Postavi budžet",
+      },
+      said: {
+        expense: (amount: string) => `Trošak je sačuvan: ${amount}.`,
+        plan: (amount: string) => `Budžet putovanja je ${amount}.`,
+        planRemoved: "Putovanje je sada bez plana budžeta.",
+        stay: (name: string, count: number) => `${name}: ${count} ${pluralBs(count, "noć", "noći", "noći")} u planu.`,
+        stayRemoved: (count: number) => `Smještaj je uklonjen: ${count} ${pluralBs(count, "noć", "noći", "noći")}.`,
+        saved: "Promjene su sačuvane.",
+        /** `title`: a trip that is not the one on the screen. */
+        placeAdded: (name: string, dayNumber: number, title?: string) => `${name}: dodano u ${dayNumber}. dan${title ? ` putovanja „${title}“` : ""}.`,
+        townAdded: (name: string, title: string) => `${name}: dodano u „${title}“.`,
+        placeTakenBack: (name: string) => `${name}: više nije u planu.`,
+        unsaved: (name: string) => `${name}: uklonjeno iz sačuvanih.`,
+        savedAgain: (name: string) => `${name}: opet je među sačuvanim.`,
+        undo: "Poništi",
+        close: "Zatvori poruku",
+      },
+      problems: {
+        change: "Izmjena nije sačuvana. Provjeri vezu i pokušaj ponovo.",
+        stale: "Putovanje je u međuvremenu promijenjeno. Prikazano je novo stanje, pa pokušaj ponovo.",
+        unsure: "Nema odgovora, pa ne znamo da li je mjesto dodano. Pokušaj ponovo: prvo provjeravamo, pa se neće dodati dvaput.",
+        dayFull: "Ovaj dan je već pun.",
+        placeGone: "Ovo mjesto više ne postoji, pa nije dodano.",
+        stayGone: "Ovaj smještaj više ne postoji. Izaberi drugi.",
+        unsave: "Mjesto nije uklonjeno. Pokušaj ponovo.",
+        saveAgain: "Mjesto nije vraćeno. Pokušaj ponovo.",
+      },
+      search: {
+        label: "Novo putovanje",
+        where: "Odredište",
+        wherePlaceholder: "Kuda dalje?",
+        suggestions: "Prijedlozi destinacija",
+        savedNote: "sačuvano",
+        when: "Od – do",
+        addDates: "Dodaj datume",
+        submit: "Novo putovanje",
+        chooseFirst: "Prvo izaberi odredište sa liste.",
+      },
+      calendar: {
+        title: "Datumi putovanja",
+        previous: "Prethodni mjesec",
+        next: "Sljedeći mjesec",
+        pickStart: "Izaberi dan polaska.",
+        pickEnd: "Sad izaberi dan povratka.",
+        longest: (max: number) => `Putovanje može imati najviše ${max} dana.`,
+        clash: "Dio ovih dana već putuješ.",
+        length: (days: number) => `${days} ${pluralBs(days, "dan", "dana", "dana")}${days > 1 ? `, ${days - 1} ${pluralBs(days - 1, "noć", "noći", "noći")}` : ""}`,
+        noDates: "Još ne znam datume",
+        knowDates: "Znam datume",
+        howLong: "Koliko dana?",
+        busy: "već putuješ",
+        start: "polazak",
+        end: "povratak",
+        today: "danas",
+        done: "Gotovo",
+      },
+      first: {
+        title: "Kuda prvo?",
+        again: "Kuda dalje?",
+        lead: "Izaberi mjesto na mapi ili ga upiši, pa dodaj datume. Svaki dan putovanja je jedan luk mosta, a zidaš ga dok planiraš.",
+        hint: "Ne znaš kuda?",
+        recommendations: "Preporuke po onome što voliš",
+        map: "Mjesta za početak",
+        waiting: "Kad izabereš datume, ovdje izroni most.",
+      },
+      nextTrip: "Sljedeće putovanje",
+      saved: {
+        title: "Sačuvana mjesta",
+        waiting: "Čeka na tvojoj listi",
+        closeBy: (names: string) => `U blizini je sačuvano i: ${names}`,
+        planTrip: "Planiraj put",
+        planTripLabel: (name: string) => `Planiraj put: ${name}`,
+        addToDay: "Dodaj u dan",
+        addToDayLabel: (name: string) => `Dodaj u dan: ${name}`,
+        remove: (name: string) => `Ukloni iz sačuvanih: ${name}`,
+        showAll: (count: number) => `Prikaži ${pluralBs(count, "sve", "sva", "svih")} ${count}`,
+        empty: "Ovdje stoje mjesta koja sačuvaš srcem. Dok planiraš dan, predložićemo ona koja su blizu.",
+        explore: "Istraži mjesta",
       },
     },
     budget: {
@@ -942,7 +1137,6 @@ export const text = {
   en: {
     navigation: { how: "How it works", publicExplore: "Explore", explore: "Explore", login: "Log in", register: "Create account", dashboard: "Overview", recommendations: "Recommendations", trips: "Trips", budget: "Budget", settings: "Settings", main: "Main navigation", menu: "Open navigation", closeMenu: "Close navigation", logout: "Log out", loading: "Checking your session…", home: "Home", menuLabel: "Menu", account: "Account menu" },
     site: { data: "Data: Wikidata, Wikipedia and OpenStreetMap", photos: "Photos: Unsplash and Wikimedia Commons" },
-    pages: { dashboard: { number: "01 — OVERVIEW", title: ["Your travels,", "all in one place."], description: "Your upcoming trips, itinerary, and saved places will appear here soon.", action: "Find recommendations" }, explore: { number: "01 — EXPLORE", title: ["All of BiH,", "closer than you think."], description: "Search across every destination is coming soon. Until then, discover places through recommendations tailored to you.", action: "Find recommendations" } },
     settings: { title: ["Your profile,", "your way to travel."], description: "Edit your name and the interests we use for recommendations.", name: "Display name", email: "Email", emailHint: "Your email is how you sign in, so it cannot be changed here.", interests: "Interests", interestsHint: "Choose everything that appeals to you. Recommendations are ranked by them.", selectedCount: (count: number) => (count === 0 ? "Nothing selected" : `Selected: ${count}`), save: "Save changes", saving: "Saving…", saved: "Your changes have been saved.", loadError: "Settings are currently unavailable. Refresh the page or sign in again.", saveError: "Your changes could not be saved." },
     trips: {
       title: ["Trips", "waiting for the road."],
@@ -1036,6 +1230,7 @@ export const text = {
         dayDone: (title: string, dayNumber: number) => `Added to “${title}”, day ${dayNumber}.`,
         dayChanged: "The trip was changed in the meantime. Choose a day again.",
         placeError: "The place was not added. Try again.",
+        placeUnsure: "There is no answer, so we do not know if the place was added. Try again: we check first, so it is not added twice.",
       },
       details: {
         back: "All trips",
@@ -1247,6 +1442,163 @@ export const text = {
           freeHint: "Not on the list? Add a free item.",
           freeIdeas: ["Lunch", "Coffee", "A rest", "Shopping"],
         },
+      },
+    },
+    dashboard: {
+      greeting: { morning: "Good morning", day: "Good afternoon", evening: "Good evening" },
+      hello: (greeting: string, name: string | null) => (name ? `${greeting}, ${name}.` : `${greeting}.`),
+      totals: {
+        trips: (count: number) => (count === 1 ? "trip" : "trips"),
+        saved: (count: number) => (count === 1 ? "saved place" : "saved places"),
+        spent: "spent in total",
+      },
+      loading: "Loading your overview…",
+      errorTitle: "Your overview did not load",
+      errorText: "Check your connection and try again. You can still start a new trip from here.",
+      retry: "Try again",
+      tripGone: "That trip has been deleted meanwhile, so the next one is open.",
+      lastTripGone: "That trip has been deleted meanwhile.",
+      tripError: "The trip did not load. Try again.",
+      tabs: "Your trips",
+      allTrips: "All trips",
+      soon: (timing: TripTiming) => {
+        if (timing.kind === "undated") return "no dates";
+        if (timing.kind === "past") return "over";
+        if (timing.kind === "current") return "under way";
+        if (timing.daysUntil === 1) return "tomorrow";
+        // A month is never alone: until two of them a departure is counted in days.
+        return timing.monthsUntil === null ? `in ${timing.daysUntil} days` : `in ${timing.monthsUntil} months`;
+      },
+      status: (timing: TripTiming, dayCount: number, ready: boolean) => {
+        if (timing.kind === "undated") return "No dates yet";
+        if (timing.kind === "past") return "This trip is over";
+        if (timing.kind === "current") return dayCount === 1 ? "Today is the day" : `Today is day ${timing.currentDay} of ${dayCount}`;
+        const left = timing.daysUntil === 1 ? "You leave tomorrow" : `${timing.daysUntil} days until you leave`;
+        return ready ? `${left}, all set` : left;
+      },
+      openTrip: "Open trip",
+      setDates: "Set dates",
+      directions: "Directions",
+      nextStop: (time: string) => `Next at ${time}:`,
+      photo: "Photo",
+      bridge: {
+        days: "Days of the trip",
+        plan: (amount: string) => `plan ${amount}`,
+        day: (dayNumber: number) => `Day ${dayNumber}`,
+        items: (count: number) => (count === 0 ? "free" : `${count} ${count === 1 ? "stop" : "stops"}`),
+        night: (stay: string | null) => (stay ? `night: ${stay}` : "night without a stay"),
+      },
+      day: {
+        today: (date: string) => `Today, ${date}`,
+        sunset: (time: string) => `Sunset around ${time}`,
+        upTo: (degrees: number) => `up to ${degrees} °C`,
+        average: (month: string, degrees: number) => `average for ${month} ${degrees} °C`,
+        weatherSource: "Forecast",
+        open: "Open day",
+        next: "next",
+        night: "Night:",
+        noStay: "This night has no stay yet.",
+        findStay: "Find a stay",
+        last: "End of the trip, no night to book",
+        free: "This day is free.",
+        nearby: (count: number) => (count === 1 ? "One of your saved places is close by:" : `${count} of your saved places are close by:`),
+        noNearby: "None of your saved places are close by.",
+        away: (distance: string) => `${distance} in a straight line`,
+        add: "Add",
+        addLabel: (name: string) => `Add to this day: ${name}`,
+        other: "Find something else",
+      },
+      readings: {
+        title: { before: "Still missing before you leave", during: "Still missing", ready: "Everything is ready" },
+        of: (done: string, total: string) => `${done} of ${total}`,
+        days: (count: number, remaining: boolean) => `${remaining ? "remaining " : ""}${count === 1 ? "day" : "days"} planned`,
+        nights: (count: number, remaining: boolean) => `${remaining ? "remaining " : ""}${count === 1 ? "night" : "nights"} with a stay`,
+        planDay: (dayNumber: number) => `Plan day ${dayNumber}`,
+        findStay: (dayNumber: number) => `Find a stay for night ${dayNumber}`,
+        daysDone: "Every day has a plan",
+        nightsDone: "Every night has a stay",
+        spent: "spent",
+        spentNoPlan: "spent, no plan",
+        spentOver: (amount: string) => `spent, ${amount} over the plan`,
+        addExpense: "Add expense",
+        setPlan: "Set a budget",
+      },
+      said: {
+        expense: (amount: string) => `Expense saved: ${amount}.`,
+        plan: (amount: string) => `The budget of this trip is ${amount}.`,
+        planRemoved: "This trip no longer has a budget.",
+        stay: (name: string, count: number) => `${name}: ${count} ${count === 1 ? "night" : "nights"} in the plan.`,
+        stayRemoved: (count: number) => `Stay removed: ${count} ${count === 1 ? "night" : "nights"}.`,
+        saved: "Changes saved.",
+        placeAdded: (name: string, dayNumber: number, title?: string) => `${name}: added to day ${dayNumber}${title ? ` of “${title}”` : ""}.`,
+        townAdded: (name: string, title: string) => `${name}: added to “${title}”.`,
+        placeTakenBack: (name: string) => `${name}: no longer in the plan.`,
+        unsaved: (name: string) => `${name}: removed from saved places.`,
+        savedAgain: (name: string) => `${name}: saved again.`,
+        undo: "Undo",
+        close: "Close message",
+      },
+      problems: {
+        change: "The change was not saved. Check your connection and try again.",
+        stale: "The trip has changed meanwhile. This is how it is now, so try again.",
+        unsure: "There is no answer, so we do not know if the place was added. Try again: we check first, so it is not added twice.",
+        dayFull: "This day is already full.",
+        placeGone: "This place no longer exists, so it was not added.",
+        stayGone: "This stay no longer exists. Choose another one.",
+        unsave: "The place was not removed. Try again.",
+        saveAgain: "The place was not saved again. Try again.",
+      },
+      search: {
+        label: "New trip",
+        where: "Destination",
+        wherePlaceholder: "Where next?",
+        suggestions: "Suggested destinations",
+        savedNote: "saved",
+        when: "From – to",
+        addDates: "Add dates",
+        submit: "New trip",
+        chooseFirst: "First choose a destination from the list.",
+      },
+      calendar: {
+        title: "Dates of the trip",
+        previous: "Previous month",
+        next: "Next month",
+        pickStart: "Choose the day you leave.",
+        pickEnd: "Now choose the day you return.",
+        longest: (max: number) => `A trip can have ${max} days at most.`,
+        clash: "You are already travelling on some of these days.",
+        length: (days: number) => `${days} ${days === 1 ? "day" : "days"}${days > 1 ? `, ${days - 1} ${days === 2 ? "night" : "nights"}` : ""}`,
+        noDates: "I don't know the dates yet",
+        knowDates: "I know the dates",
+        howLong: "How many days?",
+        busy: "already travelling",
+        start: "departure",
+        end: "return",
+        today: "today",
+        done: "Done",
+      },
+      first: {
+        title: "Where first?",
+        again: "Where next?",
+        lead: "Choose a place on the map or type it, then add dates. Every day of a trip is one arch of a bridge, and planning builds it.",
+        hint: "Not sure where?",
+        recommendations: "Recommendations by what you like",
+        map: "Places to start with",
+        waiting: "Once you choose dates, a bridge rises here.",
+      },
+      nextTrip: "Next trip",
+      saved: {
+        title: "Saved places",
+        waiting: "Waiting on your list",
+        closeBy: (names: string) => `Also saved nearby: ${names}`,
+        planTrip: "Plan a trip",
+        planTripLabel: (name: string) => `Plan a trip: ${name}`,
+        addToDay: "Add to a day",
+        addToDayLabel: (name: string) => `Add to a day: ${name}`,
+        remove: (name: string) => `Remove from saved: ${name}`,
+        showAll: (count: number) => `Show all ${count}`,
+        empty: "Places you save with the heart stay here. While you plan a day, we suggest the ones close by.",
+        explore: "Explore places",
       },
     },
     budget: {

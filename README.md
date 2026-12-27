@@ -55,7 +55,7 @@ Banja Luka, Travnik/Počitelj/Višegrad/Jajce.
 | Maps | Mapbox prikaz, rute, udaljenosti unutar BiH i do graničnih gradova (Dubrovnik, Split, Beograd) | MVP |
 | Trips | Kreiranje putovanja, datumi, putnici, itinerer | MVP |
 | Itinerary | Dani, aktivnosti, ručno uređivanje, prikaz rute | MVP |
-| Dashboard | Pretraga s datumima, kartice sa sažetkom, nadolazeće putovanje, itinerer, sačuvana mjesta | MVP |
+| Dashboard | Najbliže putovanje kao most (dani, noći, budžet), plan izabranog dana, šta još fali, novo putovanje sa kalendarom, sačuvana mjesta | MVP |
 | Weather | Open-Meteo prognoza za sve BiH lokacije | MVP |
 | Budget | Procjena i praćenje troškova u KM/EUR | MVP |
 | AI asistent | Tool-calling nad podacima iz baze + live mapa/vrijeme | MVP |
@@ -527,6 +527,21 @@ destinacije preko HTTP klijenta i provjeriti `Place`, `DestinationPlace` i
 `PlacesImportState`. Ponoviti detalje i `map-places`: `SucceededAt`, ID-jevi i
 broj `OverpassRequestState.Attempts` moraju ostati isti. Ne pokretati masovni
 uvoz tokom ove provjere.
+
+## Napomene za Pregled
+
+`/dashboard` je stranica koja se otvara poslije prijave. Prikazuje putovanje u toku, pa najbliže nadolazeće,
+pa zadnje mijenjano bez datuma, a kad ima više putovanja, bira se jezičcima.
+
+- **Most je crtež putovanja.** Zidan luk je dan sa planom, isprekidan je slobodan dan, upaljen prozor u stubu je
+  noć sa smještajem, a voda je potrošeni novac prema planu budžeta. Iste vrijednosti stoje i kao tekst.
+- **Dan je nebo.** Skrol vodi sunce od stavke do stavke, po stvarnom izlasku i zalasku za to mjesto i datum. Uz
+  `prefers-reduced-motion` i na niskom ekranu ništa ne prati skrol, a svi podaci ostaju.
+- **Što fali, rješava se tu**: dodavanje sačuvanog mjesta u prazan dan, smještaj za noć, trošak, budžet i datumi.
+- **Novo putovanje** kreće od odredišta i datuma (najviše 30 dana), a kalendar označi dane kad korisnik već putuje.
+- Podaci dolaze iz `GET /api/dashboard` (samo baza, bez vanjskih servisa). Vrijeme za izabrani dan ide kroz postojeći
+  `GET /api/weather`. Stranica ne koristi Mapbox.
+- Dijeljenje putovanja linkom još nije urađeno (`ROADMAP.md`, "Dashboard i dijeljenje").
 
 ## Sigurnost javnih endpointa
 

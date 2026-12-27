@@ -173,6 +173,7 @@ app.MapSearchEndpoints();
 app.MapSavedPlaceEndpoints();
 app.MapTripEndpoints();
 app.MapBudgetEndpoints();
+app.MapDashboardEndpoints();
 app.MapWeatherEndpoints();
 app.MapAccommodationEndpoints();
 

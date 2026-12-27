@@ -244,27 +244,16 @@ textarea.input { min-height: 76px; resize: vertical; field-sizing: content; max-
 .itinerary[data-map="side"] ~ .notices { right: calc(50% + 12px); left: var(--page-gutter); }
 .itinerary[data-map="dock"] ~ .notices { bottom: calc(var(--dock) + 28px + env(safe-area-inset-bottom)); }
 .itinerary[data-map="button"] ~ .notices { bottom: calc(86px + env(safe-area-inset-bottom)); }
-.notice {
-  display: flex; align-items: center; gap: 2px 14px; width: fit-content; max-width: min(620px, 100%); margin-inline: auto; padding: 6px 6px 6px 22px;
-  border: 1px solid rgb(93 193 172 / 45%); border-radius: 28px; background: var(--night-high); color: var(--limestone);
-  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 85%); pointer-events: auto;
-}
-.notice[data-problem] { border-color: rgb(236 230 218 / 50%); }
-.notice p { flex: 1 1 auto; min-width: 0; margin: 0; padding-block: 8px; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
-.noticeAction { flex: none; min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--jade); font-size: 14.5px; font-weight: 500; }
-.noticeClose { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--mist); }
-.notice button:focus-visible { outline-offset: -2px; }
 
 /* After a tap a touch screen keeps the hover, so these only answer to a real pointer. */
 @media (hover: hover) {
   .stripDay:hover { color: var(--limestone); }
-  .open:hover .name, .quiet:hover, .noticeAction:hover { color: var(--limestone); }
+  .open:hover .name, .quiet:hover { color: var(--limestone); }
   .open:hover .name { color: var(--jade); }
   .open:hover .change { color: var(--limestone); }
   .grip:hover, .mode:hover, .routeNote a:hover { color: var(--limestone); }
   .mode[aria-pressed="true"]:hover { color: var(--jade); }
-  .more:hover, .noticeClose:hover { background: var(--night-high); color: var(--limestone); }
-  .noticeClose:hover { background: var(--night); }
+  .more:hover { background: var(--night-high); color: var(--limestone); }
   .round:not([aria-disabled]):hover, .done:hover { border-color: var(--jade); background: var(--jade-wash); }
   .add:not([aria-disabled]):hover .addMark { border-color: var(--jade); background: var(--jade); color: var(--night); }
 }

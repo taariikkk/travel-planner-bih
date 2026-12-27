@@ -3,22 +3,19 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../../components/auth-provider";
 import { useLanguage } from "../../components/language-provider";
 import { MagneticButton } from "../../components/tok/magnetic-link";
 import { easeOutExpo, LINE_HIDDEN } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
 import { TripArch } from "../../components/trips/trip-arch";
-import { TripDialog } from "../../components/trips/trip-dialog";
-import { TripForm } from "../../components/trips/trip-form";
-import type { TripRequest } from "../../lib/api";
+import { TripEditDialog } from "../../components/trips/trip-edit-dialog";
 import { createDayRoutes, type DayRoutes } from "../../lib/day-routes";
 import { legKey } from "../../lib/day-schedule";
 import { formatTripDates, text } from "../../lib/i18n";
 import { createItinerarySync, type ItineraryChange, type ItinerarySync } from "../../lib/itinerary-sync";
-import { type RemovedDays, saveTripEdit, type TripFormProblem } from "../../lib/trips";
-import { changeItinerary, getDayRoute, getTrip, updateTrip, useSessionExpiry } from "../trip-api";
+import { changeItinerary, getDayRoute, getTrip, useSessionExpiry } from "../trip-api";
 import { DeleteTripDialog } from "./delete-trip-dialog";
 import { Itinerary } from "./itinerary";
 import { TripBudgetLine } from "./trip-budget-line";
@@ -88,44 +85,16 @@ function TripScreen({ id, token, mapToken, sync, routes, onSessionExpired }: Scr
   const labels = text[language].trips;
   const router = useRouter();
   const reduce = useReducedMotion();
-  const ids = useId();
   const snapshot = useSyncExternalStore(sync.subscribe, sync.getSnapshot, sync.getSnapshot);
   const { trip } = snapshot;
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const [saved, setSaved] = useState(false);
-  /** The dialog stays while changes are being saved, so their outcome is never lost. */
-  const saving = useRef(false);
 
   const problem = snapshot.problem?.kind;
   const expire = useEffectEvent(onSessionExpired);
   useEffect(() => {
     if (problem === "session") expire();
   }, [problem]);
-
-  async function save(request: TripRequest, confirmed: RemovedDays | null): Promise<TripFormProblem | null> {
-    saving.current = true;
-    // The form reads and replaces the whole trip, so changes to its days that are still on their way go first.
-    await sync.settled();
-    const failure = await saveTripEdit(request, confirmed, {
-      async save(checked) {
-        const result = await updateTrip(token, id, checked);
-        if (!result.ok) return result.problem;
-        sync.replace(result.data);
-        return null;
-      },
-      reload: () => getTrip(token, id),
-    });
-    saving.current = false;
-    if (!failure) {
-      setDialog(null);
-      setSaved(true);
-    } else if (failure.kind === "session") onSessionExpired();
-    return failure;
-  }
-
-  function closeForm() {
-    if (!saving.current) setDialog(null);
-  }
 
   // Deleted in another tab, which only showed when a change to its days was sent.
   if (problem === "not-found") return <MissingTrip />;
@@ -190,9 +159,11 @@ function TripScreen({ id, token, mapToken, sync, routes, onSessionExpired }: Scr
         <Itinerary intro={intro} mapToken={mapToken} sync={sync} snapshot={snapshot} routes={routes} />
       </div>
 
-      <TripDialog open={dialog === "edit"} onClose={closeForm} labelledBy={`${ids}-form`}>
-        <TripForm trip={trip} titleId={`${ids}-form`} submit={save} onCancel={closeForm} />
-      </TripDialog>
+      {/* Changes to its days that are still on their way go before the form. */}
+      <TripEditDialog
+        trip={trip} token={token} open={dialog === "edit"} onClose={() => setDialog(null)} beforeSave={() => sync.settled()}
+        onSaved={(next) => { sync.replace(next); setDialog(null); setSaved(true); }} onSessionExpired={onSessionExpired}
+      />
       <DeleteTripDialog trip={trip} open={dialog === "delete"} onClose={() => setDialog(null)} onDeleted={() => router.push("/trips")} />
     </main>
   );

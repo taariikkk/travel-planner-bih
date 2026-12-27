@@ -29,6 +29,9 @@ internal sealed class InMemoryTripRepository : ITripRepository
     /// </summary>
     public Action? NextSaveLosesTo { get; set; }
 
+    /// <summary>Runs just after the next list is read, as another request would between two reads of one answer.</summary>
+    public Action? AfterNextList { get; set; }
+
     /// <summary>Adds an accommodation that a night can point to and returns its id.</summary>
     public Guid AddAccommodation(string name, double latitude = 43.8593, double longitude = 18.4297, bool isActive = true)
     {
@@ -46,12 +49,18 @@ internal sealed class InMemoryTripRepository : ITripRepository
 
     public bool Has(Guid tripId) => trips.Any(trip => trip.Id == tripId);
 
-    public Task<IReadOnlyList<Trip>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<Trip>>(trips
+    public Task<IReadOnlyList<Trip>> ListForUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var owned = trips
             .Where(trip => trip.UserId == userId)
             .OrderByDescending(trip => trip.UpdatedAt)
             .Select(WithDestinations)
-            .ToList());
+            .ToList();
+        var otherRequest = AfterNextList;
+        AfterNextList = null;
+        otherRequest?.Invoke();
+        return Task.FromResult<IReadOnlyList<Trip>>(owned);
+    }
 
     public Task<Trip?> GetDetailsAsync(Guid tripId, Guid userId, CancellationToken cancellationToken) =>
         Task.FromResult(Owned(tripId, userId) is { } trip ? WithPlaces(WithDestinations(trip)) : null);

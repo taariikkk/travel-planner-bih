@@ -336,14 +336,15 @@ Dizajn: `docs/superpowers/specs/2026-12-26-accommodation-design.md`.
 - [x] "Upiši u budžet" na zahtjev upisuje iste noći i u plan putovanja
 
 ### Dashboard i dijeljenje
-- [ ] Pretraga s datumima na dashboardu (odredište + od/do) kreira putovanje i otvara ga za
-      uređivanje; koristi `TripForm` iz stranica putovanja (preseljeno iz "Trip CRUD")
-- [ ] `GET /api/dashboard` — sažetak za prijavljenog korisnika (nadolazeće putovanje,
+- [x] Pretraga s datumima na dashboardu (odredište + od/do, vlastiti kalendar) kreira putovanje i otvara ga
+      za uređivanje; koristi `TripForm` iz stranica putovanja (preseljeno iz "Trip CRUD")
+- [x] `GET /api/dashboard` — sažetak za prijavljenog korisnika (nadolazeće putovanje,
       broj sačuvanih mjesta, dana do polaska, ukupni budžet u KM)
-- [ ] Stranica `/dashboard` po uzoru na referencu, u novom "Tok" stilu (dodati rutu u
-      `isNightRoute()`): pozdrav, pretraga s datumima (od/do), kartice sa sažetkom, blokovi
-      "Nadolazeće putovanje" (slika, naziv, datumi), "Moj itinerer" (timeline po danima)
-      i "Sačuvana mjesta" (sa smislenim praznim stanjima)
+- [x] Stranica `/dashboard` u "Tok" stilu (dizajn: `docs/superpowers/specs/2026-12-26-dashboard-share-design.md`):
+      pozdrav i zbirovi, putovanje kao most (luk je dan, prozor je noć, voda je budžet), nebo izabranog dana,
+      tri luka sa onim što još fali, trošak, plan, smještaj i datumi na licu mjesta, sačuvana mjesta sa kartom i
+      prikaz za novog korisnika. Poslije prijave se otvara ova stranica
+- [ ] Pregled stranice `/dashboard` u browseru: računar, tablet, telefon, i sa smanjenim kretanjem
 - [ ] `ShareLink` entitet (TripId, token, dozvola read-only/edit) i share link ka
       putovanju (read-only) — bez real-time infrastrukture
 

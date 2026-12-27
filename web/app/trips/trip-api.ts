@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { useAuth } from "../components/auth-provider";
 import {
-  apiFetch, type DayRoute, type ExpenseRequest, type TripBudget, type TripBudgetSummary, type TripDetails, type TripRequest, type TripSummary,
+  apiFetch, type Dashboard, type DayRoute, type ExpenseRequest, type SavedPlace, type TripBudget, type TripBudgetSummary, type TripDetails, type TripRequest, type TripSummary,
 } from "../lib/api";
 import { getAuthModeHref } from "../lib/auth-return-to";
 import { createExpenseAdder } from "../lib/budget";
 import { type ItineraryChange, itineraryRequest } from "../lib/itinerary-sync";
+import { createPlaceAdder } from "../lib/place-adder";
 import { tripProblem, type TripProblem } from "../lib/trips";
 
 export type TripResult<T> = { ok: true; data: T } | { ok: false; problem: TripProblem };
@@ -52,9 +53,12 @@ export function addTripDestination(token: string, id: string, destinationId: str
   return send(`${tripPath(id)}/destinations`, { method: "POST", body: JSON.stringify({ destinationId }) }, token, readJson<TripDetails>);
 }
 
-/** Puts a place at the end of a day, from a page that does not show the plan. */
-export function addPlaceToDay(token: string, id: string, dayNumber: number, placeId: string): Promise<TripResult<TripDetails>> {
-  return send(`${tripPath(id)}/days/${dayNumber}/items`, { method: "POST", body: JSON.stringify({ placeId }) }, token, readJson<TripDetails>);
+/** Puts a place at the end of a day, from a page that does not show the plan. One press is one item, also when an answer is lost. */
+export function placeAdder(token: string) {
+  return createPlaceAdder({
+    read: (id) => getTrip(token, id),
+    send: (id, dayNumber, placeId) => send(`${tripPath(id)}/days/${dayNumber}/items`, { method: "POST", body: JSON.stringify({ placeId }) }, token, readJson<TripDetails>),
+  });
 }
 
 /** One change to the day-by-day plan. Every one of them answers with the whole trip. */
@@ -66,6 +70,22 @@ export function changeItinerary(token: string, id: string, change: ItineraryChan
 /** The ways between the places of one day. */
 export function getDayRoute(token: string, id: string, dayNumber: number, signal?: AbortSignal): Promise<TripResult<DayRoute>> {
   return send(`${tripPath(id)}/days/${dayNumber}/route`, { signal }, token, readJson<DayRoute>);
+}
+
+/** What the overview opens with, in one answer. */
+export function getDashboard(token: string, signal?: AbortSignal): Promise<TripResult<Dashboard>> {
+  return send("/api/dashboard", { signal }, token, readJson<Dashboard>);
+}
+
+/** The answer knows only the ids; what was saved is known to whoever asks. Saving twice is one saving. */
+export function savePlace(token: string, { destinationId, placeId }: Pick<SavedPlace, "destinationId" | "placeId">): Promise<TripResult<Pick<SavedPlace, "id" | "createdAt">>> {
+  return send("/api/saved-places", { method: "POST", body: JSON.stringify({ destinationId, placeId }) }, token, readJson<Pick<SavedPlace, "id" | "createdAt">>);
+}
+
+/** One that was already removed in another tab is gone as well. */
+export async function removeSavedPlace(token: string, id: string): Promise<TripResult<null>> {
+  const result = await send(`/api/saved-places/${encodeURIComponent(id)}`, { method: "DELETE" }, token, async () => null);
+  return !result.ok && result.problem.kind === "not-found" ? { ok: true, data: null } : result;
 }
 
 /** Every trip with its plan and what was spent on it. */

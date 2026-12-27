@@ -2,23 +2,23 @@
 
 import Link from "next/link";
 import { type ReactNode, type RefObject, useEffect, useEffectEvent, useState } from "react";
-import { useAuth } from "../../components/auth-provider";
-import { useLanguage } from "../../components/language-provider";
-import { MagneticButton } from "../../components/tok/magnetic-link";
-import { TripForm } from "../../components/trips/trip-form";
 import type { TripDetails, TripRequest, TripSummary } from "../../lib/api";
 import { formatTripDates, text } from "../../lib/i18n";
-import { draftFromDestination, localToday, TRIP_LIMITS, type TripChoice, type TripProblem, tripsAhead } from "../../lib/trips";
+import { localToday, TRIP_LIMITS, type TripChoice, type TripFormState, type TripProblem, tripsAhead } from "../../lib/trips";
 import { createTrip, listTrips, useSessionExpiry } from "../../trips/trip-api";
-import styles from "./add-to-plan.module.css";
-
-export type PlannedDestination = { id: string; slug: string; name: string; suggestedStayMinDays: number; suggestedStayRecommendedDays?: number | null };
+import { useAuth } from "../auth-provider";
+import { useLanguage } from "../language-provider";
+import { MagneticButton } from "../tok/magnetic-link";
+import styles from "./trip-chooser.module.css";
+import { TripForm } from "./trip-form";
 
 type Props = {
   title: string;
   titleId: string;
-  /** The page is this destination's, and a new trip starts with it. */
-  destination: PlannedDestination;
+  /** The page to come back to after a login. */
+  returnTo: string;
+  /** What a new trip starts with. */
+  initial: TripFormState;
   /** Set while something is being saved: the dialog stays, and no second request starts. */
   busyRef: RefObject<boolean>;
   /** Which of the traveller's trips are offered. */
@@ -35,11 +35,11 @@ type Props = {
 type Load = { status: "loading" | "error" } | { status: "ready"; choices: TripChoice[] };
 
 /** Pick one of the trips ahead, or start a new one; with no trip to pick it is the new-trip form at once. */
-export function TripChooser({ title, titleId, destination, busyRef, choose, skipOnly = false, notice = "", onPick, onCreated, onClose }: Props) {
+export function TripChooser({ title, titleId, returnTo, initial, busyRef, choose, skipOnly = false, notice = "", onPick, onCreated, onClose }: Props) {
   const language = useLanguage();
   const labels = text[language].trips;
   const { token } = useAuth();
-  const expireSession = useSessionExpiry(`/destinations/${destination.slug}`);
+  const expireSession = useSessionExpiry(returnTo);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [retrying, setRetrying] = useState(false);
@@ -107,7 +107,7 @@ export function TripChooser({ title, titleId, destination, busyRef, choose, skip
   if (view === "form") {
     return (
       <TripForm
-        initial={draftFromDestination(destination)} titleId={titleId} submit={create}
+        initial={initial} titleId={titleId} submit={create}
         onCancel={choices.length > 0 ? () => setCreating(false) : onClose}
       />
     );
@@ -163,7 +163,7 @@ export function TripChooser({ title, titleId, destination, busyRef, choose, skip
   );
 }
 
-type StepProps = Pick<Props, "title" | "titleId" | "destination" | "busyRef" | "onClose"> & {
+type StepProps = Pick<Props, "title" | "titleId" | "returnTo" | "initial" | "busyRef" | "onClose"> & {
   /** Where the last thing from this page went: the next one most likely goes to the same trip. */
   lastTrip: TripSummary | null;
   /** What comes after the trip. Both ways lead back to the trips; `onGone` also says that this one was deleted in the meantime. */

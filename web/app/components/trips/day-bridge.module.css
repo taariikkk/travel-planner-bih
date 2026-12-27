@@ -1,0 +1,96 @@
+/* The bridge of a trip. The drawing is SVG in CSS pixels (lib/day-bridge); here are its colours, its states and the
+   words that stand on it. The stone has its own tones, darker than the page's limestone, so the chosen arch can light up. */
+.bridge { position: relative; min-height: 364px; }
+/* The glow of the light and of the windows reaches a little above the drawing, which a scrolled box would cut. */
+.scroll { margin-top: -22px; padding-top: 22px; }
+.scroll[data-wide] { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+.scroll[data-wide]::-webkit-scrollbar { display: none; }
+.canvas { position: relative; touch-action: pan-x pan-y; }
+.drawing { position: absolute; inset: 0 auto auto 0; display: block; overflow: visible; }
+
+/* ---------- An arch: dashed while the day is free, stone once it has something in it ---------- */
+.ghost path { fill: none; stroke: var(--stone); stroke-width: 1.5; stroke-dasharray: 6 6; }
+.ghost, .stone { transition: opacity .5s ease; }
+.arch:not([data-planned]) .stone, .arch[data-planned] .ghost { opacity: 0; }
+.arch[data-planned][data-past] .stone { opacity: .5; }
+.arch[data-building] .stone { transition: none; }
+.arch[data-building] .key { opacity: 0; }
+.road { fill: none; stroke: #56635a; }
+.edge { fill: none; stroke: var(--limestone); stroke-opacity: .55; }
+.shade { fill: none; stroke: #0b1815; stroke-opacity: .45; stroke-width: 1.5; }
+.seat { fill: none; stroke: #0b1815; stroke-opacity: .5; }
+.stones { fill: none; stroke: #8b8c7e; transition: stroke .45s ease; }
+.key { fill: #9d9d8e; stroke: #0b1815; stroke-opacity: .45; transition: fill .45s ease; }
+.arch[data-hovered] .stones { stroke: #b9b5a4; }
+.arch[data-hovered] .key { fill: #c9c4b2; }
+.arch:is([data-hovered], [data-selected]) .ghost path { stroke: var(--limestone); }
+.arch[data-selected] .stones { stroke: var(--limestone); }
+.arch[data-selected] .key { fill: #fbf6ea; }
+.light { transition: transform .62s var(--ease-out), opacity .5s ease; }
+
+/* ---------- A pier and the window of its night ---------- */
+.cap { fill: #66736a; }
+.litSide { stroke: var(--limestone); stroke-opacity: .12; }
+.darkSide { stroke: #0b1815; stroke-opacity: .5; }
+.prowLit { fill: #4a5850; }
+.prowDark { fill: #26352f; }
+.glass { fill: #0b1815; stroke: var(--stone); stroke-opacity: .75; transition: fill .6s ease, stroke-opacity .6s ease; transition-delay: var(--late, 0ms); }
+.glow { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; transition: opacity .6s ease; transition-delay: var(--late, 0ms); }
+.night[data-lit] .glass { fill: #f6ecd2; stroke-opacity: 0; }
+.night[data-lit] .glow { opacity: 1; }
+.night[data-fresh] .glow { animation: flare 1.1s var(--ease-out); }
+@keyframes flare { from { transform: scale(.2); opacity: 0; } 35% { transform: scale(2.1); opacity: 1; } }
+.bank { fill: #14261f; }
+.shore { fill: none; stroke: var(--limestone); stroke-opacity: .26; }
+
+/* ---------- The river ---------- */
+.mark { fill: none; stroke: var(--limestone); stroke-opacity: .6; stroke-width: 1.3; stroke-dasharray: 2 6; }
+.mirror { opacity: .5; }
+.surface { fill: none; stroke: #9be6d5; stroke-opacity: .85; stroke-width: 1.5; }
+.ripples path { fill: none; stroke: #a9eadb; }
+.rings ellipse { fill: none; stroke: #a9eadb; stroke-width: 1.2; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: 50% 50%; }
+.pebbles path { fill: none; stroke: var(--stone); stroke-linecap: round; }
+.you { fill: var(--jade); }
+.youCore { fill: #eafff9; }
+.lantern { opacity: 0; mix-blend-mode: screen; transition: opacity .5s ease; pointer-events: none; }
+.lantern[data-on] { opacity: 1; }
+
+/* While the bridge comes out of the water its windows are dark and its words wait. */
+.canvas[data-rising] :is(.light, .lantern, .number, .date) { opacity: 0; }
+.canvas[data-rising] .night[data-lit] .glow { opacity: 0; transition: none; }
+.canvas[data-rising] .night[data-lit] .glass { fill: #0b1815; stroke-opacity: .75; transition: none; }
+
+/* ---------- The days: each stands over its own arch and reaches down to its date ---------- */
+.days { position: absolute; inset: 0; }
+.day {
+  position: absolute; top: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--mist); font-size: 15px; text-align: center;
+  scroll-snap-align: center; user-select: none; touch-action: pan-x pan-y;
+}
+.days .day:focus-visible { outline-offset: -5px; border-radius: 14px; }
+.number {
+  position: absolute; right: 0; left: 0; color: var(--stone); font-family: var(--font-editorial); line-height: 1.16; font-variant-numeric: lining-nums; letter-spacing: -.02em;
+  transition: color .4s ease, opacity .5s ease, transform .5s var(--ease-out);
+}
+.day[data-planned] .number { color: rgb(236 230 218 / 80%); }
+.day[data-past] .number { opacity: .5; }
+.day:is([data-selected], :hover) .number { color: var(--limestone); opacity: 1; }
+.day[data-selected] .number { transform: scale(1.1); }
+.date { position: absolute; right: 0; left: 0; display: grid; line-height: 1.4; transition: opacity .5s ease; }
+.when { color: #cfc8b9; }
+.what { color: var(--stone); font-size: 14px; }
+.day[data-selected] .when { color: var(--limestone); font-weight: 500; }
+
+.amount { position: absolute; z-index: 1; top: 0; right: 14px; margin: 0; color: #cfc8b9; font-size: 14px; line-height: 18px; pointer-events: none; }
+.amount[data-spent] { color: var(--limestone); }
+.tip {
+  position: absolute; z-index: 3; margin: 0; padding: 5px 12px; border-radius: 999px; background: var(--limestone); color: var(--night);
+  font-size: 14px; line-height: 1.5; white-space: nowrap; pointer-events: none; transform: translate(-50%, -100%);
+}
+
+@media (max-width: 719px) {
+  .bridge { min-height: 284px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost, .stone, .stones, .key, .light, .glass, .glow, .lantern, .number, .date { transition: none; }
+  .night[data-fresh] .glow { animation: none; }
+}

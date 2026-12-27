@@ -1,5 +1,5 @@
 // The rules of a trip's day-by-day plan. No runtime imports: node's test runner loads this file as it is.
-import type { ItineraryItem, TripDay } from "./api";
+import type { ItineraryItem, SavedPlace, TripDay, TripPlace } from "./api";
 
 /** Mirrors the limits of `Trip` and `TripService` in the API, which stay the final check. */
 export const ITINERARY_LIMITS = {
@@ -201,6 +201,30 @@ export function placeOfDay({ days, destinations }: { days: readonly TripDay[]; d
   const day = days.find((other) => other.dayNumber === dayNumber);
   const first = inOrder(day?.items ?? []).find((item) => item.place)?.place;
   return first ?? lastPlaceBefore(days, dayNumber, 0) ?? day?.accommodation ?? destinations.find(isPlaced) ?? null;
+}
+
+/** The destination of the trip that a day is closest to; while nobody knows where the day is, the first one. */
+export function destinationOfDay<T extends MaybePlaced>(trip: { days: readonly TripDay[]; destinations: readonly T[] }, dayNumber: number): T | null {
+  const place = placeOfDay(trip, dayNumber);
+  return (place && nearestTo(trip.destinations, place)) ?? trip.destinations[0] ?? null;
+}
+
+/** A saved place that is close to a free day; `savedId` is the id of the saving, not of the place. */
+export type Suggestion = { savedId: string; place: TripPlace; distanceKm: number };
+
+const SUGGESTED_WITHIN_KM = 60;
+const SUGGESTIONS = 3;
+
+/** Saved places for a free day: the nearest first, in a straight line, without what is already planned on any day. */
+export function suggestionsFor(trip: { days: readonly TripDay[]; destinations: readonly MaybePlaced[] }, dayNumber: number, saved: readonly SavedPlace[]): Suggestion[] {
+  const from = placeOfDay(trip, dayNumber);
+  if (!from) return [];
+  const planned = plannedDays(trip.days);
+  return saved
+    .flatMap(({ id, place }) => (place && !planned.has(place.id) ? [{ savedId: id, place, distanceKm: distanceBetween(from, place) }] : []))
+    .filter(({ distanceKm }) => distanceKm <= SUGGESTED_WITHIN_KM)
+    .sort((left, right) => left.distanceKm - right.distanceKm)
+    .slice(0, SUGGESTIONS);
 }
 
 const SAME_WEATHER_KM = 15;

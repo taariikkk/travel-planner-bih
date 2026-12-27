@@ -19,8 +19,7 @@ public static class SavedPlaceEndpoints
     private static async Task<IResult> ListAsync(ClaimsPrincipal principal, ISavedPlaceRepository repository, CancellationToken cancellationToken)
     {
         if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
-        var savedPlaces = await repository.ListForUserAsync(userId, cancellationToken);
-        return Results.Ok(savedPlaces.Select(ToResponse));
+        return Results.Ok(await repository.ListForUserAsync(userId, cancellationToken));
     }
 
     private static async Task<IResult> AddAsync(SavePlaceRequest? request, ClaimsPrincipal principal, ISavedPlaceRepository repository, CancellationToken cancellationToken)
@@ -32,7 +31,7 @@ public static class SavedPlaceEndpoints
         var savedPlace = await repository.AddAsync(new SavedPlace(userId, request.DestinationId, request.PlaceId), cancellationToken);
         return savedPlace is null
             ? Results.NotFound(new { message = "Destination or place was not found." })
-            : Results.Ok(ToResponse(savedPlace));
+            : Results.Ok(new SavedPlaceResponse(savedPlace.Id, savedPlace.DestinationId, savedPlace.PlaceId, savedPlace.CreatedAt));
     }
 
     // Another user's saved place answers 404 like an unknown id, so ids cannot be probed.
@@ -41,8 +40,4 @@ public static class SavedPlaceEndpoints
         if (!principal.TryGetUserId(out var userId)) return Results.Unauthorized();
         return await repository.RemoveAsync(id, userId, cancellationToken) ? Results.NoContent() : Results.NotFound();
     }
-
-    private static SavedPlaceResponse ToResponse(SavedPlace savedPlace) =>
-        new(savedPlace.Id, savedPlace.DestinationId, savedPlace.PlaceId, savedPlace.CreatedAt,
-            savedPlace.Place is { } place ? new TripPlaceResponse(place.Id, place.Name, place.Category, place.Location.Y, place.Location.X) : null);
 }

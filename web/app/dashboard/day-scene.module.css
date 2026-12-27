@@ -1,0 +1,141 @@
+/* The chosen day as a sky. The layers, the sun, the moon and the ridges are moved by day-scene.tsx while the page scrolls;
+   here are their colours and places. These colours of the day belong to this scene and to the openings below it; buttons
+   and links stay jade. */
+.day {
+  /* How much of the screen the words of the stops need; everything above belongs to the sky. */
+  --ground: 236px;
+  --tall: max(600px, 92svh); --air: calc(var(--tall) - var(--ground));
+  position: relative; margin-top: 34px; outline: none;
+}
+.day[data-free="ideas"] { --ground: 284px; }
+/* `clip` and not `hidden`: a hidden box would scroll by itself to a stop that gets the focus. */
+.stage { position: relative; isolation: isolate; overflow: clip; display: grid; min-height: var(--tall); background: var(--night-deep); }
+
+/* ---------- The sky and the land ---------- */
+.sky { position: absolute; z-index: -1; top: 0; right: 0; left: 0; height: var(--tall); pointer-events: none; }
+.sky > * { position: absolute; }
+.air { inset: 0 0 auto; height: var(--air); }
+/* The night of the page runs into the sky, and the words stand on a darker corner of it. */
+.sky::after { content: ""; position: absolute; inset: 0 0 auto; height: 24%; background: linear-gradient(180deg, var(--night), rgb(16 33 29 / 0)); }
+.sky::before { content: ""; position: absolute; z-index: 1; inset: 0; background: radial-gradient(64% 46% at 8% 14%, rgb(9 21 24 / 52%), transparent); }
+.stars { inset: 0; fill: #f3e9d6; }
+.sun {
+  top: -46px; left: -46px; width: 92px; height: 92px; border-radius: 50%; will-change: transform;
+  background: radial-gradient(circle, #fff3d0 34%, #ffdc98 60%, #ffd18a);
+  box-shadow: 0 0 70px 26px rgb(255 214 140 / 48%), 0 0 190px 80px rgb(255 190 110 / 26%);
+}
+.moon { top: 13%; left: 60%; width: 54px; height: 54px; border-radius: 50%; box-shadow: inset -15px 7px 0 0 #f2ead4; filter: drop-shadow(0 0 22px rgb(242 234 212 / 55%)); }
+.ridge { top: calc(var(--air) * .47); left: 0; width: calc(100% + 80px); height: calc(var(--air) * .47); will-change: transform; }
+.ridge:nth-of-type(2) { fill: #36545a; opacity: .6; }
+.ridge:nth-of-type(3) { fill: #213f40; opacity: .86; }
+.ridge:nth-of-type(4) { fill: #132a27; }
+.stream { top: calc(var(--air) * .9); right: 0; left: 0; height: calc(var(--air) * .1 + 16px); overflow: hidden; background: linear-gradient(180deg, rgb(111 190 176 / 78%), #1b6b68 38%, #0c3b3d); }
+.glint { position: absolute; top: 0; left: -110px; width: 220px; height: 100%; background: radial-gradient(50% 100% at 50% 0, #ffe9b6, transparent); }
+.ground { top: calc(var(--air) - 5px); right: -4%; bottom: 0; left: -4%; border-radius: 50% 50% 0 0 / 5% 7% 0 0; background: linear-gradient(180deg, #14251f, #0c181b 40%, #0d1a20); }
+
+/* ---------- The words of the day ---------- */
+.plans { display: grid; grid-template-columns: minmax(0, 1fr); }
+.plan { display: grid; grid-area: 1 / 1; width: min(1240px, 100% - 2 * var(--page-gutter)); margin-inline: auto; }
+.inside { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-width: 0; }
+/* Under the floating header, which comes back whenever the page is scrolled up. */
+.side, .clock { --under-header: max(calc(var(--tall) * .1), calc(var(--header-space, 88px) + 20px)); }
+.side { display: grid; justify-self: start; justify-items: start; align-content: start; padding-top: var(--under-header); }
+.side h3, .clock { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(30px, 4vw, 56px); line-height: 1.04; letter-spacing: -.03em; }
+.place { margin: 10px 0 0; font-size: 18px; }
+.sunset, .source { margin: 0; font-size: 15px; line-height: 1.55; }
+.source { color: rgb(236 230 218 / 78%); font-size: 13px; }
+.source a { padding-block: 6px; text-decoration: underline; text-decoration-color: rgb(236 230 218 / 34%); text-underline-offset: 3px; }
+.source a:hover { text-decoration-color: currentColor; }
+.open { margin-top: 20px; }
+.clock { position: absolute; top: var(--under-header); right: max(var(--page-gutter), calc(50% - 620px)); font-variant-numeric: lining-nums tabular-nums; }
+
+/* ---------- The stops ---------- */
+.track {
+  display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); width: max(100%, calc(var(--columns) * 196px)); height: var(--ground);
+  margin: 0; padding: 0; list-style: none;
+}
+.track > li { position: relative; padding: 20px 22px 0 0; border-top: 1px solid rgb(236 230 218 / 26%); }
+.track > li::before {
+  content: ""; position: absolute; top: -6px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--night-deep);
+  box-shadow: 0 0 0 1.5px var(--stone); transition: background-color .5s, box-shadow .5s;
+}
+.track > li[data-reached]::before { background: #ffe0a0; box-shadow: 0 0 0 5px rgb(255 214 140 / 24%), 0 0 26px 7px rgb(255 206 120 / 42%); }
+.track > li[data-next]::before { background: var(--jade); box-shadow: 0 0 0 6px rgb(93 193 172 / 30%); }
+.stopHold { opacity: .76; transition: opacity .5s; }
+.stopHold:is([data-reached], [data-next], :focus-within, :hover) { opacity: 1; }
+.stop { display: grid; align-content: start; width: 100%; min-height: 96px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; }
+.time { min-height: 34px; color: #f3d79f; font-family: var(--font-editorial); font-size: 28px; line-height: 1.2; font-variant-numeric: lining-nums; }
+.stop b { margin-top: 2px; font-size: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.stop small, .evening { color: #c4bcab; font-size: 15px; line-height: 1.45; }
+.stop:hover b { color: #f3d79f; }
+.stopHold[data-over] b { text-decoration: line-through; text-decoration-color: rgb(236 230 218 / 40%); }
+
+/* ---------- The evening ---------- */
+.house { position: absolute; bottom: 100%; left: 24px; width: 132px; height: 92px; overflow: visible; }
+.warmth { fill: #f0b65f; filter: blur(9px); opacity: 0; transition: opacity 1.2s ease; }
+.pane { fill: #0b1815; stroke: #8d8b7d; transition: fill .9s ease; }
+.evening[data-reached] .house[data-lit] .warmth { opacity: .42; }
+.evening[data-reached] .house[data-lit] .pane { fill: #f6d794; stroke: none; }
+.night { margin: 0; color: #c4bcab; font-size: 15px; line-height: 1.5; }
+.evening .night { padding-top: 6px; }
+.night b { color: var(--limestone); font-weight: 500; overflow-wrap: anywhere; }
+.quiet {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + .72em) / 100% 1px;
+  color: var(--jade); font-size: 15px; text-align: left; transition: color .3s;
+}
+.quiet:hover { color: var(--limestone); }
+
+/* ---------- A free day ---------- */
+.free { min-height: var(--ground); padding-top: 22px; }
+.freeTitle { margin: 0; font-family: var(--font-editorial); font-size: 28px; line-height: 1.2; }
+.freeText { margin: 4px 0 0; color: var(--mist); font-size: 16px; line-height: 1.55; }
+.ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px 22px; margin: 16px 0 8px; padding: 0; list-style: none; }
+.ideas li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px 12px 16px; border: 1px solid rgb(93 193 172 / 26%); border-radius: 26px; background: #12302d; }
+.locator { height: 47px; }
+.idea { display: grid; gap: 2px; min-width: 0; }
+.idea b { font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.idea small { color: #b9b09d; font-size: 14px; line-height: 1.4; }
+.add { min-height: 44px; padding: 0 20px; border: 1px solid rgb(93 193 172 / 55%); border-radius: 999px; background: none; color: var(--jade); font-size: 15px; transition: background-color .3s, color .3s, opacity .3s; }
+.add:is(:hover, :focus-visible) { background: var(--jade); color: var(--night); }
+.add[aria-busy] { cursor: progress; opacity: .6; }
+.freeEnd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 28px; }
+
+/* ---------- The scene holds the screen while the light passes. use-scene.ts asks the same question. ---------- */
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .day { --tall: 100dvh; height: calc(100svh * 1.95); }
+  .day[data-free] { height: calc(100svh * 1.3); }
+  .stage { position: sticky; top: 0; }
+}
+/* Where nothing follows the scroll, a long day is moved sideways by hand. The room above is for the house. */
+@media (prefers-reduced-motion: reduce), (max-height: 559.98px) {
+  .trackHold { overflow-x: auto; margin-top: -100px; padding-top: 100px; }
+}
+
+@media (max-width: 959px) {
+  .day[data-free="ideas"] { --ground: 380px; }
+}
+@media (max-width: 719px) {
+  .day { --ground: 208px; margin-top: 20px; }
+  .day[data-free="none"] { --ground: 220px; }
+  /* Three ideas one below another are taller than a phone, so a free day scrolls like any other part of the page. */
+  .day[data-free="ideas"] { --ground: 470px; }
+  .day[data-free] { --tall: max(790px, 100svh); height: auto; }
+  .day[data-free="none"] { --tall: 540px; }
+  .day[data-free] .stage { position: relative; top: auto; }
+  .side h3 { max-width: 70vw; font-size: 32px; }
+  .place { font-size: 17px; }
+  .open { margin-top: 14px; }
+  .clock { font-size: 32px; }
+  .sun { top: -32px; left: -32px; width: 64px; height: 64px; }
+  .moon { top: 22%; left: 72%; width: 42px; height: 42px; box-shadow: inset -12px 6px 0 0 #f2ead4; }
+  .track { width: calc(var(--columns) * 58vw); }
+  .house { left: 14px; width: 110px; height: 77px; }
+  .free { padding-top: 18px; }
+  .ideas { gap: 8px; margin-top: 10px; }
+  .ideas li { padding: 7px 8px 7px 12px; border-radius: 22px; }
+  .add { padding: 0 17px; }
+}
+/* A free day has nothing that has to fit under the light, so on a phone it only comes and goes. */
+@media (prefers-reduced-motion: reduce) {
+  .track > li::before, .stopHold, .warmth, .pane, .quiet, .add { transition: none; }
+}
