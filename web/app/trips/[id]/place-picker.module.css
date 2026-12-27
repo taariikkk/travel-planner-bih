@@ -4,6 +4,8 @@
 .head h2 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(27px, 4.4vw, 36px); line-height: 1.15; letter-spacing: -.03em; }
 .head h2:focus { outline: none; }
 .head p { margin: 4px 0 0; color: var(--mist); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.head .problem { color: var(--limestone); }
+.picker[aria-busy] .rows { opacity: .55; cursor: progress; }
 
 .search {
   display: flex; flex: none; align-items: center; gap: 12px; min-height: 54px; margin-top: 18px; padding: 4px 5px 4px 20px; border: 1px solid var(--hairline-strong);

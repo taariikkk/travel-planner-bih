@@ -1,5 +1,5 @@
-import { EmptyStatePage } from "../components/empty-state-page";
+import { DashboardView } from "./dashboard-view";
 
 export default function DashboardPage() {
-  return <EmptyStatePage pageKey="dashboard" />;
+  return <DashboardView />;
 }

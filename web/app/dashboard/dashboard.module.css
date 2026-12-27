@@ -1,0 +1,71 @@
+/* The overview. Every part reaches from edge to edge and keeps its own words inside the page, so a scene can fill the
+   screen. `clip` and not `hidden`: a hidden box would take the scrolling from the scenes that hold the screen. */
+.page {
+  overflow-x: clip; min-height: 100svh; padding: calc(var(--header-space, 88px) + clamp(8px, 2.6vh, 30px)) 0 clamp(80px, 12vh, 140px); color: var(--limestone);
+  background: radial-gradient(50% 480px at 12% 40px, rgb(93 193 172 / 7%), transparent 70%), var(--night);
+}
+.hello, .search, .trips, .nextTrip, .waiting, .failure { margin-inline: max(var(--page-gutter), calc(50% - 620px)); }
+
+.hello { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; }
+.hello h1 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(32px, 3.4vw, 46px); line-height: 1.1; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.totals { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 0; padding: 0; list-style: none; }
+.totals a { display: inline-flex; align-items: baseline; gap: 7px; min-height: 44px; padding-top: 10px; color: var(--stone); font-size: 15px; transition: color .3s; }
+.totals b { color: var(--limestone); font-family: var(--font-editorial); font-weight: 400; font-size: 21px; line-height: 1; font-variant-numeric: lining-nums; }
+.totals a:hover { color: var(--limestone); }
+
+.search { position: relative; z-index: 6; margin-top: 22px; }
+.nextTrip { position: relative; z-index: 6; display: grid; gap: 24px; padding: 84px 0; }
+.nextTrip h2 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.08; letter-spacing: -.03em; }
+
+/* ---------- The trips ahead ---------- */
+.trips { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-top: 36px; border-bottom: 1px solid var(--hairline); }
+.tripsRow { position: relative; display: flex; gap: 36px; min-width: 0; margin: 0 0 -1px; padding: 0; overflow-x: auto; overscroll-behavior-x: contain; list-style: none; scrollbar-width: none; }
+.tripsRow::-webkit-scrollbar { display: none; }
+.tripsRow li { position: relative; flex: none; max-width: min(340px, 72vw); }
+.tripsRow button { display: grid; width: 100%; min-height: 60px; padding: 8px 0 13px; border: 0; background: none; color: var(--mist); font-size: 16px; line-height: 1.4; text-align: left; transition: color .3s; }
+.tripsRow button:focus-visible { outline-offset: -3px; }
+.tripsRow b { overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.tripsRow small { color: var(--stone); font-size: 13px; }
+.tripsRow button:is(:hover, [aria-pressed="true"]) { color: var(--limestone); }
+.tripsRow button[aria-busy] { cursor: progress; }
+.mark { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--jade); }
+.trips .link { flex: none; margin-bottom: 4px; }
+.link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: var(--jade); font-size: 15px; text-align: left;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + .72em) / 100% 1px; transition: color .3s;
+}
+.link:hover { color: var(--limestone); }
+
+/* The day and the readings step back together while another trip comes. */
+.turning { transition: opacity .3s ease; }
+.turning[data-leaving] { opacity: .24; }
+
+/* ---------- Before there is anything to show ---------- */
+/* As tall as the trip and its bridge, so nothing below them jumps. */
+.waiting { min-height: calc(clamp(310px, 41svh, 460px) + 364px); margin-top: 48px; margin-bottom: 0; color: var(--mist); font-size: 15px; }
+.failure { display: grid; justify-items: start; gap: 14px; margin-top: clamp(48px, 9vh, 96px); }
+.failure h2 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.08; letter-spacing: -.03em; }
+.failure p { max-width: 48ch; margin: 0 0 10px; color: var(--mist); font-size: 17px; line-height: 1.6; }
+
+.heart { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--jade); }
+.heart[data-large] { width: 56px; height: 56px; border: 1px solid rgb(236 230 218 / 34%); background: rgb(16 33 29 / 22%); }
+.heart path { transform-box: fill-box; transform-origin: 50% 50%; transition: fill .3s, transform .4s var(--ease-out); }
+.heart:is(:hover, [aria-busy]) path { fill: transparent; transform: scale(1.12); }
+.heart[aria-busy] { cursor: progress; }
+
+.notices {
+  position: fixed; z-index: 40; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; display: grid; gap: 8px; pointer-events: none;
+}
+
+@media (max-width: 719px) {
+  .nextTrip { padding: 56px 0; }
+  .totals { gap: 0 22px; }
+  .totals li:last-child a { padding-top: 0; }
+  /* The row of trips goes on past the edge, and "All trips" is in the totals above. */
+  .trips { margin-top: 30px; margin-right: 0; }
+  .tripsRow { gap: 26px; padding-right: var(--page-gutter); }
+  .trips .link { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .totals a, .tripsRow button, .link, .turning, .heart path { transition: none; }
+}

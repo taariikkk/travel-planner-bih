@@ -1,0 +1,29 @@
+.map { position: relative; }
+.map svg { display: block; overflow: visible; width: 100%; height: auto; }
+.map[data-pick] { cursor: pointer; }
+.land { fill: rgb(236 230 218 / 4%); stroke: rgb(236 230 218 / 34%); stroke-width: 1.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.dot { fill: var(--stone); transition: fill .3s; }
+.pin[data-major] .dot { fill: var(--limestone); }
+.halo { fill: var(--jade); opacity: 0; transform: scale(.4); transition: opacity .35s, transform .5s var(--ease-out); }
+.pin text {
+  fill: var(--limestone); font-family: var(--font-body); font-size: 36px; dominant-baseline: central; opacity: 0; transition: opacity .25s;
+  paint-order: stroke; stroke: var(--night); stroke-width: 9px; stroke-linejoin: round;
+}
+.pin[data-named] text { opacity: .82; }
+.pin[data-active] .dot { fill: var(--jade); }
+.pin[data-active] .halo { opacity: .24; transform: scale(1); }
+.map[data-lit] .pin text { opacity: .16; }
+.map[data-lit] .pin[data-active] text { opacity: 1; }
+.map[data-lit] .pin:not([data-named], [data-active]) text { opacity: 0; }
+
+/* The buttons are for the keyboard and for screen readers; the pointer goes through them to the map, which finds the closest pin. */
+.buttons { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.buttons li { position: absolute; width: 0; height: 0; }
+.buttons button { position: absolute; top: -22px; left: -22px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
+
+@media (max-width: 719px) {
+  .pin text { font-size: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot, .halo, .pin text { transition: none; }
+}

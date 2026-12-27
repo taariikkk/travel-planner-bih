@@ -11,13 +11,17 @@ export type AuthResponse = {
   user: UserProfile;
 };
 
-/** `place` describes a saved place in the list; it is null for a saved destination and in the answer to saving. */
+/**
+ * `place` describes a saved place and is null for a saved destination. `destination` is that destination, or the closest
+ * one the place belongs to. In the answer to saving both are null.
+ */
 export type SavedPlace = {
   id: string;
   destinationId: string | null;
   placeId: string | null;
   createdAt: string;
   place: TripPlace | null;
+  destination: TripDestination | null;
 };
 
 export type Recommendation = {
@@ -208,6 +212,19 @@ export type TripBudget = Omit<TripBudgetSummary, "updatedAt"> & {
   travelers: number;
   byCategory: CategoryTotal[];
   expenses: Expense[];
+};
+
+/** GET /api/dashboard: the trip that matters now, every trip with its money, and what was saved, newest first. */
+export type Dashboard = {
+  /** The date in Sarajevo that the answer was put together for. */
+  today: string;
+  /** Under way, else the nearest upcoming one, else the one without dates that changed last. */
+  trip: TripDetails | null;
+  daysUntilStart: number | null;
+  currentDay: number | null;
+  totals: { spentKm: number; plannedKm: number };
+  trips: TripBudgetSummary[];
+  saved: SavedPlace[];
 };
 
 /** Body of POST and PUT for one expense. */

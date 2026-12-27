@@ -1,13 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
 import { useLanguage } from "../../components/language-provider";
-import { easeOutExpo } from "../../components/tok/motion-presets";
+import { Notices } from "../../components/trips/notices";
 import { text } from "../../lib/i18n";
 import { itemName } from "../../lib/itinerary";
 import type { ItineraryUndo } from "../../lib/itinerary-sync";
 import type { Night } from "../../lib/trip-nights";
-import { ItineraryIcon } from "./itinerary-icon";
 import styles from "./itinerary.module.css";
 
 type Labels = (typeof text)["bs" | "en"]["trips"]["itinerary"]["notice"];
@@ -34,39 +32,13 @@ type Props = {
   onDismissProblem(): void;
 };
 
-/**
- * What just happened to the plan, at the foot of the screen. It stays until the next change or until it is
- * closed: a message with a way back is easy to miss when it leaves by itself.
- */
+/** What just happened to the plan, with a way back. */
 export function ItineraryNotice({ undo, problem, onUndo, onDismissUndo, onDismissProblem }: Props) {
   const labels = text[useLanguage()].trips.itinerary.notice;
-  const outcome = undo && outcomeOf(undo, labels);
-  const slide = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 12 }, transition: { duration: 0.4, ease: easeOutExpo } };
-
   return (
-    <div className={styles.notices}>
-      <div role="alert">
-        <AnimatePresence>
-          {problem && (
-            <motion.div key="problem" className={styles.notice} data-problem="" {...slide}>
-              <p>{problem}</p>
-              <button type="button" className={styles.noticeClose} aria-label={labels.close} onClick={onDismissProblem}><ItineraryIcon name="close" size={16} /></button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-      <div role="status">
-        <AnimatePresence>
-          {undo && (
-            // One message, so a new one takes the place of the last without the two standing one above the other.
-            <motion.div key="undo" className={styles.notice} {...slide}>
-              <p>{outcome}</p>
-              <button type="button" className={styles.noticeAction} onClick={() => onUndo(undo.id)}>{labels.undo}</button>
-              <button type="button" className={styles.noticeClose} aria-label={labels.close} onClick={onDismissUndo}><ItineraryIcon name="close" size={16} /></button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
+    <Notices
+      className={styles.notices} closeLabel={labels.close} problem={problem} onDismissProblem={onDismissProblem} onDismissOutcome={onDismissUndo}
+      outcome={undo && { text: outcomeOf(undo, labels), action: { label: labels.undo, run: () => onUndo(undo.id) } }}
+    />
   );
 }

@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { apiFetch, type DestinationSearchItem, type DestinationSearchResponse } from "../../lib/api";
 import { text } from "../../lib/i18n";
 import {
   addDestinationChoice, focusAfterRemoval, moveDestinationChoice, onlyChosenFound, searchChoices, searchQueryReady, TRIP_LIMITS,
@@ -12,14 +11,10 @@ import { useLanguage } from "../language-provider";
 import { springSnappy } from "../tok/motion-presets";
 import tok from "../tok/tok.module.css";
 import styles from "./trip-form.module.css";
+import { SEARCH_QUERY_MAX, useDestinationSearch } from "./use-destination-search";
 
 type Props = { value: TripDestinationChoice[]; onChange(next: TripDestinationChoice[]): void };
-type Search = { query: string; items: DestinationSearchItem[]; failed: boolean };
 type ChipAction = "up" | "down" | "remove";
-
-const DEBOUNCE_MS = 300;
-/** Longer queries are rejected by /api/search. */
-const QUERY_MAX = 100;
 
 const ICONS: Record<ChipAction, string> = {
   up: "M12 19V6m-5.5 5L12 5.5 17.5 11",
@@ -39,7 +34,6 @@ export function DestinationPicker({ value, onChange }: Props) {
   /** Reordering moves DOM nodes and the browser drops their focus, so it is put back after the render. */
   const focusNext = useRef<{ id: string; action: ChipAction } | "input" | null>(null);
   const [input, setInput] = useState("");
-  const [search, setSearch] = useState<Search | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
   /** The last change to the list, for screen readers; the list itself shows it. */
@@ -48,8 +42,7 @@ export function DestinationPicker({ value, onChange }: Props) {
   const query = input.trim();
   const full = value.length >= TRIP_LIMITS.destinations;
   const asking = searchQueryReady(query) && !full;
-  // Only the answer to the words now in the field counts; an older one is as good as none.
-  const answer = asking && search?.query === query ? search : null;
+  const answer = useDestinationSearch(query, asking);
   const options = answer ? searchChoices(answer.items, value) : [];
   const showing = asking && !dismissed;
   const expanded = showing && options.length > 0;
@@ -57,27 +50,6 @@ export function DestinationPicker({ value, onChange }: Props) {
   const optionId = (index: number) => `${ids}-option-${index}`;
   const status = !showing || expanded ? "" : !answer ? labels.searching : answer.failed ? labels.searchError
     : onlyChosenFound(answer.items, value) ? labels.alreadyChosen : labels.noResults;
-
-  useEffect(() => {
-    if (!asking) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      const params = new URLSearchParams({ q: query, language });
-      apiFetch(`/api/search?${params}`, { signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`Search failed (HTTP ${response.status})`);
-          const { items } = await response.json() as DestinationSearchResponse;
-          if (!controller.signal.aborted) setSearch({ query, items, failed: false });
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setSearch({ query, items: [], failed: true });
-        });
-    }, DEBOUNCE_MS);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [asking, language, query]);
 
   useEffect(() => {
     if (expanded) resultsRef.current?.scrollIntoView({ block: "nearest" });
@@ -177,7 +149,7 @@ export function DestinationPicker({ value, onChange }: Props) {
             aria-describedby={full ? `${ids}-limit` : undefined}
             autoComplete="off"
             spellCheck={false}
-            maxLength={QUERY_MAX}
+            maxLength={SEARCH_QUERY_MAX}
             placeholder={labels.searchPlaceholder}
             disabled={full}
             value={input}

@@ -6,6 +6,8 @@ import { useLanguage } from "../../components/language-provider";
 import { MagneticButton } from "../../components/tok/magnetic-link";
 import tok from "../../components/tok/tok.module.css";
 import { Stepper } from "../../components/trips/stepper";
+import { ChosenTrip, TripStep } from "../../components/trips/trip-chooser";
+import chooser from "../../components/trips/trip-chooser.module.css";
 import form from "../../components/trips/trip-form.module.css";
 import { STAYS_ANCHOR } from "../../lib/accommodations";
 import type { Accommodation, TripSummary } from "../../lib/api";
@@ -13,19 +15,19 @@ import { BUDGET_LIMITS, type ChangeProblem, parseKm } from "../../lib/budget";
 import { formatAmount, formatKm, text } from "../../lib/i18n";
 import type { NightRange } from "../../lib/trip-nights";
 import { STAY_LIMITS, stayCost, stayDescription, suggestNights, suggestRooms } from "../../lib/stay-cost";
+import { draftFromDestination, type PlannableDestination } from "../../lib/trips";
 import { FormProblem } from "../../trips/[id]/budget/form-problem";
 import { KmField, kmErrorText } from "../../trips/[id]/budget/km-field";
 import { useSending } from "../../trips/[id]/budget/use-sending";
 import { expenseAdder, useSessionExpiry } from "../../trips/trip-api";
 import { StayNightsFields, useStayNights } from "./stay-nights";
-import { ChosenTrip, type PlannedDestination, TripStep } from "./trip-chooser";
 import styles from "./add-to-plan.module.css";
 
 export type PricedStay = Pick<Accommodation, "id" | "name" | "type" | "latitude" | "longitude" | "pricePerNight">;
 
 type Props = {
   stay: PricedStay;
-  destination: PlannedDestination;
+  destination: PlannableDestination;
   /** Where the last thing from this page went: the next one most likely goes to the same trip. */
   lastTrip: TripSummary | null;
   titleId: string;
@@ -40,7 +42,7 @@ type Props = {
 export function AddStayCost({ stay, destination, lastTrip, titleId, busyRef, onClose, onAdded }: Props) {
   const { title } = text[useLanguage()].destinationPage.stays.budget;
   return (
-    <TripStep title={title(stay.name)} titleId={titleId} destination={destination} lastTrip={lastTrip} busyRef={busyRef} onClose={onClose}>
+    <TripStep title={title(stay.name)} titleId={titleId} returnTo={`/destinations/${destination.slug}`} initial={draftFromDestination(destination)} lastTrip={lastTrip} busyRef={busyRef} onClose={onClose}>
       {(trip, back) => <StayCostForm trip={trip} stay={stay} destination={destination} titleId={titleId} busyRef={busyRef} {...back} onClose={onClose} onAdded={onAdded} />}
     </TripStep>
   );
@@ -134,7 +136,7 @@ function StayCostForm({ trip, stay, destination, titleId, busyRef, onOther, onGo
   return (
     <form className={form.form} noValidate onSubmit={onSubmit} aria-labelledby={titleId}>
       <div>
-        <h2 ref={headingRef} id={titleId} tabIndex={-1} className={styles.title}>{labels.title(stay.name)}</h2>
+        <h2 ref={headingRef} id={titleId} tabIndex={-1} className={chooser.title}>{labels.title(stay.name)}</h2>
         <ChosenTrip trip={trip} busyRef={busyRef} onOther={onOther} />
       </div>
 

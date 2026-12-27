@@ -21,10 +21,14 @@ type Props = {
   /** The stays of a destination, kept between openings. */
   loadStays(destinationId: string): Promise<Accommodation[]>;
   onChoose(nights: Night[]): void;
+  /** Where the choice is saved before the dialog closes: why it was not. */
+  problem?: string | null;
+  /** The choice is on its way. */
+  saving?: boolean;
 };
 
 /** Where to sleep after a day, and for how many nights from it on. One tap on a stay chooses it. */
-export function StayPicker({ trip, dayNumber, titleId, loadStays, onChoose }: Props) {
+export function StayPicker({ trip, dayNumber, titleId, loadStays, onChoose, problem = null, saving = false }: Props) {
   const language = useLanguage();
   const labels = text[language].trips.itinerary.stays;
   const { days, destinations } = trip;
@@ -126,9 +130,10 @@ export function StayPicker({ trip, dayNumber, titleId, loadStays, onChoose }: Pr
   }
 
   return (
-    <div className={styles.picker}>
+    <div className={styles.picker} aria-busy={saving || undefined}>
       <header className={styles.head}>
         <h2 ref={headingRef} id={titleId} tabIndex={-1}>{labels.title(dayNumber)}</h2>
+        <div role="alert">{problem && <p className={styles.problem}>{problem}</p>}</div>
       </header>
 
       {(town || current) && (

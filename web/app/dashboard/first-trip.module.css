@@ -1,0 +1,28 @@
+/* Nobody has built anything here yet: a question, a map to answer it on, and the bed of the river. */
+.first {
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: 0 clamp(28px, 5vw, 72px);
+  margin-top: clamp(20px, 4vh, 44px); padding-inline: max(var(--page-gutter), calc(50% - 620px));
+}
+/* Its search opens over the map. */
+.words { position: relative; z-index: 2; min-width: 0; }
+.title { margin: 0 0 14px; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(48px, 6vw, 80px); line-height: 1.03; letter-spacing: -.035em; }
+.lead { max-width: 48ch; margin: 0 0 26px; color: var(--mist); font-size: 17px; line-height: 1.6; }
+.hint { margin: 0; padding: 6px 28px 0; color: var(--stone); font-size: 15px; line-height: 1.5; }
+.hint a { display: inline-flex; align-items: center; min-height: 44px; color: var(--jade); text-decoration: underline; text-underline-offset: 4px; }
+.hint a:hover { color: var(--limestone); }
+.map { width: min(100%, 430px); margin-inline: auto; }
+.bridge { min-width: 0; margin-top: 18px; text-align: center; }
+.bridge > :first-child { opacity: .34; transition: opacity .6s; }
+.bridge[data-set] > :first-child { opacity: 1; }
+.bridge p { margin: 4px var(--page-gutter) 0; color: var(--stone); font-size: 17px; line-height: 1.5; }
+.bridge[data-set] p { color: var(--limestone); }
+
+@media (max-width: 959px) {
+  .first { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+}
+@media (max-width: 719px) {
+  .hint { padding-inline: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bridge > :first-child { transition: none; }
+}

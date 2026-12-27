@@ -11,6 +11,8 @@ type Props = {
   className?: string;
   preload?: boolean;
   fetchPriority?: "high" | "low" | "auto";
+  /** Called when the photo is there to be seen. */
+  onReady?: () => void;
   /** Called once when neither the thumbnail nor the original can be loaded. */
   onUnavailable?: () => void;
 };
@@ -22,7 +24,7 @@ type Stage = 0 | 1 | 2;
  * A destination photo that always fills its frame. A Commons thumbnail can fail (the original is narrower than
  * the requested step), so it falls back to the original and, when that fails too, renders nothing.
  */
-export function DestinationPhoto({ src, alt, sizes, className, preload, fetchPriority, onUnavailable }: Props) {
+export function DestinationPhoto({ src, alt, sizes, className, preload, fetchPriority, onReady, onUnavailable }: Props) {
   const initial: Stage = photoThumbnail(src, 120) ? 0 : 1;
   const [state, setState] = useState<{ src: string; stage: Stage }>({ src, stage: initial });
   const stage = state.src === src ? state.stage : initial;
@@ -44,9 +46,9 @@ export function DestinationPhoto({ src, alt, sizes, className, preload, fetchPri
 
   return stage === 0 ? (
     <Image key="thumbnail" src={src} alt={alt} fill sizes={sizes} className={className} loader={photoLoader}
-      preload={preload} fetchPriority={fetchPriority} onError={fail} />
+      preload={preload} fetchPriority={fetchPriority} onLoad={onReady} onError={fail} />
   ) : (
     <Image key="original" src={src} alt={alt} fill sizes={sizes} className={className} unoptimized
-      preload={preload} fetchPriority={fetchPriority} onError={fail} />
+      preload={preload} fetchPriority={fetchPriority} onLoad={onReady} onError={fail} />
   );
 }

@@ -1,0 +1,58 @@
+/* Where to and when. Its own container: beside the map of a first trip it has as little room as on a phone, and takes two rows there. */
+.box { position: relative; z-index: 6; container-type: inline-size; }
+.search {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; padding: 9px;
+  border: 1px solid var(--hairline-strong); border-radius: 999px; background: rgb(11 24 21 / 66%); box-shadow: inset 0 1px 0 rgb(236 230 218 / 5%);
+  transition: border-color .5s var(--ease-out), box-shadow .5s var(--ease-out);
+}
+.search:hover { border-color: rgb(236 230 218 / 34%); }
+.search:focus-within { border-color: rgb(93 193 172 / 70%); box-shadow: 0 0 0 5px var(--jade-wash); }
+.where, .when { display: grid; min-width: 0; padding: 0 28px; }
+.when { position: relative; }
+.when { border-left: 1px solid var(--hairline); }
+.where > label, .name { padding-top: 4px; color: var(--stone); font-size: 13px; line-height: 1.3; }
+.where input, .when button { width: 100%; min-height: 34px; padding: 0 0 4px; border: 0; background: none; color: var(--limestone); font-size: 17px; line-height: 1.3; text-align: left; }
+.where input:focus { outline: none; }
+.where input::placeholder { color: rgb(236 230 218 / 56%); opacity: 1; }
+.when button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when button[data-empty] { color: rgb(236 230 218 / 56%); }
+/* The whole part of the field opens the calendar, not only its words. */
+.when button::after { content: ""; position: absolute; inset: 0; }
+.when button:focus-visible { outline: none; }
+.when:has(button:focus-visible) { outline: 2px solid var(--jade); outline-offset: 2px; border-radius: 22px; }
+.search[data-ready] .go { animation: ready 1.2s var(--ease-out); border-radius: 999px; }
+@keyframes ready { 40% { box-shadow: 0 0 0 9px rgb(93 193 172 / 22%); } }
+.refused { margin: 0; padding: 10px 28px 0; font-size: 14px; line-height: 1.5; }
+
+.list, .hanging {
+  position: absolute; z-index: 8; top: calc(100% + 12px); border: 1px solid var(--hairline-strong); border-radius: 28px;
+  background: var(--night-raised); box-shadow: 0 34px 80px -30px rgb(0 0 0 / 75%); animation: hang .3s var(--ease-out); scroll-margin: 24px;
+}
+@keyframes hang { from { opacity: 0; transform: translateY(-10px); } }
+.list { left: 0; width: min(480px, 100%); padding: 8px; }
+.list ul { margin: 0; padding: 0; list-style: none; }
+.option { display: flex; align-items: center; gap: 16px; min-height: 62px; padding: 6px 14px 6px 10px; border-radius: 20px; cursor: pointer; }
+.option[aria-selected="true"], .option:hover { background: var(--night-high); }
+.locator { flex: none; width: 48px; height: 47px; }
+.optionWords { display: grid; min-width: 0; }
+.option b { overflow-wrap: anywhere; font-family: var(--font-editorial); font-weight: 400; font-size: 19px; line-height: 1.2; }
+.option small { color: var(--stone); font-size: 14px; line-height: 1.4; }
+.status { margin: 0; padding: 12px 14px; color: var(--mist); font-size: 15px; line-height: 1.5; }
+
+.hanging { right: 0; width: min(700px, 100vw - 2 * var(--page-gutter)); padding: 20px 26px 22px; }
+.sheetTitle { margin: 0 0 18px; padding-right: 60px; font-family: var(--font-editorial); font-weight: 400; font-size: 31px; line-height: 1.06; letter-spacing: -.03em; }
+
+@container (max-width: 719px) {
+  .search { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; padding: 8px; border-radius: 34px; }
+  .where, .when { padding: 0 18px; }
+  .where { position: relative; grid-column: 1 / -1; padding-top: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+  .when { min-height: 52px; border-left: 0; }
+  .when button { font-size: 16px; }
+  .list { top: calc(100% + 8px); width: 100%; }
+  .hanging { right: auto; left: 0; }
+  .refused { padding-inline: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search { transition: none; }
+  .search[data-ready] .go, .list, .hanging { animation: none; }
+}

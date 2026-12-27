@@ -1,0 +1,51 @@
+/* A saved destination behind an arch. --closed goes from 1 to 0 while the scene is on the screen (saved-feature.tsx);
+   without motion it is always open. */
+.feature { background: linear-gradient(180deg, var(--night), #0a1a1c); }
+.stage { --closed: 0; position: relative; isolation: isolate; overflow: clip; display: grid; align-items: center; min-height: max(540px, 100svh); }
+.photo {
+  position: absolute; z-index: -2; inset: 0;
+  clip-path: inset(
+    calc(9% * var(--closed)) calc(5% * var(--closed)) calc(9% * var(--closed)) calc(46% * var(--closed))
+    round calc(24.5% * var(--closed)) calc(24.5% * var(--closed)) calc(14px * var(--closed)) calc(14px * var(--closed))
+    / calc(24% * var(--closed)) calc(24% * var(--closed)) calc(14px * var(--closed)) calc(14px * var(--closed))
+  );
+}
+.image { object-fit: cover; transform: scale(calc(1 + .12 * var(--closed))); }
+.shade {
+  position: absolute; z-index: -1; inset: 0; opacity: calc(1 - var(--closed));
+  background: linear-gradient(90deg, rgb(8 20 21 / 90%), rgb(8 20 21 / 62%) 36%, transparent 68%), linear-gradient(0deg, #0a1a1c, transparent 22%);
+}
+.words { display: grid; justify-items: start; width: min(1240px, 100% - 2 * var(--page-gutter)); margin-inline: auto; padding: calc(var(--header-space, 88px) + 12px) 0 72px; }
+.words > * { max-width: min(560px, 42vw); }
+.words p { margin: 0; font-size: 18px; line-height: 1.5; }
+.words h2 {
+  max-width: min(760px, 60vw); margin: 8px 0 16px; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(56px, 9vw, 128px); line-height: .95; letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.words .close { margin-top: 6px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
+.credit { position: absolute; right: max(var(--page-gutter), calc(50% - 620px)); bottom: 18px; left: var(--page-gutter); margin: 0; font-size: 13px; line-height: 1.5; text-align: right; text-shadow: 0 1px 8px #0a1a1c; pointer-events: none; }
+.credit a { padding-block: 6px; pointer-events: auto; }
+.credit a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 719px) {
+  .stage { align-items: end; }
+  .photo {
+    clip-path: inset(
+      calc(7% * var(--closed)) calc(5% * var(--closed)) calc(47% * var(--closed)) calc(5% * var(--closed))
+      round calc(45% * var(--closed)) calc(45% * var(--closed)) calc(14px * var(--closed)) calc(14px * var(--closed))
+      / calc(15% * var(--closed)) calc(15% * var(--closed)) calc(14px * var(--closed)) calc(14px * var(--closed))
+    );
+  }
+  .shade { background: linear-gradient(0deg, #0a1a1c 6%, rgb(8 20 21 / 86%) 38%, transparent 66%); }
+  .words { padding: 0 0 70px; }
+  .words > *, .words h2 { max-width: none; }
+  .words h2 { margin: 4px 0 10px; font-size: clamp(44px, 15vw, 64px); }
+}
+
+/* It holds the screen while the arch opens. use-scene.ts asks the same question. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .feature { height: calc(100svh * 1.85); }
+  .stage { --closed: 1; position: sticky; top: 0; min-height: 100dvh; }
+  .image { will-change: transform; }
+}

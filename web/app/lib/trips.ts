@@ -1,4 +1,5 @@
 import type { DestinationSearchItem, TripDetails, TripRequest, TripSummary } from "./api";
+import type { DateChoice } from "./calendar";
 
 /** Mirrors the limits of `Trip` and `TripService` in the API, which stay the final check. */
 export const TRIP_LIMITS = {
@@ -263,7 +264,7 @@ export async function saveTripEdit(request: TripRequest, confirmed: RemovedDays 
 
 /* ---------- "Add to plan" on a destination page ---------- */
 
-type PlannableDestination = TripDestinationChoice & { suggestedStayMinDays: number; suggestedStayRecommendedDays?: number | null };
+export type PlannableDestination = TripDestinationChoice & { suggestedStayMinDays: number; suggestedStayRecommendedDays?: number | null };
 
 /** A new trip that starts from one destination: its name, its recommended stay and the destination itself. */
 export function draftFromDestination(destination: PlannableDestination): TripFormState {
@@ -276,12 +277,21 @@ export function draftFromDestination(destination: PlannableDestination): TripFor
   };
 }
 
+/** A new trip for what was typed into the search. A departure without a return is a trip of one day. */
+export function draftFromSearch(destination: TripDestinationChoice, when: DateChoice): TripFormState {
+  const draft = { ...emptyTripForm(), title: destination.name.slice(0, TRIP_LIMITS.titleLength), destinations: [toChoice(destination)] };
+  if (when === null) return draft;
+  if (!("start" in when)) return { ...draft, dayCount: when.dayCount };
+  const endDate = when.end ?? when.start;
+  return { ...draft, knowsDates: true, startDate: when.start, endDate, dayCount: dayCountBetween(when.start, endDate) };
+}
+
 export function holdsDestination(trip: Pick<TripSummary, "destinations">, destinationId: string): boolean {
   return trip.destinations.some((destination) => destination.id === destinationId);
 }
 
 /** The trips that are not over, in the order of the trips page. */
-export function tripsAhead(trips: readonly TripSummary[], today: string): TripSummary[] {
+export function tripsAhead<T extends GroupedTrip>(trips: readonly T[], today: string): T[] {
   return groupTrips(trips, today).filter((group) => group.status !== "past").flatMap((group) => group.trips);
 }
 

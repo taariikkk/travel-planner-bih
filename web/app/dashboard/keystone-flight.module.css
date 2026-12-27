@@ -1,0 +1,2 @@
+/* On the page and not on the screen, so it still meets its arch when the page is scrolled under it. */
+.stone { position: absolute; z-index: 30; clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%); background: #fbf6ea; pointer-events: none; }
