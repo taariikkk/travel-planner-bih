@@ -55,7 +55,10 @@ export function OpenTrip({ open, opening, today, saved, adding, onChooseDay, onA
 
   return (
     <section aria-labelledby={titleId}>
-      <TripScene trip={trip} timing={timing} ready={missing.ready} dayNumber={dayNumber} titleId={titleId} leaving={leaving} onSetDates={() => onAct({ kind: "dates", trip })}>
+      <TripScene
+        trip={trip} timing={timing} ready={missing.ready} dayNumber={dayNumber} titleId={titleId} leaving={leaving} onSetDates={() => onAct({ kind: "dates", trip })}
+        onShare={() => onAct({ kind: "share", trip })}
+      >
         <TripBridge shown={{ trip, dayNumber, money }} today={today} timing={timing} sunk={leaving} label={labels.bridge.days} onSelect={onChooseDay} />
       </TripScene>
       <div className={styles.turning} data-leaving={leaving || undefined} inert={leaving}>

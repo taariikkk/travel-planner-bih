@@ -9,6 +9,7 @@ import { useLanguage } from "../../components/language-provider";
 import { MagneticButton } from "../../components/tok/magnetic-link";
 import { easeOutExpo, LINE_HIDDEN } from "../../components/tok/motion-presets";
 import tok from "../../components/tok/tok.module.css";
+import { ShareDialog } from "../../components/trips/share-dialog";
 import { TripArch } from "../../components/trips/trip-arch";
 import { TripEditDialog } from "../../components/trips/trip-edit-dialog";
 import { createDayRoutes, type DayRoutes } from "../../lib/day-routes";
@@ -87,7 +88,7 @@ function TripScreen({ id, token, mapToken, sync, routes, onSessionExpired }: Scr
   const reduce = useReducedMotion();
   const snapshot = useSyncExternalStore(sync.subscribe, sync.getSnapshot, sync.getSnapshot);
   const { trip } = snapshot;
-  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "share" | "delete" | null>(null);
   const [saved, setSaved] = useState(false);
 
   const problem = snapshot.problem?.kind;
@@ -143,6 +144,7 @@ function TripScreen({ id, token, mapToken, sync, routes, onSessionExpired }: Scr
             <TripBudgetLine id={id} token={token} />
             <div className={styles.actions}>
               <MagneticButton variant="ghost" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("edit"); }}>{labels.details.edit}</MagneticButton>
+              <MagneticButton variant="ghost" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("share"); }}>{labels.share.open}</MagneticButton>
               <MagneticButton variant="ghost" size="sm" aria-haspopup="dialog" onClick={() => { setSaved(false); setDialog("delete"); }}>{labels.details.delete}</MagneticButton>
               <p className={styles.saved} aria-live="polite">{saved ? labels.details.saved : ""}</p>
             </div>
@@ -164,6 +166,7 @@ function TripScreen({ id, token, mapToken, sync, routes, onSessionExpired }: Scr
         trip={trip} token={token} open={dialog === "edit"} onClose={() => setDialog(null)} beforeSave={() => sync.settled()}
         onSaved={(next) => { sync.replace(next); setDialog(null); setSaved(true); }} onSessionExpired={onSessionExpired}
       />
+      <ShareDialog trip={trip} token={token} open={dialog === "share"} onClose={() => setDialog(null)} onSessionExpired={onSessionExpired} />
       <DeleteTripDialog trip={trip} open={dialog === "delete"} onClose={() => setDialog(null)} onDeleted={() => router.push("/trips")} />
     </main>
   );

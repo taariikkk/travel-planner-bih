@@ -56,9 +56,11 @@ const destinationRoute = /^\/destinations\/[^/]+$/;
 const tripRoute = /^\/trips\/[^/]+$/;
 /** The budget of a single trip, e.g. /trips/{id}/budget. */
 const tripBudgetRoute = /^\/trips\/[^/]+\/budget$/;
+/** A trip behind a shared link, e.g. /share/{token}. Anybody may open it. */
+const sharedTripRoute = /^\/share\/[^/]+$/;
 
 export function isNightRoute(pathname: string): boolean {
-  return nightRoutes.includes(pathname) || destinationRoute.test(pathname) || tripRoute.test(pathname) || tripBudgetRoute.test(pathname);
+  return nightRoutes.includes(pathname) || [destinationRoute, tripRoute, tripBudgetRoute, sharedTripRoute].some((route) => route.test(pathname));
 }
 
 /** Login and register fill the whole screen; they carry the brand and the language switch themselves. */

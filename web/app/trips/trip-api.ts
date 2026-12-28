@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { useAuth } from "../components/auth-provider";
 import {
-  apiFetch, type Dashboard, type DayRoute, type ExpenseRequest, type SavedPlace, type TripBudget, type TripBudgetSummary, type TripDetails, type TripRequest, type TripSummary,
+  apiFetch, type Dashboard, type DayRoute, type ExpenseRequest, type SavedPlace, type ShareLink, type TripBudget, type TripBudgetSummary, type TripDetails, type TripRequest, type TripSummary,
 } from "../lib/api";
 import { getAuthModeHref } from "../lib/auth-return-to";
 import { createExpenseAdder } from "../lib/budget";
@@ -70,6 +70,21 @@ export function changeItinerary(token: string, id: string, change: ItineraryChan
 /** The ways between the places of one day. */
 export function getDayRoute(token: string, id: string, dayNumber: number, signal?: AbortSignal): Promise<TripResult<DayRoute>> {
   return send(`${tripPath(id)}/days/${dayNumber}/route`, { signal }, token, readJson<DayRoute>);
+}
+
+/** The link a trip is shared by, or null while it has none. */
+export function getShareLink(token: string, id: string, signal?: AbortSignal): Promise<TripResult<ShareLink | null>> {
+  return send(`${tripPath(id)}/share`, { signal }, token, async (response) => (response.status === 204 ? null : readJson<ShareLink>(response)));
+}
+
+/** Makes the link, or answers with the one that is already there. */
+export function createShareLink(token: string, id: string): Promise<TripResult<ShareLink>> {
+  return send(`${tripPath(id)}/share`, { method: "PUT" }, token, readJson<ShareLink>);
+}
+
+/** Turns the link off for everybody who has it. The next one has another address. */
+export function removeShareLink(token: string, id: string): Promise<TripResult<null>> {
+  return send(`${tripPath(id)}/share`, { method: "DELETE" }, token, async () => null);
 }
 
 /** What the overview opens with, in one answer. */

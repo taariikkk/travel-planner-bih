@@ -23,11 +23,7 @@ public sealed class TripRepository(ApplicationDbContext context) : ITripReposito
 
     public Task<Trip?> GetDetailsAsync(Guid tripId, Guid userId, CancellationToken cancellationToken) =>
         Owned(userId)
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Include(trip => trip.Destinations).ThenInclude(link => link.Destination)
-            .Include(trip => trip.Days).ThenInclude(day => day.ItineraryItems).ThenInclude(item => item.Place)
-            .Include(trip => trip.Days).ThenInclude(day => day.Accommodation)
+            .WithDetails()
             .SingleOrDefaultAsync(trip => trip.Id == tripId, cancellationToken);
 
     public Task<Trip?> FindForUpdateAsync(Guid tripId, Guid userId, CancellationToken cancellationToken) =>

@@ -39,7 +39,10 @@ type Props = {
   /** The water. Without money or without a plan the bed is dry. */
   money?: BridgeMoney;
   traveller?: Traveller | null;
-  /** The id of the element that shows the chosen day; the days are its tabs, named by `bridgeTabId`. */
+  /**
+   * The id of the element that shows the chosen day; the days are its tabs, named by `bridgeTabId`. Without it, on a page
+   * that shows all days, they are buttons that lead to a day, and every press counts, also on the chosen one.
+   */
   panelId?: string;
   label?: string;
   /** Another trip: its bridge rises out of the river, and the water goes on from where it stands. */
@@ -75,7 +78,7 @@ function describe(day: BridgeDay, isLast: boolean, language: Language): string {
 
 /**
  * A trip as a stone bridge: every day is an arch, every night a window in the pier after it, the water is what was spent
- * and the light is the traveller. The days are tabs; all else is a picture of what the page also says in words.
+ * and the light is the traveller. The days are tabs or buttons; all else is a picture of what the page also says in words.
  */
 export function DayBridge(props: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -83,7 +86,7 @@ export function DayBridge(props: Props) {
   return <div ref={host} className={styles.bridge}>{width > 0 && <Bridge {...props} width={width} />}</div>;
 }
 
-function Bridge({ days, selected, onSelect, money, traveller = null, panelId = "", label, tripKey, rises = false, sunk = false, width }: Props & { width: number }) {
+function Bridge({ days, selected, onSelect, money, traveller = null, panelId, label, tripKey, rises = false, sunk = false, width }: Props & { width: number }) {
   const language = useLanguage();
   const labels = text[language].dashboard.bridge;
   const still = useReducedMotion() ?? false;
@@ -263,7 +266,7 @@ function Bridge({ days, selected, onSelect, money, traveller = null, panelId = "
   function enter(event: PointerEvent, dayNumber: number) {
     if (event.pointerType !== "mouse") return;
     setHovered(dayNumber);
-    if (sliding.current) choose(dayNumber);
+    if (sliding.current && panelId) choose(dayNumber);
   }
 
   /* ---------- A lantern on the stone and rings on the water, for the mouse alone ---------- */
@@ -317,6 +320,20 @@ function Bridge({ days, selected, onSelect, money, traveller = null, panelId = "
   const size = clamp(layout.span * 0.22, 15, 52);
   const tip = narrow && hovered !== null ? days[hovered - 1] : undefined;
   const Tag = onSelect ? "button" : "span";
+
+  /** What a day is to somebody who does not see the drawing. */
+  function control(day: BridgeDay, isLast: boolean, isSelected: boolean) {
+    if (!onSelect) return {};
+    const shared = {
+      type: "button" as const, "aria-label": describe(day, isLast, language), onFocus: () => setHovered(day.dayNumber), onBlur: () => setHovered(null),
+    };
+    if (!panelId) return { ...shared, "aria-current": isSelected || undefined, onClick: () => onSelect(day.dayNumber) };
+    return {
+      ...shared, role: "tab", id: bridgeTabId(panelId, day.dayNumber), "aria-selected": isSelected, "aria-controls": panelId, tabIndex: isSelected ? 0 : -1,
+      onClick: () => choose(day.dayNumber), onKeyDown: (event: KeyboardEvent) => onKeyDown(event, day.dayNumber),
+    };
+  }
+  const row = !onSelect ? { "aria-hidden": true } : panelId ? { role: "tablist", "aria-label": label } : { role: "group", "aria-label": label };
 
   return (
     <>
@@ -391,7 +408,7 @@ function Bridge({ days, selected, onSelect, money, traveller = null, panelId = "
             </>
           )}
 
-          <div className={styles.days} {...(onSelect ? { role: "tablist", "aria-label": label } : { "aria-hidden": true })}
+          <div className={styles.days} {...row}
             onPointerDown={onSelect && ((event) => { sliding.current = event.pointerType === "mouse" && event.button === 0; })}>
             {days.map((day, index) => {
               const column = layout.columns[index];
@@ -411,12 +428,7 @@ function Bridge({ days, selected, onSelect, money, traveller = null, panelId = "
                   data-selected={isSelected || undefined}
                   style={{ left: column.x + outer, width: column.width }}
                   onPointerEnter={(event: PointerEvent) => enter(event, day.dayNumber)}
-                  {...(onSelect && {
-                    type: "button", role: "tab", id: bridgeTabId(panelId, day.dayNumber), "aria-selected": isSelected, "aria-controls": panelId,
-                    "aria-label": describe(day, index === count - 1, language), tabIndex: isSelected ? 0 : -1,
-                    onClick: () => choose(day.dayNumber), onKeyDown: (event: KeyboardEvent) => onKeyDown(event, day.dayNumber),
-                    onFocus: () => setHovered(day.dayNumber), onBlur: () => setHovered(null),
-                  })}
+                  {...control(day, index === count - 1, isSelected)}
                 >
                   <span className={styles.number} style={{ top: layout.crown + 8, fontSize: size }}>{day.dayNumber}</span>
                   <span className={styles.date} style={{ top: layout.height + 6 }}>

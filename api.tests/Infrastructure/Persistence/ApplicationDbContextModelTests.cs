@@ -52,6 +52,7 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal("Accommodation", context.Model.FindEntityType(typeof(Accommodation))!.GetTableName());
         Assert.Equal("WeatherSnapshot", context.Model.FindEntityType(typeof(WeatherSnapshot))!.GetTableName());
         Assert.Equal("SavedPlace", context.Model.FindEntityType(typeof(SavedPlace))!.GetTableName());
+        Assert.Equal("ShareLink", context.Model.FindEntityType(typeof(ShareLink))!.GetTableName());
     }
 
     [Fact]
@@ -182,6 +183,25 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal(
             ["CK_Expense_Amount", "CK_Expense_Category"],
             context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Expense))!.GetCheckConstraints().Select(constraint => constraint.Name).Order());
+    }
+
+    [Fact]
+    public void Model_maps_share_link_columns_and_constraints()
+    {
+        using var context = CreateContext();
+
+        var link = context.Model.FindEntityType(typeof(ShareLink))!;
+
+        Assert.Equal(ValueGenerated.Never, link.FindProperty(nameof(ShareLink.Id))!.ValueGenerated);
+        Assert.Equal("character varying(22)", link.FindProperty(nameof(ShareLink.Token))!.GetColumnType());
+        Assert.Equal("character varying(8)", link.FindProperty(nameof(ShareLink.Permission))!.GetColumnType());
+        Assert.Equal("CURRENT_TIMESTAMP", link.FindProperty(nameof(ShareLink.CreatedAt))!.GetDefaultValueSql());
+        Assert.Contains(link.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(ShareLink.Token)]));
+        Assert.Contains(link.GetIndexes(), index => index.IsUnique && index.Properties.Select(property => property.Name).SequenceEqual([nameof(ShareLink.TripId), nameof(ShareLink.Permission)]));
+        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(link.GetForeignKeys()).DeleteBehavior);
+        Assert.Equal(
+            ["CK_ShareLink_Permission"],
+            context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(ShareLink))!.GetCheckConstraints().Select(constraint => constraint.Name));
     }
 
     [Fact]

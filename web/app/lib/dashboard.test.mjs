@@ -86,6 +86,8 @@ test("the arches carry their date, their items, their night and whether they are
   assert.equal(days[1].date, TODAY);
   assert.ok(bridgeDays(starting(3, [1, 1]), TODAY).every(({ past }) => !past));
   assert.ok(bridgeDays(trip({ days: [1, 1] }), TODAY).every(({ past, date }) => !past && date === null));
+  // Without a today nothing is over: the page behind a link has no traveller.
+  assert.ok(bridgeDays(starting(-1, [2, 0, 1]), null).every(({ past }) => !past));
 });
 
 test("the light waits before the trip, crosses today's arch on it and is nowhere without dates", () => {

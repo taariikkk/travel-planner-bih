@@ -649,6 +649,43 @@ namespace TravelPlanner.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.ShareLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(22)
+                        .HasColumnType("character varying(22)");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("TripId", "Permission")
+                        .IsUnique();
+
+                    b.ToTable("ShareLink", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShareLink_Permission", "\"Permission\" IN ('read', 'edit')");
+                        });
+                });
+
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Trip", b =>
                 {
                     b.Property<Guid>("Id")
@@ -936,6 +973,17 @@ namespace TravelPlanner.Api.Migrations
                     b.Navigation("Place");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.ShareLink", b =>
+                {
+                    b.HasOne("TravelPlanner.Api.Domain.Entities.Trip", "Trip")
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Trip");
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Trip", b =>

@@ -345,8 +345,10 @@ Dizajn: `docs/superpowers/specs/2026-12-26-accommodation-design.md`.
       tri luka sa onim što još fali, trošak, plan, smještaj i datumi na licu mjesta, sačuvana mjesta sa kartom i
       prikaz za novog korisnika. Poslije prijave se otvara ova stranica
 - [ ] Pregled stranice `/dashboard` u browseru: računar, tablet, telefon, i sa smanjenim kretanjem
-- [ ] `ShareLink` entitet (TripId, token, dozvola read-only/edit) i share link ka
+- [x] `ShareLink` entitet (TripId, token, dozvola read-only/edit) i share link ka
       putovanju (read-only) — bez real-time infrastrukture
+- [x] Dugme i dijalog "Podijeli" na Pregledu i na stranici putovanja, javna stranica `/share/[token]`
+- [ ] Pregled dijaloga "Podijeli" i stranice `/share/[token]` u browseru: računar, tablet, telefon, i sa smanjenim kretanjem
 
 ### UI polish
 - [ ] Responzivan dizajn za mobilne uređaje (osnovni nivo — nije V4 native app)
