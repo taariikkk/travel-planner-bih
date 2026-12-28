@@ -53,9 +53,10 @@ export function travellerOf(timing: TripTiming, minutes: number): Traveller | nu
 /** One arch. `stay` is where the night after the day is spent. */
 export type BridgeDay = { dayNumber: number; date: string | null; itemCount: number; stay: string | null; past: boolean };
 
-export function bridgeDays({ days }: Pick<TripDetails, "days">, today: string): BridgeDay[] {
+/** Without `today` no day is over, as on the page behind a link, where nobody travels. */
+export function bridgeDays({ days }: Pick<TripDetails, "days">, today: string | null): BridgeDay[] {
   return days.map(({ dayNumber, date, items, accommodation }) => ({
-    dayNumber, date, itemCount: items.length, stay: accommodation?.name ?? null, past: date !== null && date < today,
+    dayNumber, date, itemCount: items.length, stay: accommodation?.name ?? null, past: date !== null && today !== null && date < today,
   }));
 }
 

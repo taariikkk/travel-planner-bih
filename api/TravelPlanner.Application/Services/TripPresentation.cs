@@ -16,6 +16,18 @@ internal static class TripPresentation
         new(trip.Id, trip.Title, trip.StartDate, trip.EndDate, trip.DayCount, trip.Travelers, Destinations(trip),
             trip.Days.OrderBy(day => day.DayNumber).Select(ToDay).ToList(), trip.CreatedAt, trip.UpdatedAt);
 
+    /// <summary>For anyone with the link: every field is chosen here by hand, so nothing private comes along with a new one.</summary>
+    public static SharedTripResponse ToShared(Trip trip) =>
+        new(trip.Title, trip.StartDate, trip.EndDate, trip.DayCount, trip.Travelers,
+            Destinations(trip).Select(destination => new SharedDestinationResponse(
+                destination.Slug, destination.Name, destination.Latitude, destination.Longitude, destination.ImageUrl, destination.ImageAttribution)).ToList(),
+            trip.Days.OrderBy(day => day.DayNumber).Select(ToDay).Select(day => new SharedDayResponse(
+                day.DayNumber, day.Date,
+                day.Accommodation is { } stay ? new SharedStayResponse(stay.Name, stay.Type, stay.Latitude, stay.Longitude) : null,
+                day.Items.Select(item => new SharedItemResponse(
+                    item.Title, item.StartTime, item.DurationMinutes,
+                    item.Place is { } place ? new SharedPlaceResponse(place.Name, place.Category, place.Latitude, place.Longitude) : null)).ToList())).ToList());
+
     /// <summary>The mode as the API writes it.</summary>
     internal static string ModeName(TravelMode mode) => mode == TravelMode.Walk ? Walk : Drive;
 

@@ -19,6 +19,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<TripDestination> TripDestinations => Set<TripDestination>();
     public DbSet<ItineraryItem> ItineraryItems => Set<ItineraryItem>();
     public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<ShareLink> ShareLinks => Set<ShareLink>();
     public DbSet<Accommodation> Accommodations => Set<Accommodation>();
     public DbSet<WeatherSnapshot> WeatherSnapshots => Set<WeatherSnapshot>();
     public DbSet<SavedPlace> SavedPlaces => Set<SavedPlace>();
@@ -209,6 +210,24 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.Property(expense => expense.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasOne(expense => expense.Trip).WithMany(trip => trip.Expenses)
                 .HasForeignKey(expense => expense.TripId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ShareLink>(entity =>
+        {
+            entity.ToTable("ShareLink", table =>
+                table.HasCheckConstraint("CK_ShareLink_Permission", "\"Permission\" IN ('read', 'edit')"));
+            // Set by the domain, as on Trip.
+            entity.Property(link => link.Id).ValueGeneratedNever();
+            entity.Property(link => link.Token).IsRequired().HasMaxLength(ShareLink.TokenLength);
+            entity.Property(link => link.Permission).HasMaxLength(8).HasConversion(
+                permission => permission == ShareLinkPermission.Read ? "read" : "edit",
+                name => name == "read" ? ShareLinkPermission.Read : ShareLinkPermission.Edit);
+            entity.Property(link => link.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.HasIndex(link => link.Token).IsUnique();
+            // One link per permission: two requests at once must not leave two of them.
+            entity.HasIndex(link => new { link.TripId, link.Permission }).IsUnique();
+            entity.HasOne(link => link.Trip).WithMany()
+                .HasForeignKey(link => link.TripId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Accommodation>(entity =>

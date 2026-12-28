@@ -46,3 +46,9 @@ test("everything that moves by itself stops for people who asked for less motion
   for (const selector of moving) assert.match(rule(selector, reduced), /(?:transition|animation):\s*none/, selector);
   assert.match(bridge, /useReducedMotion\(\)/);
 });
+
+test("days are tabs only when there is a panel they change, otherwise buttons that lead to a day", () => {
+  assert.match(bridge, /role: "tablist"/);
+  assert.match(bridge, /role: "group"/);
+  assert.match(bridge, /"aria-current": isSelected/);
+});

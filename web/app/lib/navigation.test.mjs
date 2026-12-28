@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getAccountItems, getNavigationItems, hasSiteHeader, isActivePath, isNightRoute } from "./navigation.ts";
+import { getAccountItems, getNavigationItems, hasSiteHeader, isActivePath, isNightRoute, isProtectedPath } from "./navigation.ts";
 
 test("returns public navigation for a signed-out visitor", () => {
   assert.deepEqual(getNavigationItems(false), [
@@ -57,6 +57,13 @@ test("the budget of one trip is a night route and belongs to the budgets, not to
   assert.equal(isActivePath("/trips/abc/budget", "/trips"), false);
   assert.equal(isActivePath("/budget", "/budget"), true);
   assert.equal(isActivePath("/trips/abc", "/budget"), false);
+});
+
+test("the page behind a shared link is a night route that anybody may open", () => {
+  assert.equal(isNightRoute("/share/V3nQx8rT0kLm2ZbYh5sWcA"), true);
+  for (const path of ["/share", "/share/", "/share/abc/extra", "/shared/abc"]) assert.equal(isNightRoute(path), false, path);
+  assert.equal(isProtectedPath("/share/V3nQx8rT0kLm2ZbYh5sWcA"), false);
+  assert.equal(hasSiteHeader("/share/V3nQx8rT0kLm2ZbYh5sWcA"), true);
 });
 
 test("treats destination pages as part of explore and matches nested routes", () => {

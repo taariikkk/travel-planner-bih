@@ -541,7 +541,18 @@ pa zadnje mijenjano bez datuma, a kad ima više putovanja, bira se jezičcima.
 - **Novo putovanje** kreće od odredišta i datuma (najviše 30 dana), a kalendar označi dane kad korisnik već putuje.
 - Podaci dolaze iz `GET /api/dashboard` (samo baza, bez vanjskih servisa). Vrijeme za izabrani dan ide kroz postojeći
   `GET /api/weather`. Stranica ne koristi Mapbox.
-- Dijeljenje putovanja linkom još nije urađeno (`ROADMAP.md`, "Dashboard i dijeljenje").
+
+## Napomene za dijeljenje putovanja
+
+Dugme "Podijeli" na Pregledu i na stranici putovanja pravi link `/share/{token}`. Ko ga ima, vidi putovanje bez prijave
+i ne može ga mijenjati.
+
+- **Vidi se**: naziv, datumi, broj putnika, destinacije, dani, mjesta, slobodne stavke sa vremenima i smještaj po noćima.
+- **Ne vidi se**: budžet, troškovi, napomene, ime i email vlasnika, ni interni id-evi.
+- Link nastaje tek na "Napravi link". Isključen link odmah prestaje raditi, a novi ima drugu adresu.
+- Token je 128 nasumičnih bita i on je cijela dozvola, pa ga aplikacija ne loguje, a stranica je `noindex` i `no-referrer`.
+  Hosting i proxy ispred aplikacije obično loguju putanje zahtjeva, pa to treba provjeriti pri deployu.
+- Javno čitanje (`GET /api/shared/{token}`) ima limit 60/min po IP-u. Traži ga pregledač, a ne Next server.
 
 ## Sigurnost javnih endpointa
 
@@ -549,7 +560,7 @@ API je javan nakon deploya, a eksterni provajderi imaju zajedničke besplatne
 kvote, pa svaki anonimni endpoint ima rate limit po IP adresi (konfiguracija
 `RateLimiting` u `appsettings.json`): `auth` 10/min (prijava i registracija),
 `destination-search` 20/min, `destination-nearby` 30/min, `places-refresh` 20/min,
-`weather` 10/min, `accommodations` 60/min.
+`weather` 10/min, `accommodations` 60/min, `shared-trip` 60/min.
 Prekoračenje vraća HTTP 429. Ranije javni `POST /api/destinations/import` je
 uklonjen; destinacije se uvoze samo kroz Wikidata fallback pretrage.
 

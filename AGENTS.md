@@ -193,7 +193,7 @@ Hercegovina, Neum, Jahorina i Bjelašnica, Banja Luka, Travnik/Počitelj/Višegr
 
 **Rute (planirane):** početna, wizard/preporuke (postojeća ruta), `/explore`
 (stranica "Istraži"), `/destinations/[slug]`, `/settings`, `/dashboard`, `/trips`, `/trips/[id]`,
-`/trips/[id]/budget` i `/budget`. Poslije prijave i registracije se otvara `/dashboard`, osim kad je korisnik krenuo sa druge
+`/trips/[id]/budget`, `/budget` i `/share/[token]` (javna). Poslije prijave i registracije se otvara `/dashboard`, osim kad je korisnik krenuo sa druge
 stranice (`lib/auth-return-to.ts`).
 
 **Navigacija:** jedan gornji navbar ("ostrvo", `app/components/site-header/`) za
@@ -495,8 +495,8 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 
 ## Pregled (dashboard)
 
-- **Dizajn** je u `docs/superpowers/specs/2026-12-26-dashboard-share-design.md`. API i ekran su gotovi, a dijeljenje
-  (`ShareLink`, dugme "Podijeli") nije.
+- **Dizajn** je u `docs/superpowers/specs/2026-12-26-dashboard-share-design.md`. API i ekran su gotovi, kao i
+  dijeljenje (sekcija "Dijeljenje").
 - **`GET /api/dashboard`** (`DashboardService`) samo slaže ono što već odgovaraju budžeti, putovanja i sačuvana mjesta, pa nema svoj
   repozitorij ni pravila o novcu. Pokazuje putovanje u toku, pa najbliže nadolazeće, pa zadnje mijenjano bez datuma. To pravilo i
   `groupTrips` u `web/app/lib/trips.ts` moraju ostati isti. Putovanje obrisano dok se odgovor slaže zamijeni sljedeće.
@@ -519,6 +519,23 @@ besplatne kvote (Wikimedia, Overpass, Open-Meteo). Zato:
 - **Sačuvana mjesta**: prijedlozi za prazan dan su do tri mjesta do 60 km zračne linije kojih nema u planu (`suggestionsFor` u
   `lib/itinerary.ts`). Prva stavka praznog dana prvo dovede most na ekran, pa kamen poleti na luk (`keystone-flight.ts`), i tek onda se
   luk sazida. Uklanjanje čeka server, a "Poništi" ponovo sačuva mjesto, pa se ono vrati kao najnovije.
+
+## Dijeljenje
+
+- **Token je cijela dozvola** (`ShareLink`, 22 znaka base64url, 128 bita). Ne loguje se, odgovori su `no-store`, a stranica je `noindex` i
+  `no-referrer`. Neispravan, nepoznat i isključen token dobijaju isti 404. Nivo logovanja za `Microsoft.AspNetCore` zato ostaje `Warning`:
+  `Information` ispisuje putanje, pa i token (`ShareEndpointsTests`).
+- **Jedan link po putovanju i dozvoli.** `PUT /api/trips/{id}/share` vraća postojeći ili pravi novi, i kad stignu dva zahtjeva odjednom.
+  `DELETE` ga gasi zauvijek, a novi ima drugi token. Baza poznaje i dozvolu `edit`, ali se izdaje samo `read`.
+- **`SharedTripResponse` je zaseban DTO**, složen polje po polje u `TripPresentation.ToShared`: bez id-eva, napomena, načina puta, budžeta i
+  vlasnika. Novo polje putovanja se tu ne pojavi samo; dodaje se tek ako ga smije vidjeti bilo ko, i tada se dopuni i spisak u dijalogu.
+- **Dijalog** (`components/trips/share-dialog.tsx`) ne pravi link pri otvaranju, nego tek na "Napravi link". Kad gašenje ostane bez
+  odgovora, ne tvrdi da je link ugašen, a na "Zadrži link" ga ponovo pročita.
+- **`/share/[token]`** (`shared-trip.tsx`, pravila u `lib/shared-trip.ts`): podatke traži pregledač, da limit `shared-trip` (60/min po IP-u)
+  važi po posjetiocu. `sharedTripView` od odgovora napravi putovanje istog oblika kao vlastito, pa važe ista pravila za most, dane i
+  fotografiju. Most je bez vode i bez putnika, i nijedan dan nije "prošao" (`bridgeDays(trip, null)`).
+- **Scena putovanja** (fotografija, naziv, most) je zajednička sa Pregledom: `components/trips/trip-stage.tsx`. `DayBridge` sa `panelId` ima
+  dane kao tabove, a bez njega su to dugmad koja vode do dana na stranici.
 
 ## Komande i provjera
 

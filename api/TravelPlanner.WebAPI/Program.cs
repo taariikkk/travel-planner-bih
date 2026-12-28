@@ -85,6 +85,15 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0,
             AutoReplenishment = true
         }));
+    options.AddPolicy(ShareEndpoints.RateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("RateLimiting:SharedTripPermitLimit", 60),
+            Window = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimiting:SharedTripWindowSeconds", 60)),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
     // Per user, not per address: a household or a mobile network shares one. Falls back to the address when not signed in.
     options.AddPolicy(TripEndpoints.RouteRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.TryGetUserId(out var userId) ? userId.ToString() : context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -174,6 +183,7 @@ app.MapSavedPlaceEndpoints();
 app.MapTripEndpoints();
 app.MapBudgetEndpoints();
 app.MapDashboardEndpoints();
+app.MapShareEndpoints();
 app.MapWeatherEndpoints();
 app.MapAccommodationEndpoints();
 

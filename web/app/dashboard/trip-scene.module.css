@@ -1,62 +1,11 @@
-/* The trip: its words on the left, the place of the chosen day coming out of the night on the right, the bridge below
-   both from edge to edge. */
-.scene { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
-.photo {
-  position: relative; grid-area: 1 / 1; justify-self: end; overflow: hidden; width: min(68vw, 1120px); margin-bottom: -62px; pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%), linear-gradient(180deg, transparent, #000 20%, #000 60%, transparent); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent, #000 38%), linear-gradient(180deg, transparent, #000 20%, #000 60%, transparent); mask-composite: intersect;
-}
-/* A little taller than its frame, so there is something to drift into it. */
-.drift { position: absolute; inset: -60px 0; }
-.layer { position: absolute; inset: 0; }
-.layer:not([data-map])::after { content: ""; position: absolute; inset: 0; background: rgb(16 33 29 / 22%); }
-.layer[data-map] { display: grid; place-items: center; padding: 84px 0 104px 8%; }
-.image { object-fit: cover; filter: saturate(.86) contrast(1.02) brightness(.94); }
-.country { min-height: 0; }
-.mist { position: absolute; inset: 0; background: radial-gradient(58% 60% at 58% 46%, rgb(236 230 218 / 60%), transparent 72%); }
-.credit {
-  position: relative; z-index: 2; grid-area: 1 / 1; align-self: start; justify-self: end; margin: 10px max(var(--page-gutter), calc(50% - 620px)) 0 var(--page-gutter);
-  color: rgb(236 230 218 / 82%); font-size: 13px; line-height: 1.5; text-align: right; text-shadow: 0 1px 10px var(--night);
-}
-.credit a { padding-block: 6px; }
-.credit a:hover { color: var(--limestone); text-decoration: underline; text-underline-offset: 3px; }
-
-.head {
-  position: relative; z-index: 1; grid-area: 1 / 1; display: grid; align-items: center; min-height: clamp(310px, 41svh, 460px);
-  padding: 32px max(var(--page-gutter), calc(50% - 620px)) 26px; pointer-events: none; transition: opacity .3s ease;
-}
-.head[data-leaving] { opacity: .24; }
-.words { display: grid; justify-items: start; max-width: min(560px, 47vw); pointer-events: auto; }
-.words p { margin: 0; }
-.status { display: flex; align-items: center; gap: 14px; font-size: 17px; line-height: 1.45; }
+/* What only the overview says about its trip: how it is doing, the next stop and the ways into it. The rest is the stage
+   (components/trips/trip-stage.module.css). */
+.status { margin: 0; display: flex; align-items: center; gap: 14px; font-size: 17px; line-height: 1.45; }
 .you { flex: none; width: 9px; height: 9px; margin-left: 5px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 0 5px rgb(93 193 172 / 20%), 0 0 22px 8px rgb(93 193 172 / 34%); }
-.title { margin: 10px 0 0; font-family: var(--font-editorial); font-weight: 400; line-height: 1.03; letter-spacing: -.032em; text-wrap: balance; overflow-wrap: anywhere; }
-.title[data-size="l"] { font-size: clamp(38px, 4.4vw, 62px); }
-.title[data-size="m"] { font-size: clamp(32px, 3.4vw, 48px); }
-.title[data-size="s"] { font-size: clamp(26px, 2.5vw, 34px); line-height: 1.12; }
-.words .dates { margin-top: 16px; font-size: 17px; }
-.places { color: var(--stone); font-size: 16px; line-height: 1.55; }
-.words .next { margin-top: 12px; font-size: 17px; }
+.next { margin: 12px 0 0; font-size: 17px; }
 .next b { font-weight: 500; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 24px; }
 
-.bridge { position: relative; z-index: 2; grid-area: 2 / 1; min-width: 0; }
-
 @media (max-width: 719px) {
-  .head { min-height: 0; padding-top: 24px; padding-bottom: 0; }
-  .words { max-width: none; }
-  .title[data-size="l"] { font-size: 40px; }
-  .title[data-size="m"] { font-size: 33px; }
   .actions { margin-top: 18px; }
-  .photo {
-    grid-area: 2 / 1; width: 100%; height: 268px; margin-bottom: -42px;
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 66%, transparent); -webkit-mask-composite: source-over;
-    mask-image: linear-gradient(180deg, transparent, #000 22%, #000 66%, transparent); mask-composite: add;
-  }
-  .layer[data-map] { padding-left: 0; }
-  .credit { grid-area: 2 / 1; margin: 0 var(--page-gutter); }
-  .bridge { grid-area: 3 / 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .head { transition: none; }
 }

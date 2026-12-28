@@ -1,0 +1,67 @@
+/* A trip behind its link: the stage of the overview (components/trips/trip-stage.module.css), then every day at once. */
+.page {
+  overflow-x: clip; min-height: 100svh; padding: calc(var(--header-space, 88px) + clamp(8px, 2.6vh, 30px)) 0 clamp(72px, 11vh, 128px); color: var(--limestone);
+  font-family: var(--font-body); background: radial-gradient(50% 480px at 12% 40px, rgb(93 193 172 / 7%), transparent 70%), var(--night);
+}
+.waiting, .failure, .days, .source, .own { margin-inline: max(var(--page-gutter), calc(50% - 620px)); }
+
+/* As tall as the words and the bridge, so the footer does not jump. */
+.waiting { min-height: calc(clamp(310px, 41svh, 460px) + 364px); margin-top: 48px; margin-bottom: 0; color: var(--mist); font-size: 15px; }
+.failure { display: grid; justify-items: start; gap: 14px; margin-top: clamp(48px, 9vh, 96px); margin-bottom: clamp(56px, 10vh, 104px); }
+.failure h1 { max-width: 16ch; margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(38px, 5.4vw, 68px); line-height: 1.03; letter-spacing: -.035em; text-wrap: balance; }
+.failure p { max-width: 48ch; margin: 0 0 10px; color: var(--mist); font-size: 17px; line-height: 1.6; }
+
+/* ---------- The days ---------- */
+.days { margin-top: 40px; margin-bottom: 0; padding: 0; list-style: none; }
+.day {
+  display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px clamp(36px, 7vw, 110px); padding: 34px 0; border-top: 1px solid var(--hairline);
+  scroll-margin-top: calc(var(--chrome-top, 88px) + 12px); transition: border-color .5s;
+}
+/* The day whose arch is lit. */
+.day[data-on] { border-color: var(--limestone); }
+.dayTitle { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.12; letter-spacing: -.025em; }
+.dayTitle:focus { outline: none; }
+.dayPlace { margin: 6px 0 0; color: var(--mist); font-size: 16px; line-height: 1.5; }
+.night { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 14px 0 0; color: var(--mist); font-size: 16px; line-height: 1.45; }
+.night > :nth-child(2) { flex: 1; min-width: 0; padding: 10px 0; overflow-wrap: anywhere; }
+.night b { color: var(--limestone); font-weight: 500; }
+/* The window of the bridge, with somebody at home. */
+.window { flex: none; width: 13px; height: 22px; border-radius: 7px 7px 1px 1px; background: #f6ecd2; box-shadow: 0 0 18px 5px rgb(246 236 210 / 34%); }
+.free { margin: 0; padding-top: 6px; color: var(--stone); font-size: 16px; line-height: 1.5; }
+
+/* One stop below another on one line; a stop of the traveller's own is a ring. */
+.stops { margin: 0; padding: 0; list-style: none; }
+.stop { position: relative; display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: start; gap: 0 46px; padding: 6px 0; }
+.stop::before { content: ""; position: absolute; top: 0; bottom: 0; left: 72px; width: 1px; background: var(--hairline-strong); }
+.stop:first-child::before { top: 28px; }
+.stop:last-child::before { bottom: calc(100% - 28px); }
+.stop::after { content: ""; position: absolute; top: 24px; left: 68px; width: 9px; height: 9px; border-radius: 50%; background: var(--limestone); }
+.stop[data-free]::after { box-sizing: border-box; border: 1.5px solid var(--stone); background: var(--night); }
+.time { padding-top: 10px; font-size: 16px; line-height: 1.5; text-align: right; font-variant-numeric: tabular-nums; }
+.what { display: grid; min-width: 0; padding: 10px 0; }
+.what b { font-size: 17px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.what small { color: var(--stone); font-size: 14px; line-height: 1.5; }
+.directions { display: inline-flex; flex: none; align-items: center; min-height: 44px; color: var(--jade); font-size: 15px; transition: color .3s; }
+.directions:hover { color: var(--limestone); text-decoration: underline; text-underline-offset: 4px; }
+
+.source { margin-top: 0; margin-bottom: 0; padding: 14px 0 0; border-top: 1px solid var(--hairline); color: var(--stone); font-size: 13px; }
+.source a { display: inline-flex; align-items: center; min-height: 44px; }
+.source a:hover { color: var(--limestone); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- A plan of one's own ---------- */
+.own { display: grid; justify-items: start; gap: 18px; padding-top: clamp(48px, 8vh, 80px); }
+.own h2 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(32px, 3.8vw, 52px); line-height: 1.05; letter-spacing: -.032em; }
+.own p { max-width: 48ch; margin: 0 0 6px; color: var(--mist); font-size: 17px; line-height: 1.6; }
+
+@media (max-width: 719px) {
+  .days { margin-top: 28px; }
+  .day { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 28px 0; }
+  .stop { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0 14px; }
+  .what { padding-left: 24px; }
+  .stop::before { left: 62px; }
+  .stop::after { left: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day { transition: none; }
+  .directions { transition: none; }
+}

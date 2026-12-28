@@ -192,29 +192,29 @@ today onChange onDone />`, gdje je `value` `{ start, end } | { dayCount } | null
 **Files:** Create `Domain/Entities/ShareLink.cs`; Modify `ApplicationDbContext.cs`; Test `ShareLinkTests.cs`,
 `ApplicationDbContextModelTests.cs`.
 
-- [ ] Testovi koji padaju: token 22 znaka base64url i različit svaki put; dozvole `read` i `edit`; oba jedinstvena indeksa, kaskada, check.
-- [ ] Implementacija; `Up` i `Down` na `travelplanner_test`.
+- [x] Testovi koji padaju: token 22 znaka base64url i različit svaki put; dozvole `read` i `edit`; oba jedinstvena indeksa, kaskada, check.
+- [x] Implementacija; `Up` i `Down` na `travelplanner_test`.
 
 ### Task 15: API
 
 **Files:** Create `IShareService.cs`, `ShareService.cs`, `IShareLinkRepository.cs`, `ShareLinkRepository.cs`, `ShareResponses.cs`,
 `ShareEndpoints.cs`; Modify `Program.cs`, `appsettings.json` (`SharedTripPermitLimit` 60, `SharedTripWindowSeconds` 60).
 
-- [ ] Testovi koji padaju: vlasništvo; ponovljen i istovremen `PUT` daju isti link; `DELETE` pa stari token je 404; neispravan token ne
+- [x] Testovi koji padaju: vlasništvo; ponovljen i istovremen `PUT` daju isti link; `DELETE` pa stari token je 404; neispravan token ne
   ide u bazu; 429; odgovor nema napomena, budžeta, imena ni id-eva; token nije u logovima; brisanje putovanja.
-- [ ] Implementacija.
+- [x] Implementacija.
 
 ### Task 16: Dijalog "Podijeli"
 
 **Files:** Create `web/app/components/trips/share-dialog.tsx`; Modify `dashboard/trip-scene.tsx`, `trips/[id]/trip-view.tsx`, `trip-api.ts`.
 
-- [ ] Link se pravi tek kad korisnik otvori dijalog i potvrdi; kopiranje sa potvrdom; isključivanje uz potvrdu.
+- [x] Link se pravi tek kad korisnik otvori dijalog i potvrdi; kopiranje sa potvrdom; isključivanje uz potvrdu.
 
 ### Task 17: Stranica `/share/[token]`
 
 **Files:** Create `web/app/share/[token]/page.tsx`, `shared-trip.tsx`, `share.module.css`; Modify `lib/navigation.ts`.
 
-- [ ] Testovi koji padaju: noćna ruta; `noindex` i `no-referrer`.
-- [ ] Most bez vode, dani, "Navigacija", izvori, "Napravi svoj plan"; 404 kaže da link više ne radi.
+- [x] Testovi koji padaju: noćna ruta; `noindex` i `no-referrer`.
+- [x] Most bez vode, dani, "Navigacija", izvori, "Napravi svoj plan"; 404 kaže da link više ne radi.
 
 Svaki PR na kraju pokreće provjere iz `AGENTS.md`, označi stavke ovdje i u `ROADMAP.md`, i dopuni `AGENTS.md` i `README.md`.

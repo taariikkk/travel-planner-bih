@@ -1,0 +1,31 @@
+/* The link of a trip. The title, the field and the pills are those of the trip form (trip-form.module.css). */
+.head { display: grid; gap: 14px; }
+.status { margin: 0; font-size: 14px; line-height: 1.55; }
+/* Kept on the page while it is empty, or a screen reader would miss its first words; only its gap goes. */
+.head .status:empty { margin-top: -14px; }
+.address .status:empty { margin-top: -10px; }
+
+.address { display: grid; justify-items: start; gap: 10px; }
+.box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; }
+.box input { text-overflow: ellipsis; }
+
+/* What others see beside what stays with the owner. */
+.sees { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.sees h3 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: 20px; line-height: 1.2; letter-spacing: -.015em; }
+.sees ul { margin: 8px 0 0; padding: 0; color: var(--mist); font-size: 15px; line-height: 1.5; list-style: none; }
+.sees li { padding: 3px 0; }
+
+.link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; color: var(--jade); font-size: 15px; text-align: left;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + .72em) / 100% 1px; transition: color .3s;
+}
+.link:hover { color: var(--limestone); }
+
+@media (max-width: 520px) {
+  .box, .sees { grid-template-columns: minmax(0, 1fr); }
+  .box { justify-items: start; }
+  .box > :first-child { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link { transition: none; }
+}

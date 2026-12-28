@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useLanguage } from "../components/language-provider";
+import { ShareDialog } from "../components/trips/share-dialog";
 import { TripDialog } from "../components/trips/trip-dialog";
 import { TripEditDialog } from "../components/trips/trip-edit-dialog";
 import { apiFetch, type Expense, type TripBudget, type TripDetails } from "../lib/api";
@@ -17,7 +18,7 @@ import { changeItinerary, expenseAdder, getBudget, removeExpense, setBudgetPlan 
 import type { Said } from "./dashboard-notices";
 
 /** What is being changed. It keeps its trip, so another one on the screen never gets what was typed for this one. */
-export type TripAction = { trip: TripDetails } & ({ kind: "expense" | "plan" | "dates" } | { kind: "stay"; dayNumber: number });
+export type TripAction = { trip: TripDetails } & ({ kind: "expense" | "plan" | "dates" | "share" } | { kind: "stay"; dayNumber: number });
 
 type Props = {
   action: TripAction;
@@ -34,10 +35,11 @@ type Props = {
 
 /** The forms of the trip page and of its budget, opened where something is missing. A failure leaves them open. */
 export function TripDialogs(props: Props) {
-  const { action, token, onClose, onTrip, onSessionExpired } = props;
+  const { action, token, onClose, onTrip, onStale, onSessionExpired } = props;
   if (action.kind === "dates") {
     return <TripEditDialog trip={action.trip} token={token} open onClose={onClose} onSaved={(trip) => onTrip(trip, { text: (labels) => labels.said.saved })} onSessionExpired={onSessionExpired} />;
   }
+  if (action.kind === "share") return <ShareDialog trip={action.trip} token={token} open onClose={onClose} onGone={onStale} onSessionExpired={onSessionExpired} />;
   if (action.kind === "stay") return <StayDialog {...props} trip={action.trip} dayNumber={action.dayNumber} />;
   return <MoneyDialog {...props} kind={action.kind} trip={action.trip} />;
 }

@@ -184,6 +184,20 @@ export type DayRoute = { dayNumber: number; legs: RouteLeg[] };
 /** GET /api/trips/{id}, also the answer to creating and updating a trip. */
 export type TripDetails = TripSummary & { days: TripDay[]; createdAt: string };
 
+/** The link a trip is shared by; whoever has the token sees the trip. */
+export type ShareLink = { token: string; createdAt: string };
+
+/** GET /api/shared/{token}: what a trip shows to whoever has its link. No ids, no notes, no money and no names of people. */
+export type SharedTrip = Pick<TripDetails, "title" | "startDate" | "endDate" | "dayCount" | "travelers"> & {
+  destinations: Omit<TripDestination, "id" | "type" | "region">[];
+  days: {
+    dayNumber: number;
+    date: string | null;
+    accommodation: Omit<TripAccommodation, "id"> | null;
+    items: (Pick<ItineraryItem, "title" | "startTime" | "durationMinutes"> & { place: Omit<TripPlace, "id"> | null })[];
+  }[];
+};
+
 /** Body of POST and PUT /api/trips; the server derives the end date. POST ignores `removePlannedDays`. */
 export type TripRequest = {
   title: string;
