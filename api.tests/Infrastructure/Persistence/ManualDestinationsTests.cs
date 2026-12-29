@@ -98,10 +98,11 @@ public sealed class ManualDestinationsTests
         Assert.Equal("grad", overrides.Find("Q974745")!.Type);
         // Records imported before Wikidata:ExcludedClasses existed, and ones whose class no list names
         // (a dogfight, a college, a defunct diocese, a coin): the manual layer takes them out of search.
+        // Q18277 is Kanton 10, which came up as a place to visit for nature.
         foreach (var qid in new[]
                  {
                      "Q621027", "Q1430945", "Q9333848", "Q9164955", "Q1270190", "Q55851203", "Q12756633",
-                     "Q15622309", "Q957111", "Q782174", "Q13081337", "Q1984410", "Q27778098", "Q132030333"
+                     "Q15622309", "Q957111", "Q782174", "Q13081337", "Q1984410", "Q27778098", "Q132030333", "Q18277"
                  })
             Assert.False(overrides.Find(qid)!.IsDestination, qid);
     }

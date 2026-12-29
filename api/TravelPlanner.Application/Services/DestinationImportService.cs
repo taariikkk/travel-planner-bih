@@ -137,7 +137,8 @@ public sealed partial class DestinationImportService(
         if (!IsManual(destination, nameof(Destination.SuggestedStayMaxDays)))
             destination.SuggestedStayMaxDays = options.DefaultSuggestedStayMaxDays;
         if (!IsManual(destination, nameof(Destination.BestSeasons)))
-            destination.BestSeasons = options.DefaultBestSeasons.ToList();
+            // The configuration binder adds to the built-in list instead of replacing it.
+            destination.BestSeasons = options.DefaultBestSeasons.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (!IsManual(destination, nameof(Destination.BestTimeToVisit)))
             destination.BestTimeToVisit = options.DefaultBestTimeToVisit;
 

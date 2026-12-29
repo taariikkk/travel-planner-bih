@@ -34,12 +34,17 @@ export type Recommendation = {
   tags: string[];
   score: number;
   reasons: RecommendationReasons;
+  /** How many days people usually stay. */
+  stay: { minDays: number; maxDays: number };
+  bestSeasons: string[];
   type: string;
   /** Null for destinations without a known location; they get no pin on the map. */
   latitude: number | null;
   longitude: number | null;
   imageUrl: string | null;
   imageAttribution: { author: string; license: string; url: string; licenseUrl?: string | null } | null;
+  /** Only curated photos have one, in the language that was asked for. */
+  imageAlt: string | null;
   descriptionAttribution: { license: string; url: string } | null;
   /** Curated best months (1 = January); empty when only seasons are known. */
   bestMonths?: number[] | null;

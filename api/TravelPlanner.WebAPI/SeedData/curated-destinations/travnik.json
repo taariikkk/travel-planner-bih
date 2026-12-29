@@ -19,5 +19,14 @@
   },
   "budget": {
     "level": "budget"
+  },
+  "image": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Travnik_Festung_2.JPG",
+    "author": "Julian Nyča",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Travnik_Festung_2.JPG",
+    "altBs": "Travnička tvrđava na padini iznad crvenih krovova, munara i sahat-kule.",
+    "altEn": "The fortress of Travnik on the slope above red roofs, minarets and the clock tower."
   }
 }

@@ -111,6 +111,7 @@ public sealed class WikidataProviderTests
     [InlineData("Grad Bijeljina", "Q57315116 Q102104752 Q12357832", false, "ostalo")]
     [InlineData("Regija Bijeljina", "Q3931963", false, "ostalo")]
     [InlineData("Regija Banja Luka", "Q3931963", false, "ostalo")]
+    [InlineData("Kanton 10", "Q18279", false, "ostalo")]
     [InlineData("Bijeljina", "Q2706302 Q515 Q1549591", true, "grad")]
     [InlineData("Neum", "Q3257686 Q16085106 Q902814", true, "grad")]
     [InlineData("Travnik", "Q3257686 Q16085106", true, "grad")]

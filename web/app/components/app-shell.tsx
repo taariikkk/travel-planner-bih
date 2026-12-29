@@ -40,7 +40,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
-    if (status === "guest" && protectedPage) router.replace(getAuthModeHref("/login", pathname));
+    // With its query: what was picked on /recommendations is in the address.
+    if (status === "guest" && protectedPage) router.replace(getAuthModeHref("/login", `${pathname}${window.location.search}`));
   }, [pathname, protectedPage, router, status]);
 
   if (shouldRenderNeutralShell(hydrated, status, protectedPage)) {

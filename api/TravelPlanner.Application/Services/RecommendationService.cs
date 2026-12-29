@@ -18,14 +18,17 @@ public sealed class RecommendationService(IUserRepository users, IDestinationRep
         if (user is null) return null;
 
         var language = request.Language.Trim().ToLowerInvariant();
-        var preferences = user.Preferences
-            .Where(preference => !string.IsNullOrWhiteSpace(preference))
-            .Select(preference => preference.Trim().ToLowerInvariant())
+        var interests = (request.Interests ?? user.Preferences)
+            .Where(interest => !string.IsNullOrWhiteSpace(interest))
+            .Select(interest => interest.Trim().ToLowerInvariant())
             .ToHashSet();
         var scored = (await destinations.GetAllWithTranslationsAsync(cancellationToken))
             .Where(destination => destination.IsRecommendationEligible)
-            .Select(destination => Score(destination, preferences, request))
-            .OrderByDescending(item => item.Score)
+            .Select(destination => Score(destination, interests, request))
+            // Season, budget and length alone must not put a place before one that has what the traveller came for.
+            .OrderByDescending(item => item.MatchingTags.Count > 0)
+            .ThenByDescending(item => item.Score)
+            .ThenByDescending(item => item.MatchingTags.Count)
             // A deterministic secondary order keeps equally scored results stable across requests.
             .ThenBy(item => item.Destination.Name, StringComparer.Ordinal)
             .ThenBy(item => item.Destination.Id)
@@ -36,10 +39,10 @@ public sealed class RecommendationService(IUserRepository users, IDestinationRep
         return scored;
     }
 
-    private static ScoredDestination Score(Destination destination, HashSet<string> preferences, RecommendationRequest request)
+    private static ScoredDestination Score(Destination destination, HashSet<string> interests, RecommendationRequest request)
     {
         var matchingTags = destination.Tags
-            .Where(tag => !string.IsNullOrWhiteSpace(tag) && preferences.Contains(tag.Trim().ToLowerInvariant()))
+            .Where(tag => !string.IsNullOrWhiteSpace(tag) && interests.Contains(tag.Trim().ToLowerInvariant()))
             .Select(tag => tag.Trim())
             .ToList();
         var score = matchingTags.Count * 4;
@@ -62,6 +65,7 @@ public sealed class RecommendationService(IUserRepository users, IDestinationRep
             ?? (usingEnglishImport ? destination.DescriptionEn : null)
             ?? destination.Description;
         var bestTime = translation?.BestTimeToVisit ?? destination.BestTimeToVisit;
+        var imageAttribution = DestinationPresentation.ImageAttribution(destination);
         return new(
             destination.Id,
             destination.Slug,
@@ -76,13 +80,18 @@ public sealed class RecommendationService(IUserRepository users, IDestinationRep
                 item.SeasonMatches,
                 item.BudgetMatches,
                 item.DurationMatches),
+            new SuggestedStayResponse(destination.SuggestedStayMinDays, destination.SuggestedStayMaxDays),
+            // Destinations imported before the default list was cleaned hold every season twice.
+            destination.BestSeasons.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             destination.Type,
             destination.Latitude,
             destination.Longitude,
             destination.ImageUrl,
-            DestinationPresentation.ImageAttribution(destination),
+            imageAttribution,
             DescriptionAttribution(destination, translation is null, usingEnglishImport),
-            destination.BestMonths);
+            destination.BestMonths,
+            // Alt text belongs to a curated photo, so it is sent only with that photo's credit.
+            imageAttribution is null ? null : translation?.ImageAlt);
     }
 
     // Imported Wikipedia text carries its licence and source; curated and translated text does not.
@@ -100,6 +109,12 @@ public sealed class RecommendationService(IUserRepository users, IDestinationRep
         if (!IsAllowed(request.Season, Seasons)) throw new ValidationException("Season must be spring, summer, autumn, or winter.");
         if (!IsAllowed(request.Language, Languages)) throw new ValidationException("Language must be bs or en.");
         if (request.TravelDays is < 1 or > 14) throw new ValidationException("Travel days must be between 1 and 14.");
+        if (request.Interests is null) return;
+        // The limits of the profile, where these interests come from.
+        if (request.Interests.Count > AuthService.MaxPreferences)
+            throw new ValidationException($"At most {AuthService.MaxPreferences} interests are allowed.");
+        if (request.Interests.Any(interest => string.IsNullOrWhiteSpace(interest) || interest.Length > AuthService.MaxPreferenceLength))
+            throw new ValidationException($"Each interest must contain 1-{AuthService.MaxPreferenceLength} characters.");
     }
 
     private static bool IsAllowed(string? value, HashSet<string> allowedValues) =>

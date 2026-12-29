@@ -1,0 +1,117 @@
+/* Preporuke, the answer: the list on the left bank, the large photo on the right one and the ribbons between them.
+   places-drawing.ts sets everything that moves (place, outline, size and light), so a rule for it here would never win.
+   Colour tokens live on :root (globals.css). */
+
+/* The script gives the section its height. Its parts hang on the end of the landscapes above it. */
+.below { position: absolute; z-index: 3; top: 0; left: 0; width: 100%; height: 0; pointer-events: none; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Instead of places ---------- */
+/* Over the room that the landscapes keep for the ribbons on a phone. */
+.searching, .message { position: relative; z-index: 2; padding: 96px var(--page-gutter) 0; }
+/* Comes only when the answer lets itself be waited for. */
+.searching { margin: 0; color: var(--mist); font-family: var(--font-editorial); font-size: 25px; letter-spacing: -.012em; animation: appear .4s .35s both; }
+@keyframes appear { from { opacity: 0; } }
+.message { display: grid; justify-items: start; gap: 14px; padding-bottom: 72px; color: #d6cebf; font-size: 17px; line-height: 1.55; }
+.message p { max-width: 40em; margin: 0; text-wrap: balance; }
+.message .messageTitle { color: var(--limestone); font-family: var(--font-editorial); font-size: clamp(32px, 3.4vw, 48px); line-height: 1.1; letter-spacing: -.03em; }
+.message > :last-child { margin-top: 8px; }
+
+/* ---------- The list ---------- */
+.rows { position: absolute; z-index: 3; top: 0; left: 0; margin: 0; padding: 0 0 0 var(--page-gutter); list-style: none; }
+.place { position: absolute; top: 0; left: 0; contain: layout style; }
+.strip { position: absolute; top: -10px; left: 0; overflow: clip; background: var(--night-raised); }
+.picture { position: absolute; top: 0; left: 0; width: var(--picture); aspect-ratio: 3 / 2; }
+.image { object-fit: cover; }
+.shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(14 29 25 / 93%) 0, rgb(14 29 25 / 80%) 32%, rgb(14 29 25 / 14%) 78%, rgb(14 29 25 / 10%)); }
+.by {
+  position: absolute; bottom: 17px; color: rgb(236 230 218 / 80%); font-size: 10.5px; line-height: 1.2; text-align: right; white-space: nowrap;
+  text-shadow: 0 0 6px rgb(0 0 0 / 80%); pointer-events: none;
+}
+.by[data-up] { top: 20px; bottom: auto; }
+.by[data-breaks] { width: var(--room); white-space: normal; text-wrap: balance; }
+/* A photo that cannot be loaded takes its credit with it. */
+.place:not(:has(img)) .by, .photo:not(:has(img)) .credit { display: none; }
+
+.title { margin: 0; }
+.row { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; color: var(--limestone); text-align: left; pointer-events: auto; touch-action: manipulation; }
+.row[aria-disabled="true"] { pointer-events: none; }
+.name {
+  position: absolute; top: 0; left: var(--page-gutter); transform-origin: 0 0; white-space: nowrap;
+  font: 400 var(--name)/1 var(--font-editorial);
+}
+/* The ring is around the name. A closed name is drawn at less than half its size, and so is its ring. */
+.place .row:focus-visible { outline: none; }
+.row:focus-visible .name { outline: 5px solid var(--limestone); outline-offset: 14px; border-radius: 30px; }
+.row[aria-disabled="true"]:focus-visible .name { outline-width: 2px; outline-offset: 10px; border-radius: 16px; }
+
+.tags {
+  position: absolute; top: 0; left: var(--page-gutter); width: max-content; max-width: var(--room); margin: 0;
+  color: #b3aa97; font-size: 15px; font-weight: 500; line-height: 1.2; text-wrap: balance; pointer-events: none;
+}
+.tags b, .lead b { color: var(--tint); font-weight: inherit; }
+.words { position: absolute; left: var(--page-gutter); width: var(--room); pointer-events: auto; }
+.words[inert] { pointer-events: none; }
+.lead { margin: 0; font-family: var(--font-editorial); font-size: 25px; line-height: 1.3; letter-spacing: -.012em; text-wrap: balance; }
+.why { max-width: 26em; margin: 10px 0 22px; color: #d6cebf; font-size: 17px; line-height: 1.55; text-wrap: balance; }
+.go a { gap: 16px; min-height: 52px; padding: 0 8px 0 24px; font-size: 16px; font-weight: 600; }
+
+/* ---------- The large photo ---------- */
+.photo { position: absolute; z-index: 2; right: 0; overflow: clip; }
+/* It ends in the night, like the landscapes. The map and the credit stand over that. */
+.shore { position: absolute; inset: 0; mask-image: linear-gradient(#000 58%, rgb(0 0 0 / 36%) 91%, transparent); }
+.layer { position: absolute; inset: 0; overflow: clip; background: var(--night-raised); }
+.large { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.sharp { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+.sharp[data-loaded] { opacity: 1; }
+.map { position: absolute; z-index: 3; right: 48px; bottom: 58px; width: 178px; overflow: visible; }
+.map path { fill: rgb(11 24 21 / 45%); stroke: var(--limestone); stroke-width: 9; }
+.map circle {
+  fill: var(--limestone); transform: scale(.5); transform-box: fill-box; transform-origin: center;
+  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1);
+}
+.map circle[data-look="open"] { transform: none; }
+.map circle[data-look="near"] { transform: scale(.85); }
+.credit { position: absolute; z-index: 3; right: 48px; bottom: 24px; color: #ddd5c6; font-size: 12px; text-shadow: 0 0 8px rgb(0 0 0 / 60%); pointer-events: auto; }
+.credit a, a.credit { transition: color .3s; }
+.credit a:hover, a.credit:hover { color: var(--limestone); text-decoration: underline; text-underline-offset: .25em; }
+
+/* ---------- The ribbons ---------- */
+.river { position: absolute; z-index: 4; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; }
+.river path { fill: none; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The places of the choice before give way when the new ones let themselves be waited for. */
+.rows, .photo { transition: filter .3s; }
+.places[data-stale] :is(.rows, .photo) { filter: brightness(.6); transition-delay: .35s; }
+
+@media (min-width: 900px) and (max-width: 1239px) {
+  .by { font-size: 9.5px; }
+  .by span { display: none; }
+}
+
+/* ---------- A phone: the photo of the open place is in its row, and the name and the words stand under it. The script asks the
+   same (WIDE_QUERY). ---------- */
+@media (max-width: 899px) {
+  .searching, .message { padding-top: 64px; }
+  /* The words of a row that closes are cut where it ends, or they would show between the rows under it. */
+  .place { clip-path: inset(-20px 0 -10px); }
+  .strip { width: 100%; height: var(--strip); }
+  /* The script gives it its size. */
+  .picture { inset: 0; width: auto; aspect-ratio: auto; transform-origin: 0 0; }
+  /* Behind the credit of an open photo. A closed row shows nothing so far down. */
+  .strip::after { content: ""; position: absolute; inset: auto 0 0; height: 96px; background: linear-gradient(transparent, rgb(11 24 21 / 62%)); }
+  .by, .by[data-up] { top: 0; right: 16px; bottom: auto; text-shadow: 0 0 3px rgb(0 0 0 / 85%), 0 0 10px rgb(0 0 0 / 70%); }
+  .by[data-large] { width: auto; white-space: nowrap; }
+  .by a { padding-block: 10px; pointer-events: auto; }
+  .words { top: 0; }
+  .lead { font-size: 23px; }
+  .why { margin-bottom: 24px; font-size: 16.5px; }
+  .go { display: block; max-width: 420px; }
+  .go a { display: flex; justify-content: space-between; min-height: 56px; }
+  .photo { display: none; }
+  .river path { stroke-width: 8; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searching, .sharp, .map circle, .credit a, a.credit, .rows, .photo { animation: none; transition: none; }
+}

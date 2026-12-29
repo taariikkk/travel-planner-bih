@@ -19,5 +19,14 @@
   },
   "budget": {
     "level": "premium"
+  },
+  "image": {
+    "url": "https://images.unsplash.com/photo-1616313620690-504cfdc4a73e?w=2560&q=80&fm=jpg&fit=max",
+    "author": "Vlado Sestan",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "sourceUrl": "https://unsplash.com/photos/gvX3yaHhPuU",
+    "altBs": "Osoba na skijama na snijegom pokrivenom vrhu Jahorine, pod niskim suncem.",
+    "altEn": "A person on skis on the snowy top of Jahorina, under a low sun."
   }
 }

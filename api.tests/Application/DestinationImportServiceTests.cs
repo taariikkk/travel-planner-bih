@@ -415,6 +415,21 @@ public sealed class DestinationImportServiceTests
     }
 
     [Fact]
+    public async Task Import_stores_every_default_season_once_although_configuration_adds_to_the_built_in_list()
+    {
+        var repository = new ImportRepository();
+        var service = new DestinationImportService(
+            new DestinationProvider(Data()), new SummaryProvider(true), new ImageProvider(), repository, new FixedOverrides(),
+            // What the configuration binder makes of a list that also has a default in code.
+            new DestinationImportOptions { DefaultBestSeasons = ["spring", "summer", "autumn", "spring", "summer", "autumn"] },
+            new FixedTimeProvider(Now));
+
+        await service.ImportAsync("Q890", default);
+
+        Assert.Equal(["spring", "summer", "autumn"], Assert.Single(repository.Items).BestSeasons);
+    }
+
+    [Fact]
     public async Task Import_succeeds_without_an_image_and_keeps_the_destination_usable()
     {
         var repository = new ImportRepository();

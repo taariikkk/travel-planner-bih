@@ -1,4 +1,5 @@
 import type { TripTiming } from "./dashboard";
+import type { PlaceCopy } from "./place-sentences";
 
 export type Language = "bs" | "en";
 export const LANGUAGE_COOKIE = "travelPlanner.language";
@@ -125,30 +126,97 @@ export function formatLongDay(date: string, language: Language): string {
   return language === "bs" ? `${weekday}, ${day}. ${month}` : `${weekday}, ${month} ${day}`;
 }
 
-/**
- * Best months (1 = January) as ranges of neighbouring months, a range may run across the new year:
- * [4, 5, 9, 10] → "april–maj i septembar–oktobar". Null when there are no valid months.
- */
-export function formatMonths(months: readonly number[] | null | undefined, language: Language): string | null {
+/** "zimi, ljeti i na jesen". Not by Intl.ListFormat: Chrome and Edge know no lists in Bosnian and leave out the "i". */
+export function joinNames(names: readonly string[], language: Language): string {
+  if (names.length < 2) return names.join();
+  const { conjunction, usesSerialComma } = text[language].rec.list;
+  const before = names.slice(0, -1).join(", ");
+  return `${before}${usesSerialComma && names.length > 2 ? "," : ""} ${conjunction} ${names[names.length - 1]}`;
+}
+
+const nextMonth = (month: number) => (month % 12) + 1;
+
+/** Stretches of neighbouring months (1 = January); one may run across the new year. "all" for the whole year. */
+function monthRanges(months: readonly number[] | null | undefined): { start: number; end: number }[] | "all" {
   const set = new Set((months ?? []).filter((month) => Number.isInteger(month) && month >= 1 && month <= 12));
-  if (set.size === 0) return null;
-  if (set.size === 12) return text[language].destinationPage.story.allYear;
-  const next = (month: number) => (month % 12) + 1;
+  if (set.size === 12) return "all";
   const previous = (month: number) => ((month + 10) % 12) + 1;
   const ranges: { start: number; end: number }[] = [];
   // A range starts at a month whose previous month is not a best month.
   for (let start = 1; start <= 12; start++) {
     if (!set.has(start) || set.has(previous(start))) continue;
     let end = start;
-    while (set.has(next(end))) end = next(end);
+    while (set.has(nextMonth(end))) end = nextMonth(end);
     ranges.push({ start, end });
   }
   // In the order of the year: a range across the new year holds January, so it comes first.
   const firstMonth = ({ start, end }: { start: number; end: number }) => (start > end ? 1 : start);
+  return ranges.sort((left, right) => firstMonth(left) - firstMonth(right));
+}
+
+/**
+ * Best months (1 = January) as ranges of neighbouring months, a range may run across the new year:
+ * [4, 5, 9, 10] → "april–maj i septembar–oktobar". Null when there are no valid months.
+ */
+export function formatMonths(months: readonly number[] | null | undefined, language: Language): string | null {
+  const ranges = monthRanges(months);
+  if (ranges === "all") return text[language].destinationPage.story.allYear;
+  if (ranges.length === 0) return null;
   const names = monthNames[language];
-  const labels = ranges.sort((left, right) => firstMonth(left) - firstMonth(right))
-    .map(({ start, end }) => (start === end ? names[start - 1] : `${names[start - 1]}–${names[end - 1]}`));
-  return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(labels);
+  return joinNames(ranges.map(({ start, end }) => (start === end ? names[start - 1] : `${names[start - 1]}–${names[end - 1]}`)), language);
+}
+
+/** The forms a time of the year takes in "od juna do septembra", "u junu" and "ljeti". */
+const timeWords: Record<Language, {
+  fromTo(start: string, end: string): string; monthsFrom: readonly string[]; monthsIn: readonly string[];
+  seasonsFrom: Record<string, string>; seasonsIn: Record<string, string>; inSeasons(names: string): string;
+}> = {
+  bs: {
+    fromTo: (start, end) => `od ${start} do ${end}`,
+    monthsFrom: ["januara", "februara", "marta", "aprila", "maja", "juna", "jula", "augusta", "septembra", "oktobra", "novembra", "decembra"],
+    monthsIn: ["januaru", "februaru", "martu", "aprilu", "maju", "junu", "julu", "augustu", "septembru", "oktobru", "novembru", "decembru"],
+    seasonsFrom: { spring: "proljeća", summer: "ljeta", autumn: "jeseni", winter: "zime" },
+    seasonsIn: { spring: "u proljeće", summer: "ljeti", autumn: "na jesen", winter: "zimi" },
+    inSeasons: (names) => names,
+  },
+  en: {
+    fromTo: (start, end) => `from ${start} to ${end}`,
+    monthsFrom: monthNames.en,
+    monthsIn: monthNames.en,
+    seasonsFrom: { spring: "spring", summer: "summer", autumn: "autumn", winter: "winter" },
+    seasonsIn: { spring: "spring", summer: "summer", autumn: "autumn", winter: "winter" },
+    inSeasons: (names) => `in ${names}`,
+  },
+};
+const inMonths: Record<Language, string> = { bs: "u", en: "in" };
+const yearOfSeasons = ["spring", "summer", "autumn", "winter"];
+
+/**
+ * When a place is at its best, for the middle of a sentence: "od juna do septembra", "u aprilu i maju", "zimi i ljeti".
+ * The seasons speak only where no months are known. Null when neither is.
+ */
+export function formatBestTime(months: readonly number[] | null | undefined, seasons: readonly string[], language: Language): string | null {
+  const words = timeWords[language];
+  const ranges = monthRanges(months);
+  if (ranges === "all") return text[language].destinationPage.story.allYear;
+  if (ranges.length > 0) {
+    const inMonth = (month: number) => words.monthsIn[month - 1];
+    // Short stretches read better as a list of months than as "from April to May and from September to October".
+    if (ranges.every(({ start, end }) => start === end || nextMonth(start) === end)) {
+      return `${inMonths[language]} ${joinNames(ranges.flatMap(({ start, end }) => (start === end ? [inMonth(start)] : [inMonth(start), inMonth(end)])), language)}`;
+    }
+    return joinNames(ranges.map(({ start, end }) => (start === end
+      ? `${inMonths[language]} ${inMonth(start)}`
+      : words.fromTo(words.monthsFrom[start - 1], words.monthsFrom[end - 1]))), language);
+  }
+  const known = [...new Set(seasons)].filter((season) => yearOfSeasons.includes(season));
+  if (known.length === 0) return null;
+  if (known.length === 4) return text[language].destinationPage.story.allYear;
+  if (known.length === 3) {
+    const missing = yearOfSeasons.findIndex((season) => !known.includes(season));
+    return words.fromTo(words.seasonsFrom[yearOfSeasons[(missing + 1) % 4]], words.seasonsFrom[yearOfSeasons[(missing + 3) % 4]]);
+  }
+  return words.inSeasons(joinNames(known.map((season) => words.seasonsIn[season]), language));
 }
 
 /** German writes numbers like Bosnian, for browsers without Bosnian; they would fall back to their own language. */
@@ -225,7 +293,7 @@ export const text = {
   bs: {
     navigation: { how: "Kako funkcioniše", publicExplore: "Istraži", explore: "Istraži", login: "Prijava", register: "Kreiraj račun", dashboard: "Pregled", recommendations: "Preporuke", trips: "Putovanja", budget: "Budžet", settings: "Postavke", main: "Glavna navigacija", menu: "Otvori navigaciju", closeMenu: "Zatvori navigaciju", logout: "Odjavi se", loading: "Provjeravamo prijavu…", home: "Početna", menuLabel: "Meni", account: "Meni računa" },
     site: { data: "Podaci: Wikidata, Wikipedia i OpenStreetMap", photos: "Fotografije: Unsplash i Wikimedia Commons" },
-    settings: { title: ["Tvoj profil,", "tvoj način putovanja."], description: "Uredi ime i interesovanja koja koristimo za preporuke.", name: "Ime za prikaz", email: "Email", emailHint: "Email je tvoja prijava i ovdje se ne mijenja.", interests: "Interesovanja", interestsHint: "Odaberi sve što te privlači. Po njima se rangiraju preporuke.", selectedCount: (count: number) => (count === 0 ? "Ništa nije odabrano" : `Odabrano: ${count}`), save: "Sačuvaj promjene", saving: "Spremamo…", saved: "Promjene su sačuvane.", loadError: "Postavke trenutno nisu dostupne. Osvježi stranicu ili se prijavi ponovo.", saveError: "Promjene nisu sačuvane." },
+    settings: { title: ["Tvoj profil,", "tvoj način putovanja."], description: "Uredi ime i interesovanja koja koristimo za preporuke.", name: "Ime za prikaz", email: "Email", emailHint: "Email je tvoja prijava i ovdje se ne mijenja.", interests: "Interesovanja", interestsHint: "Odaberi sve što te privlači. Preporuke ti ih ponude kao početak.", selectedCount: (count: number) => (count === 0 ? "Ništa nije odabrano" : `Odabrano: ${count}`), save: "Sačuvaj promjene", saving: "Spremamo…", saved: "Promjene su sačuvane.", loadError: "Postavke trenutno nisu dostupne. Osvježi stranicu ili se prijavi ponovo.", saveError: "Promjene nisu sačuvane." },
     trips: {
       title: ["Putovanja", "koja čekaju put."],
       description: "Svako putovanje drži destinacije, dane i putnike na jednom mjestu.",
@@ -972,7 +1040,58 @@ export const text = {
       pauseVideo: "Pauziraj video",
       playVideo: "Pokreni video",
     },
-    rec: { loadingProfile: "Učitavamo tvoj profil…", expired: "Sesija je istekla. Prijavi se ponovo.", profileUnavailable: "Profil nije dostupan.", interestsSaveFailed: "Interesovanja nisu sačuvana.", unavailable: "Preporuke nisu dostupne.", logout: "Odjavi se", title: ["Gdje te vodi", "znatiželja?"], description: "Reci nam šta voliš. Pronađimo tvoj sljedeći kutak Bosne i Hercegovine.", interestsTitle: "Šta želiš doživjeti?", interestsHint: "Odaberi sve što te privlači.", budget: "Tvoj budžet", budgetHint: "Okvirni nivo troška, bez iznosa u KM.", days: "Koliko dana imaš?", daysHint: "Od kratkog predaha do dužeg odmora.", daysUnit: "dana", season: "Kada putuješ?", seasonHint: "Svako godišnje doba ima svoj doživljaj.", saved: ["Interesovanja čuvamo na tvom profilu.", "Odabir možeš promijeniti kad god poželiš."], find: "Prikaži preporuke", finding: "Tražimo preporuke…", loading: "Učitavanje preporuka…", shown: (count: number) => `Prikazano preporuka: ${count}.`, resultsTitle: "Mjesta za tvoj ritam.", resultsDescription: "Tvoje preporuke, poredane prema odabranim preferencijama.", map: "Otvori mapu", why: "Zašto ti odgovara", about: "Više o destinaciji", bestTime: "Najbolje vrijeme za posjetu: ", points: "bodova", recommendationReason: { prefix: "Odgovara", fallback: "Kurirana početna preporuka za tvoje putovanje.", interests: (tags: string) => `tvojim interesovanjima (${tags})`, season: "odabranoj sezoni", budget: "budžetu", duration: "trajanju putovanja", conjunction: "i", usesSerialComma: false }, empty: ["Prvo tvoja interesovanja.", "Zatim mjesta koja vrijedi upoznati."], eyebrow: "Preporuke po tvojoj mjeri", start: "Počni", photoAlt: "Tekija na vrelu Bune ispod visoke stijene u Blagaju, sa slapom u prvom planu", photoPlace: "Vrelo Bune, Blagaj", photoCaption: "Fotografija: Mujo Hasanovic, Unsplash", flowLabel: "Tvoje preferencije", progress: "Koraci", stepNames: ["Interesovanja", "Budžet", "Trajanje", "Sezona"], stepOf: (current: number, total: number) => `Korak ${current} od ${total}`, next: "Dalje", back: "Nazad", noInterestsHint: "Bez odabira preporučujemo prema budžetu, trajanju i sezoni.", selectedCount: (count: number) => (count === 0 ? "Ništa nije odabrano" : `Odabrano: ${count}`), budgetDetails: { budget: "Hosteli, domaća kuhinja i javni prevoz.", standard: "Udoban smještaj i poneki izlet.", premium: "Butik smještaj, vođene ture, bez žurbe." }, daysLabel: (count: number) => `${count} ${pluralBs(count, "dan", "dana", "dana")}`, daysWord: (count: number) => pluralBs(count, "dan", "dana", "dana"), dayMarks: [[2, "Vikend"], [7, "Sedmica"], [14, "Dvije sedmice"]], fewerDays: "Dan manje", moreDays: "Dan više", seasonDetails: { spring: "Nabujale rijeke i livade u cvatu.", summer: "Kupanje, festivali i planinski vrhovi.", autumn: "Berba, šarene šume i mirniji gradovi.", winter: "Skijanje, snijeg i tople čaršije." }, summaryLabel: "Tvoj odabir", edit: "Uredi", editStep: (label: string) => `Uredi korak: ${label}`, noInterests: "Bez interesovanja", budgetLabel: (label: string) => `${label} budžet`, searching: "Tražimo mjesta po tvojoj mjeri…", resultsEyebrow: "Tvoje preporuke", topPick: "Najbolji pogodak", reasons: { interests: "Interesovanja", season: "Sezona", budget: "Budžet", duration: "Trajanje" }, matched: "pogođeno", notMatched: "nije pogođeno", open: "Otvori destinaciju", less: "Manje", retry: "Pokušaj ponovo", emptyResultsTitle: "Za ovaj odabir još nemamo mjesto.", emptyResultsText: "Probaj drugu sezonu ili trajanje, ili pregledaj sve destinacije.", exploreAll: "Istraži sve destinacije", photo: "Fotografija", descriptionAttribution: "Izvor teksta: Wikipedia", interestPhotos: { historija: ["Radimlja kod Stoca", "Kameni stećci na nekropoli Radimlja, iza njih red čempresa"], kultura: ["Baščaršija, Sarajevo", "Sebilj i džamija na Baščaršiji, ljudi šetaju trgom"], priroda: ["Kravica", "Slap Kravica okružen bujnim zelenilom"], planina: ["Planine Hercegovine", "Kameni vrhovi iznad zelenih padina"], avantura: ["Rafting na Neretvi", "Gumeni čamac na tirkiznoj Neretvi u dubokom kanjonu"], hrana: ["Lepinje, Sarajevo", "Tek pečene lepinje na drvenoj dasci"], vino: ["Vinogradi kod Međugorja", "Redovi vinove loze prema brdima Hercegovine"], rijeka: ["Una", "Una iz zraka, brzaci između stijena i zelenila"] }, interestOptions: [["historija", "Historija"], ["kultura", "Kultura"], ["priroda", "Priroda"], ["planina", "Planina"], ["avantura", "Avantura"], ["hrana", "Hrana"], ["vino", "Vino"], ["rijeka", "Rijeka"]], budgets: [["budget", "Niži"], ["standard", "Srednji"], ["premium", "Viši"]], seasons: [["spring", "Proljeće"], ["summer", "Ljeto"], ["autumn", "Jesen"], ["winter", "Zima"]] },
+    rec: {
+      question: "Šta te vuče?",
+      want: ["Vuče me", "Vuku me"],
+      wantWords: { planina: "planina", priroda: "priroda", avantura: "avantura", rijeka: "rijeka", historija: "historija", kultura: "kultura", hrana: "hrana", vino: "vino", more: "more" },
+      list: { conjunction: "i", usesSerialComma: false },
+      hint: "Izaberi krajolik koji te vuče, ili više njih.",
+      fromSaved: (interests: string) => (interests ? `Kreni od sačuvanih: ${interests}` : "Kreni od sačuvanih interesovanja"),
+      /** What stands before and after the word for the days, the season and the budget. */
+      trip: [["Imam ", ","], [" putujem ", ","], [" budžet je ", "."]],
+      seasonWords: { spring: "u proljeće", summer: "ljeti", autumn: "na jesen", winter: "zimi" },
+      budgetWords: { budget: "niži", standard: "srednji", premium: "viši" },
+      tripLabels: { days: "Trajanje", season: "Sezona", budget: "Budžet" },
+      daysLabel: (count: number) => `${count} ${pluralBs(count, "dan", "dana", "dana")}`,
+      dayMarks: [[2, "Vikend"], [7, "Sedmica"], [14, "Dvije sedmice"]],
+      fewerDays: "Dan manje",
+      moreDays: "Dan više",
+      interests: "Interesovanja",
+      interestOptions: [["planina", "Planina"], ["priroda", "Priroda"], ["avantura", "Avantura"], ["rijeka", "Rijeka"], ["historija", "Historija"], ["kultura", "Kultura"], ["hrana", "Hrana"], ["vino", "Vino"], ["more", "More"]],
+      budgets: [["budget", "Niži"], ["standard", "Srednji"], ["premium", "Viši"]],
+      seasons: [["spring", "Proljeće"], ["summer", "Ljeto"], ["autumn", "Jesen"], ["winter", "Zima"]],
+      photoBy: "Foto",
+      landscapePhotosTitle: "Fotografije krajolika",
+      landscapePhotosNote: "Izrezane su za ovu stranicu.",
+      landscapePhotos: {
+        planina: "Snijegom pokriven vrh Bjelašnice", priroda: "Slap Kravica u zelenilu", avantura: "Rafting čamac u kanjonu Neretve",
+        rijeka: "Una iz zraka, brzaci između stijena", historija: "Stećci na Radimlji i čempresi", kultura: "Sebilj na Baščaršiji",
+        hrana: "Tek pečeni somuni", vino: "Vinograd u Hercegovini", more: "Obala Neuma iz zraka",
+      },
+      placesTitle: "Preporučena mjesta",
+      searching: "Tražimo mjesta po tvojoj mjeri…",
+      found: (places: string) => `Preporuke: ${places}.`,
+      unavailable: "Preporuke nisu dostupne.",
+      retry: "Pokušaj ponovo",
+      emptyResultsTitle: "Za ovaj odabir još nemamo mjesto.",
+      emptyResultsText: "Probaj drugu sezonu ili trajanje, ili pregledaj sve destinacije.",
+      exploreAll: "Istraži sve destinacije",
+      place: {
+        together: ["", " na istom mjestu."],
+        alone: () => ["", " je glavni razlog za dolazak."],
+        suits: (reasons) => `Odgovara ${joinNames(reasons.map((reason) => ({ season: "sezoni", budget: "budžetu", duration: "trajanju" })[reason]), "bs")}.`,
+        outside: "Van tvog izbora, ali vrijedi pogledati.",
+        goodSeason: {
+          spring: "Proljeće je dobro doba za posjetu", summer: "Ljeto je dobro doba za posjetu",
+          autumn: "Jesen je dobro doba za posjetu", winter: "Zima je dobro doba za posjetu",
+        },
+        bestTime: (time) => `Najljepše je ${time}`,
+        enough: (days) => `${days} ${pluralBs(days, "dan je", "dana su", "dana je")} taman`,
+        usualStay: (minDays, maxDays) => `obično se ostaje ${formatStayRange(minDays, maxDays, "bs")}`,
+        joiner: ", a ",
+      } satisfies PlaceCopy,
+      open: "Otvori destinaciju",
+    },
     destination: { country: "Bosna i Hercegovina", loading: "Učitavamo destinaciju…", retry: "Pokušaj ponovo", errorTitle: "Destinaciju trenutno ne možemo učitati.", errorText: "Pokušaj ponovo za nekoliko trenutaka." },
     destinationPage: {
       arrival: {
@@ -1009,7 +1128,7 @@ export const text = {
         budget: "Dnevni trošak",
         budgetNote: "Po osobi, okvirno.",
         budgetParts: { mealsAndDrinks: "Hrana i piće", admissions: "Ulaznice" },
-        budgetExcludes: (items: readonly string[]) => `Ne uključuje ${new Intl.ListFormat("bs", { type: "conjunction" }).format(items.map((item) => budgetExclusions.bs[item] ?? item))}.`,
+        budgetExcludes: (items: readonly string[]) => `Ne uključuje ${joinNames(items.map((item) => budgetExclusions.bs[item] ?? item), "bs")}.`,
         currency: "KM",
         tags: "Oznake",
         empty: "Opis za ovu destinaciju još nije dostupan.",
@@ -1187,7 +1306,7 @@ export const text = {
   en: {
     navigation: { how: "How it works", publicExplore: "Explore", explore: "Explore", login: "Log in", register: "Create account", dashboard: "Overview", recommendations: "Recommendations", trips: "Trips", budget: "Budget", settings: "Settings", main: "Main navigation", menu: "Open navigation", closeMenu: "Close navigation", logout: "Log out", loading: "Checking your session…", home: "Home", menuLabel: "Menu", account: "Account menu" },
     site: { data: "Data: Wikidata, Wikipedia and OpenStreetMap", photos: "Photos: Unsplash and Wikimedia Commons" },
-    settings: { title: ["Your profile,", "your way to travel."], description: "Edit your name and the interests we use for recommendations.", name: "Display name", email: "Email", emailHint: "Your email is how you sign in, so it cannot be changed here.", interests: "Interests", interestsHint: "Choose everything that appeals to you. Recommendations are ranked by them.", selectedCount: (count: number) => (count === 0 ? "Nothing selected" : `Selected: ${count}`), save: "Save changes", saving: "Saving…", saved: "Your changes have been saved.", loadError: "Settings are currently unavailable. Refresh the page or sign in again.", saveError: "Your changes could not be saved." },
+    settings: { title: ["Your profile,", "your way to travel."], description: "Edit your name and the interests we use for recommendations.", name: "Display name", email: "Email", emailHint: "Your email is how you sign in, so it cannot be changed here.", interests: "Interests", interestsHint: "Choose everything that appeals to you. Recommendations offer them as a start.", selectedCount: (count: number) => (count === 0 ? "Nothing selected" : `Selected: ${count}`), save: "Save changes", saving: "Saving…", saved: "Your changes have been saved.", loadError: "Settings are currently unavailable. Refresh the page or sign in again.", saveError: "Your changes could not be saved." },
     trips: {
       title: ["Trips", "waiting for the road."],
       description: "Each trip keeps its destinations, days and travellers in one place.",
@@ -1932,7 +2051,57 @@ export const text = {
       pauseVideo: "Pause video",
       playVideo: "Play video",
     },
-    rec: { loadingProfile: "Loading your profile…", expired: "Your session has expired. Please log in again.", profileUnavailable: "Your profile is unavailable.", interestsSaveFailed: "Your interests could not be saved.", unavailable: "Recommendations are unavailable.", logout: "Log out", title: ["Where does", "curiosity take you?"], description: "Tell us what you love. Let’s find your next corner of Bosnia and Herzegovina.", interestsTitle: "What would you like to experience?", interestsHint: "Choose everything that appeals to you.", budget: "Your budget", budgetHint: "An approximate spending level, without BAM amounts.", days: "How many days do you have?", daysHint: "From a short break to a longer holiday.", daysUnit: "days", season: "When are you travelling?", seasonHint: "Every season has its own experience.", saved: ["We save interests to your profile.", "You can change your choices whenever you want."], find: "Show recommendations", finding: "Finding recommendations…", loading: "Loading recommendations…", shown: (count: number) => `Recommendations shown: ${count}.`, resultsTitle: "Places for your pace.", resultsDescription: "Your recommendations, ranked by the preferences you selected.", map: "Open map", why: "Why it fits", about: "About this destination", bestTime: "Best time to visit: ", points: "points", recommendationReason: { prefix: "It suits", fallback: "A curated starting suggestion for your trip.", interests: (tags: string) => `your interests (${tags})`, season: "the selected season", budget: "your budget", duration: "your trip length", conjunction: "and", usesSerialComma: true }, empty: ["First, your interests.", "Then, places worth getting to know."], eyebrow: "Recommendations made for you", start: "Begin", photoAlt: "The tekke at the spring of the Buna below a tall cliff in Blagaj, with a weir in the foreground", photoPlace: "Buna spring, Blagaj", photoCaption: "Photo: Mujo Hasanovic, Unsplash", flowLabel: "Your preferences", progress: "Steps", stepNames: ["Interests", "Budget", "Length", "Season"], stepOf: (current: number, total: number) => `Step ${current} of ${total}`, next: "Next", back: "Back", noInterestsHint: "With nothing selected, we recommend by budget, trip length and season.", selectedCount: (count: number) => (count === 0 ? "Nothing selected" : `Selected: ${count}`), budgetDetails: { budget: "Hostels, home cooking and public transport.", standard: "Comfortable stays and the odd day trip.", premium: "Boutique stays, guided tours, no rush." }, daysLabel: (count: number) => `${count} ${count === 1 ? "day" : "days"}`, daysWord: (count: number) => (count === 1 ? "day" : "days"), dayMarks: [[2, "Weekend"], [7, "A week"], [14, "Two weeks"]], fewerDays: "One day less", moreDays: "One day more", seasonDetails: { spring: "Full rivers and meadows in bloom.", summer: "Swimming, festivals and mountain peaks.", autumn: "Harvest, golden forests and quieter towns.", winter: "Skiing, snow and warm old bazaars." }, summaryLabel: "Your choices", edit: "Edit", editStep: (label: string) => `Edit step: ${label}`, noInterests: "No interests", budgetLabel: (label: string) => `${label} budget`, searching: "Finding places for your pace…", resultsEyebrow: "Your recommendations", topPick: "Best match", reasons: { interests: "Interests", season: "Season", budget: "Budget", duration: "Length" }, matched: "matched", notMatched: "not matched", open: "Open destination", less: "Less", retry: "Try again", emptyResultsTitle: "We have no place for this choice yet.", emptyResultsText: "Try another season or trip length, or browse all destinations.", exploreAll: "Explore all destinations", photo: "Photo", descriptionAttribution: "Text source: Wikipedia", interestPhotos: { historija: ["Radimlja near Stolac", "Stone stećci at the Radimlja necropolis, a row of cypresses behind them"], kultura: ["Baščaršija, Sarajevo", "The Sebilj fountain and a mosque in Baščaršija, people crossing the square"], priroda: ["Kravica", "The Kravica waterfall among lush greenery"], planina: ["Herzegovina mountains", "Rocky peaks above green slopes"], avantura: ["Rafting on the Neretva", "A raft on the turquoise Neretva deep in its canyon"], hrana: ["Lepinja, Sarajevo", "Fresh lepinja flatbreads on a wooden board"], vino: ["Vineyards near Međugorje", "Rows of vines leading to the hills of Herzegovina"], rijeka: ["Una", "The Una from above, rapids between rocks and green banks"] }, interestOptions: [["historija", "History"], ["kultura", "Culture"], ["priroda", "Nature"], ["planina", "Mountain"], ["avantura", "Adventure"], ["hrana", "Food"], ["vino", "Wine"], ["rijeka", "River"]], budgets: [["budget", "Lower"], ["standard", "Medium"], ["premium", "Higher"]], seasons: [["spring", "Spring"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"]] },
+    rec: {
+      question: "What draws you?",
+      want: ["I’m drawn to", "I’m drawn to"],
+      wantWords: { planina: "mountains", priroda: "nature", avantura: "adventure", rijeka: "rivers", historija: "history", kultura: "culture", hrana: "food", vino: "wine", more: "the sea" },
+      list: { conjunction: "and", usesSerialComma: true },
+      hint: "Pick the landscape that draws you, or several.",
+      fromSaved: (interests: string) => (interests ? `Start from your saved interests: ${interests}` : "Start from your saved interests"),
+      trip: [["I have ", ","], [" I’m travelling ", ""], [" on a ", " budget."]],
+      seasonWords: { spring: "in spring", summer: "in summer", autumn: "in autumn", winter: "in winter" },
+      budgetWords: { budget: "lower", standard: "medium", premium: "higher" },
+      tripLabels: { days: "Length", season: "Season", budget: "Budget" },
+      daysLabel: (count: number) => `${count} ${count === 1 ? "day" : "days"}`,
+      dayMarks: [[2, "Weekend"], [7, "A week"], [14, "Two weeks"]],
+      fewerDays: "One day less",
+      moreDays: "One day more",
+      interests: "Interests",
+      interestOptions: [["planina", "Mountain"], ["priroda", "Nature"], ["avantura", "Adventure"], ["rijeka", "River"], ["historija", "History"], ["kultura", "Culture"], ["hrana", "Food"], ["vino", "Wine"], ["more", "Sea"]],
+      budgets: [["budget", "Lower"], ["standard", "Medium"], ["premium", "Higher"]],
+      seasons: [["spring", "Spring"], ["summer", "Summer"], ["autumn", "Autumn"], ["winter", "Winter"]],
+      photoBy: "Photo",
+      landscapePhotosTitle: "Photos of the landscapes",
+      landscapePhotosNote: "They are cropped for this page.",
+      landscapePhotos: {
+        planina: "The snowy top of Bjelašnica", priroda: "The Kravica waterfall in its greenery", avantura: "A raft in the Neretva canyon",
+        rijeka: "The Una from above, rapids between rocks", historija: "Stećci and cypresses at Radimlja", kultura: "The Sebilj fountain in Baščaršija",
+        hrana: "Freshly baked somun flatbreads", vino: "A vineyard in Herzegovina", more: "The coast of Neum from above",
+      },
+      placesTitle: "Recommended places",
+      searching: "Finding places for your pace…",
+      found: (places: string) => `Recommendations: ${places}.`,
+      unavailable: "Recommendations are unavailable.",
+      retry: "Try again",
+      emptyResultsTitle: "We have no place for this choice yet.",
+      emptyResultsText: "Try another season or trip length, or browse all destinations.",
+      exploreAll: "Explore all destinations",
+      place: {
+        together: ["", " in one place."],
+        alone: (word) => [word.startsWith("the ") ? "Come for " : "Come for the ", "."],
+        suits: (reasons) => `It suits your ${joinNames(reasons.map((reason) => ({ season: "season", budget: "budget", duration: "trip length" })[reason]), "en")}.`,
+        outside: "Outside your choice, but worth a look.",
+        goodSeason: {
+          spring: "Spring is a good time to visit", summer: "Summer is a good time to visit",
+          autumn: "Autumn is a good time to visit", winter: "Winter is a good time to visit",
+        },
+        bestTime: (time) => `It is at its best ${time}`,
+        enough: (days) => `${days} ${days === 1 ? "day is" : "days are"} just right`,
+        usualStay: (minDays, maxDays) => `the usual stay is ${formatStayRange(minDays, maxDays, "en")}`,
+        joiner: ", and ",
+      } satisfies PlaceCopy,
+      open: "Open destination",
+    },
     destination: { country: "Bosnia and Herzegovina", loading: "Loading destination…", retry: "Try again", errorTitle: "We cannot load this destination right now.", errorText: "Try again in a moment." },
     destinationPage: {
       arrival: {
@@ -1969,7 +2138,7 @@ export const text = {
         budget: "Daily spend",
         budgetNote: "Per person, approximate.",
         budgetParts: { mealsAndDrinks: "Food and drink", admissions: "Admissions" },
-        budgetExcludes: (items: readonly string[]) => `Excludes ${new Intl.ListFormat("en", { type: "conjunction" }).format(items.map((item) => budgetExclusions.en[item] ?? item))}.`,
+        budgetExcludes: (items: readonly string[]) => `Excludes ${joinNames(items.map((item) => budgetExclusions.en[item] ?? item), "en")}.`,
         currency: "BAM",
         tags: "Tags",
         empty: "A description for this destination isn't available yet.",

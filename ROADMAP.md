@@ -68,8 +68,12 @@ podesiti preferencije; baza ima 10-15 destinacija; migracije rade bez grešaka.
 
 ## Sedmica 3-4 — Discovery, podaci i mape
 
-### Wizard preferencija i scoring
+### Izbor preferencija i scoring
 - [x] Frontend: wizard komponenta (interesovanja, budžet, broj dana, sezona)
+- [x] Novi izgled `/recommendations` umjesto wizarda (`docs/superpowers/plans/2026-12-29-recommendations-streams.md`)
+      - [x] Rečenica i devet krajolika, odgovor na svaku promjenu, izbor u adresi, "More" kao deveto interesovanje
+      - [x] Tokovi, mjesta i velika fotografija na računaru
+      - [x] Telefon i uklanjanje starog izgleda rezultata
 - [x] Backend: `search_bih_destinations` logika — scoring algoritam koji upoređuje
       preferencije korisnika sa tagovima destinacija
 - [x] Endpoint `POST /api/destinations/recommend` vraća rangiranu listu sa

@@ -47,7 +47,7 @@ Banja Luka, Travnik/Počitelj/Višegrad/Jajce.
 | Identity | Registracija, prijava, profil, preferencije | MVP |
 | Navigacija | Jedan gornji navbar ("ostrvo") za goste i prijavljene, hamburger meni na mobilnom | MVP |
 | Lokalizacija | Bosanski i engleski jezik (BS/EN) | MVP |
-| Discover | Wizard preferencija i preporuke sa objašnjenjem | MVP |
+| Discover | Izbor krajolika koji korisnika vuku, dani, sezona i budžet, i preporuke sa objašnjenjem | MVP |
 | Istraži | Pretraga grada/planine/sela, pregled destinacija sa opisima, filteri po tipu i regiji | MVP |
 | Destinacija | Opis, brze činjenice, mapa, mjesta u blizini, vrijeme, smještaj | MVP |
 | Saved places | Spremanje omiljenih mjesta | MVP |
@@ -431,7 +431,9 @@ redovi koje su ranije migracije upisale ostaju.
 
 Umjesto `bestMonths` destinacija može imati `bestSeasons` i tekst
 `bestTimeToVisitBs`/`bestTimeToVisitEn` (npr. Jahorina: zima i ljeto). Blokovi
-`perPersonPerDayKm`, `excludes` i `image` su opcioni.
+`perPersonPerDayKm`, `excludes` i `image` su opcioni. Adresa slike može završiti
+sa `#xywh=percent:0,50,100,30` (x, y, širina i visina u postocima): to je dio
+koji mora ostati vidljiv kad se od fotografije prikazuje samo uska traka.
 
 ### Ručna mjesta
 
@@ -527,6 +529,17 @@ destinacije preko HTTP klijenta i provjeriti `Place`, `DestinationPlace` i
 `PlacesImportState`. Ponoviti detalje i `map-places`: `SucceededAt`, ID-jevi i
 broj `OverpassRequestState.Attempts` moraju ostati isti. Ne pokretati masovni
 uvoz tokom ove provjere.
+
+## Napomene za Preporuke
+
+`/recommendations` nema korake ni dugme za slanje. Korisnik klikne krajolike koji ga vuku i odmah vidi do pet mjesta.
+
+- **Rečenica je izbor**: "Vuku me rijeka i vino. Imam 3 dana, putujem ljeti, budžet je srednji." Podvučene riječi se mijenjaju na klik.
+- **Izbor je u adresi**, zajedno sa otvorenim mjestom, pa ga vrate "nazad", osvježavanje i prijava. Profil se ne mijenja: sačuvana
+  interesovanja su samo ponuđena kao početak.
+- **Redoslijed**: `POST /api/destinations/recommend` prvo daje mjesta koja imaju bar jedno izabrano interesovanje, pa po bodovima (interesovanje 4,
+  sezona 3, budžet i trajanje po 2), pa po broju pogođenih. `interests` u zahtjevu je izbor sa stranice; bez tog polja važe interesovanja iz profila.
+- Uz `prefers-reduced-motion` sve odmah stoji na svom mjestu. Stranica ne koristi Mapbox.
 
 ## Napomene za Pregled
 

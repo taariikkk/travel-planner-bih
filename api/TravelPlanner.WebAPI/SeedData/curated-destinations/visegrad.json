@@ -19,5 +19,14 @@
   },
   "budget": {
     "level": "budget"
+  },
+  "image": {
+    "url": "https://images.unsplash.com/photo-1526997237335-45a11b46ecb3?w=2560&q=80&fm=jpg&fit=max#xywh=percent:0,50,100,30",
+    "author": "Luka Korica",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "sourceUrl": "https://unsplash.com/photos/EkjkHpDyVZI",
+    "altBs": "Most Mehmed-paše Sokolovića na Drini u Višegradu iz zraka, u večernjem svjetlu.",
+    "altEn": "The Mehmed Paša Sokolović Bridge over the Drina in Višegrad from the air, in evening light."
   }
 }
