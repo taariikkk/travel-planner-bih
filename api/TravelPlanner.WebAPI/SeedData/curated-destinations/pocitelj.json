@@ -19,5 +19,14 @@
   },
   "budget": {
     "level": "budget"
+  },
+  "image": {
+    "url": "https://images.unsplash.com/photo-1652287357828-e515175dfc58?w=2560&q=80&fm=jpg&fit=max#xywh=percent:0,52,100,30",
+    "author": "Mujo Hasanovic",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "sourceUrl": "https://unsplash.com/photos/DnaOk-jaHrs",
+    "altBs": "Kupola i minaret džamije u Počitelju iznad zelene doline Neretve.",
+    "altEn": "The dome and minaret of the mosque in Počitelj above the green valley of the Neretva."
   }
 }

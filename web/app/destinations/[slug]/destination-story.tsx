@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
-import { formatKmRange, formatMonths, formatRecommendedStay, formatStayRange, formatTag, type Language, text } from "../../lib/i18n";
+import { formatKmRange, formatMonths, formatRecommendedStay, formatStayRange, formatTag, joinNames, type Language, text } from "../../lib/i18n";
 import { foldStory, type Season, seasonStates, splitLede } from "./story-text";
 import type { Destination } from "./types";
 import styles from "./story.module.css";
@@ -28,9 +28,7 @@ export function DestinationStory({ destination, language, currentMonth }: Props)
   const seasons = seasonStates(destination.bestSeasons);
   const seasonNames = Object.fromEntries(text[language].rec.seasons) as Record<Season, string>;
   const activeSeasons = seasons.filter((state) => state.active).map((state) => seasonNames[state.season].toLocaleLowerCase(language));
-  const seasonWords = activeSeasons.length
-    ? new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(activeSeasons)
-    : null;
+  const seasonWords = activeSeasons.length ? joinNames(activeSeasons, language) : null;
   // Curated best months are formatted per language; otherwise the stored text, when it is in this language.
   const bestTime = formatMonths(destination.bestMonths, language)
     ?? (destination.bestTimeToVisitLanguage === language && destination.bestTimeToVisit.trim() ? destination.bestTimeToVisit.trim() : null);

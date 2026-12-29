@@ -73,5 +73,10 @@
     "externalId": "Q132030333",
     "note": "Labelled Mostar, but a coin type (Q113813711), not the city.",
     "fields": { "isDestination": false }
+  },
+  {
+    "externalId": "Q18277",
+    "note": "Kanton 10: a canton of the Federation (Q18279), an administrative unit, imported before Wikidata:ExcludedClasses named the class.",
+    "fields": { "isDestination": false }
   }
 ]

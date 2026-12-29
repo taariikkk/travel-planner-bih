@@ -26,7 +26,7 @@
     "excludes": ["accommodation", "transport", "activities"]
   },
   "image": {
-    "url": "https://images.unsplash.com/photo-1569086038412-d20a387dffc1?w=2560&q=80&fm=jpg&fit=max",
+    "url": "https://images.unsplash.com/photo-1569086038412-d20a387dffc1?w=2560&q=80&fm=jpg&fit=max#xywh=percent:0,50,100,30",
     "author": "Kenneth Sonntag",
     "license": "Unsplash License",
     "licenseUrl": "https://unsplash.com/license",

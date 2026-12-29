@@ -19,5 +19,14 @@
   },
   "budget": {
     "level": "standard"
+  },
+  "image": {
+    "url": "https://images.unsplash.com/photo-1641645650896-08dcce21f6d4?w=2560&q=80&fm=jpg&fit=max",
+    "author": "Mujo Hasanovic",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "sourceUrl": "https://unsplash.com/photos/551oBUkNrTg",
+    "altBs": "Stari grad u Trebinju i njegov odraz u mirnoj Trebišnjici.",
+    "altEn": "The old town of Trebinje reflected in the calm Trebišnjica."
   }
 }

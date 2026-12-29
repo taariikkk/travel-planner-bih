@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using TravelPlanner.Api.Domain.Entities;
 using TravelPlanner.Api.Infrastructure.Persistence;
 using Xunit;
@@ -201,8 +202,48 @@ public sealed class CuratedDestinationsTests
         Assert.Equal(new KmRange(45, 80), mostar.DailyBudget!.Total);
         Assert.StartsWith("https://images.unsplash.com/", mostar.Image!.Url);
         // Neum is a town on the coast (Wikidata P31 "border city"); the sea is in its tags, not its type.
-        Assert.Equal("grad", records.Single(record => record.Slug == "neum").Type);
-        Assert.All(records.Where(record => record.Slug != "mostar"), record => Assert.NotNull(record.BestTimeToVisitEn));
+        var neum = records.Single(record => record.Slug == "neum");
+        Assert.Equal("grad", neum.Type);
+        Assert.Equal([6, 7, 8, 9], neum.BestMonths);
+        Assert.Equal(["summer"], neum.BestSeasons);
+        Assert.All(records.Where(record => record.BestMonths.Count == 0), record => Assert.NotNull(record.BestTimeToVisitEn));
+    }
+
+    [Fact]
+    public void Shipped_files_give_a_free_photo_to_every_destination_the_import_has_none_for()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "SeedData", CuratedDestinations.FolderName);
+        var records = CuratedDestinations.ParseFiles(CuratedDestinations.ReadFiles(folder));
+
+        // The photos of these three come from Commons with the import.
+        Assert.Equal(["banja-luka", "jajce", "sarajevo"], records.Where(record => record.Image is null).Select(record => record.Slug));
+        Assert.All(records.Where(record => record.Image is not null), record =>
+        {
+            var image = record.Image!;
+            Assert.NotNull(image.LicenseUrl);
+            Assert.True(image.Url.StartsWith("https://images.unsplash.com/photo-", StringComparison.Ordinal)
+                ? image.License == "Unsplash License" && image.SourceUrl.StartsWith("https://unsplash.com/photos/", StringComparison.Ordinal)
+                : image.Url.StartsWith("https://upload.wikimedia.org/", StringComparison.Ordinal)
+                    && image.SourceUrl.StartsWith("https://commons.wikimedia.org/wiki/File:", StringComparison.Ordinal), record.Slug);
+        });
+    }
+
+    [Fact]
+    public void Shipped_photos_say_where_their_best_part_is_when_that_is_not_the_middle()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "SeedData", CuratedDestinations.FolderName);
+        var urls = CuratedDestinations.ParseFiles(CuratedDestinations.ReadFiles(folder))
+            .Where(record => record.Image is not null).ToDictionary(record => record.Slug, record => new Uri(record.Image!.Url));
+
+        // A strip of a photo shows only a third of its height: the bridge, or the minaret and not the sky above it. The web reads
+        // this fragment (photoFocus in commons-image.ts).
+        Assert.Equal(["mostar", "pocitelj", "visegrad"], urls.Where(pair => pair.Value.Fragment.Length > 0).Select(pair => pair.Key).Order());
+        Assert.All(urls.Values.Where(url => url.Fragment.Length > 0), url =>
+        {
+            var part = Regex.Match(url.Fragment, "^#xywh=percent:0,([0-9]{1,2}),100,([0-9]{1,2})$");
+            Assert.True(part.Success, url.Fragment);
+            Assert.InRange(int.Parse(part.Groups[1].Value) + int.Parse(part.Groups[2].Value), 1, 100);
+        });
     }
 
     private static CuratedDestination Single(JsonObject json) =>

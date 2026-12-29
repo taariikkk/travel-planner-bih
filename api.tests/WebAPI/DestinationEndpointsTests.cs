@@ -317,6 +317,30 @@ public sealed class DestinationEndpointsTests
         Assert.True(reasons.GetProperty("matchesSeason").GetBoolean());
         Assert.True(reasons.GetProperty("matchesBudget").GetBoolean());
         Assert.True(reasons.GetProperty("matchesDuration").GetBoolean());
+        // The names the page reads.
+        var stay = results.RootElement[0].GetProperty("stay");
+        Assert.Equal(2, stay.GetProperty("minDays").GetInt32());
+        Assert.Equal(4, stay.GetProperty("maxDays").GetInt32());
+        Assert.Equal("summer", Assert.Single(results.RootElement[0].GetProperty("bestSeasons").EnumerateArray()).GetString());
+        Assert.Equal(JsonValueKind.Null, results.RootElement[0].GetProperty("imageAlt").ValueKind);
+    }
+
+    [Fact]
+    public async Task Recommend_scores_the_interests_in_the_body_and_rejects_ones_it_cannot_read()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await RegisterAsync(client));
+
+        var response = await client.PostAsJsonAsync("/api/destinations/recommend",
+            new { budgetTier = "standard", travelDays = 3, season = "summer", language = "bs", interests = new[] { "historija" } });
+        var invalid = await client.PostAsJsonAsync("/api/destinations/recommend",
+            new { budgetTier = "standard", travelDays = 3, season = "summer", language = "bs", interests = new[] { "" } });
+        using var results = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("historija", Assert.Single(results.RootElement[0].GetProperty("reasons").GetProperty("matchingTags").EnumerateArray()).GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 
     private static async Task<string> RegisterAsync(HttpClient client)

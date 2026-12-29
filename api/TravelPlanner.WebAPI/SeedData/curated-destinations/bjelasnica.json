@@ -19,5 +19,14 @@
   },
   "budget": {
     "level": "standard"
+  },
+  "image": {
+    "url": "https://images.unsplash.com/photo-1640813818720-4e6e0640fb0f?w=2560&q=80&fm=jpg&fit=max",
+    "author": "Mujo Hasanovic",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "sourceUrl": "https://unsplash.com/photos/ai4KmHFMs4Q",
+    "altBs": "Zeleni grebeni iznad kanjona kod Lukomira na Bjelašnici.",
+    "altEn": "Green ridges above the canyon near Lukomir on Bjelašnica."
   }
 }
