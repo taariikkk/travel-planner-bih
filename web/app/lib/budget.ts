@@ -1,4 +1,4 @@
-import type { CategoryTotal, Expense, ExpenseCategory, ExpenseRequest, TripBudget } from "./api";
+import type { Expense, ExpenseCategory, ExpenseRequest, TripBudget } from "./api";
 import type { TripTiming } from "./dashboard";
 import type { TripProblem } from "./trips";
 
@@ -33,6 +33,18 @@ export function parseKm(input: string, max: number): ParsedKm {
   if (decimals.length > 2) return { ok: false, error: "decimals" };
   const value = Number(`${whole.replace(/\D/g, "") || "0"}.${decimals || "0"}`);
   return value > 0 && value <= max ? { ok: true, value } : { ok: false, error: "range" };
+}
+
+/** Three digits after a separator were read as thousands, which not everybody means. */
+export const couldBeMisread = (input: string) => /[\s.,]\d{3}(?!\d)/.test(input.trim());
+
+const PLAN_STEP = 50;
+
+/** The next round fifty above or below, for the buttons beside the plan. */
+export function planStep(plannedKm: number | null, direction: 1 | -1): number {
+  const steps = (plannedKm ?? 0) / PLAN_STEP;
+  const next = (direction === 1 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1) * PLAN_STEP;
+  return Math.min(BUDGET_LIMITS.plannedKm, Math.max(PLAN_STEP, next));
 }
 
 /** How the spending stands against the plan; the amount is what is left, or what is over. */
@@ -73,6 +85,40 @@ export function perDay(leftKm: number, days: number): number | null {
   return days > 1 ? Math.floor(toFening(leftKm) / days) / 100 : null;
 }
 
+/** What a plan that is only being written would mean. Before any expense that is how much it gives for a day. */
+export type PlanOutlook = { kind: "left" | "over" | "spent" | "daily"; amountKm: number };
+
+export function planOutlook(plannedKm: number, totalKm: number, dayCount: number): PlanOutlook | null {
+  const { kind, amountKm } = planState(plannedKm, totalKm);
+  if (kind !== "none" && totalKm > 0) return { kind, amountKm };
+  const dailyKm = perDay(plannedKm, dayCount);
+  return dailyKm ? { kind: "daily", amountKm: dailyKm } : null;
+}
+
+/** What the large number means for the traveller: how much it is a day, or how it came to that. Null when there is nothing to add. */
+export type FigureNote =
+  | { kind: "more-days" | "all-days"; days: number; dailyKm: number }
+  | { kind: "last-day" | "spent" | "empty" }
+  | { kind: "total"; totalKm: number; eachKm: number | null }
+  | { kind: "each"; eachKm: number };
+
+type NotedBudget = Pick<TripBudget, "plannedKm" | "totalKm" | "travelers" | "dayCount">;
+
+export function figureNote({ plannedKm, totalKm, travelers, dayCount }: NotedBudget, timing: TripTiming): FigureNote | null {
+  const { kind, amountKm } = planState(plannedKm, totalKm);
+  const eachKm = totalKm > 0 ? perPerson(totalKm, travelers) : null;
+  if (kind === "none") {
+    if (totalKm === 0) return { kind: "empty" };
+    return eachKm === null ? null : { kind: "each", eachKm };
+  }
+  if (kind === "spent") return { kind };
+  if (kind === "over" || timing.kind === "past") return { kind: "total", totalKm, eachKm };
+  const days = daysToSpend(timing, dayCount);
+  if (timing.kind === "current" && days === 1) return { kind: "last-day" };
+  const dailyKm = perDay(amountKm, days);
+  return dailyKm ? { kind: timing.kind === "current" ? "more-days" : "all-days", days, dailyKm } : null;
+}
+
 /** The expenses of one day, the oldest first. `dayNumber` is null for those of the whole trip. */
 export type ExpenseDay = { dayNumber: number | null; today: boolean; totalKm: number; expenses: Expense[] };
 
@@ -85,21 +131,6 @@ export function expenseDays(expenses: readonly Expense[], timing: TripTiming): E
     const own = expenses.filter((expense) => expense.dayNumber === dayNumber).reverse();
     return { dayNumber, today: dayNumber !== null && dayNumber === today, totalKm: sumKm(own.map(({ amountKm }) => amountKm)), expenses: own };
   });
-}
-
-/** Whole percents that add up to 100: what rounding down leaves goes to the largest remainders. */
-export function categoryShares(byCategory: readonly CategoryTotal[]): (CategoryTotal & { percent: number })[] {
-  const amounts = byCategory.map(({ amountKm }) => toFening(amountKm));
-  const total = amounts.reduce((sum, amount) => sum + amount, 0);
-  if (total === 0) return byCategory.map((category) => ({ ...category, percent: 0 }));
-  const percents = amounts.map((amount) => Math.floor((amount * 100) / total));
-  const missing = 100 - percents.reduce((sum, percent) => sum + percent, 0);
-  amounts
-    .map((amount, index) => ({ index, remainder: (amount * 100) % total }))
-    .sort((left, right) => right.remainder - left.remainder)
-    .slice(0, missing)
-    .forEach(({ index }) => { percents[index] += 1; });
-  return byCategory.map((category, index) => ({ ...category, percent: percents[index] }));
 }
 
 /** Null for one traveller, who pays the total. */

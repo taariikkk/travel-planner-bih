@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { ChangeProblem } from "../../../lib/budget";
+import type { ChangeProblem } from "../../lib/budget";
 
-/** Sends one change at a time and holds what went wrong with it, for a form in a dialog. */
+/** Sends one change at a time and holds what went wrong with it, for the form that sends it. */
 export function useSending() {
   /** `pending` blocks the next render's press, this one blocks a second press before that render. */
   const sending = useRef(false);

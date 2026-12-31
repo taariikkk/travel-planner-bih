@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BUDGET_DIGITS } from "./budget-digits.ts";
-import { DIGIT_HEIGHT, layDigits, numberSize, RING_SECONDS, ringHeight, surfaceAt, tiltFor, waterLife, waterPaths } from "./budget-number.ts";
+import { DIGIT_HEIGHT, digitsPath, layDigits, numberSize, RING_SECONDS, ringHeight, surfaceAt, tiltFor, waterLife, waterPaths } from "./budget-number.ts";
 import { formatAmount } from "./i18n.ts";
 
 const lay = (text) => layDigits(text, BUDGET_DIGITS);
@@ -43,6 +43,21 @@ test("digits stand one after another, and closer where the font asks for it", ()
   assert.deepEqual(digits.map(({ x }) => x), [0, advance("1"), advance("1") + advance(".")]);
   close(width, advance("1") + advance(".") + advance("7"), 1e-9);
   close(lay("74").width, advance("7") + advance("4") - 142 / BUDGET_DIGITS.units, 1e-9);
+});
+
+test("an amount is one outline, with every digit in its place", () => {
+  assert.equal(digitsPath("4", BUDGET_DIGITS), BUDGET_DIGITS.glyphs["4"].d);
+  assert.equal(digitsPath("", BUDGET_DIGITS), "");
+  const starts = (d) => [...d.matchAll(/M(-?[\d.]+) ?(-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
+  const rest = (d) => d.replace(/M-?[\d.]+ ?-?[\d.]+/g, "M");
+  const text = "1.407,70";
+  const { digits } = lay(text);
+  // Everything after the first point of an outline is relative to it, so only those points move.
+  const expected = digits.flatMap(({ char, x }) => starts(BUDGET_DIGITS.glyphs[char].d).map(([from, y]) => [Math.round(from + x * BUDGET_DIGITS.units), y]));
+  const path = digitsPath(text, BUDGET_DIGITS);
+  assert.deepEqual(starts(path).map(([x, y]) => [Math.round(x), y]), expected);
+  assert.equal(rest(path), [...text].map((char) => rest(BUDGET_DIGITS.glyphs[char].d)).join(""));
+  for (const { d } of Object.values(BUDGET_DIGITS.glyphs)) assert.doesNotMatch(d, /[A-LN-Z]/, "only the first points are absolute");
 });
 
 test("counting never changes the size of the digits, only another digit does", () => {

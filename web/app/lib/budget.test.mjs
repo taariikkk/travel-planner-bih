@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  BUDGET_LIMITS, budgetFigure, categoryShares, createExpenseAdder, daysToSpend, EXPENSE_CATEGORIES, expenseDays, findAdded, parseKm, perDay, perPerson, planState,
-  sumKm, todayIn, toEur,
+  BUDGET_LIMITS, budgetFigure, couldBeMisread, createExpenseAdder, daysToSpend, EXPENSE_CATEGORIES, expenseDays, figureNote, findAdded, parseKm, perDay,
+  perPerson, planOutlook, planState, planStep, sumKm, todayIn, toEur,
 } from "./budget.ts";
-import { formatAmount, formatEur, formatKm, formatPlanUse, numberFormat, text } from "./i18n.ts";
+import { formatAmount, formatBudgetLine, formatEur, formatExpenseDay, formatKm, formatPlanUse, keepAmounts, numberFormat, text } from "./i18n.ts";
 
 const MAX = BUDGET_LIMITS.amountKm;
 const value = (input) => {
@@ -108,24 +108,6 @@ test("expenses stand by day, the oldest first, and those of the whole trip befor
 test("a new expense starts on the day that is today", () => {
   assert.equal(todayIn(UNDER_WAY), 4);
   for (const timing of [AHEAD, { kind: "undated" }, { kind: "past" }]) assert.equal(todayIn(timing), null);
-});
-
-test("the shares of the categories add up to 100", () => {
-  const percents = (...amounts) => categoryShares(EXPENSE_CATEGORIES.map((category, index) => ({ category, amountKm: amounts[index] }))).map((share) => share.percent);
-  assert.deepEqual(percents(240, 112.4, 60, 0, 0), [58, 27, 15, 0, 0]);
-  assert.deepEqual(percents(0, 0, 0, 0, 0), [0, 0, 0, 0, 0]);
-  assert.deepEqual(percents(1, 1, 1, 0, 0), [34, 33, 33, 0, 0]);
-  assert.deepEqual(percents(999, 1, 0, 0, 0), [100, 0, 0, 0, 0]);
-});
-
-test("a category keeps its name and its amount next to its share", () => {
-  assert.deepEqual(categoryShares([{ category: "food", amountKm: 24 }]), [{ category: "food", amountKm: 24, percent: 100 }]);
-});
-
-test("a share that rounds to nothing still shows that something was spent", () => {
-  assert.equal(text.bs.budget.percent(0), "<1 %");
-  assert.equal(text.bs.budget.percent(58), "58 %");
-  assert.equal(text.en.budget.percent(58), "58%");
 });
 
 test("the amount per person is there only for more than one traveller", () => {
@@ -308,6 +290,9 @@ test("writes amounts in each language", () => {
   assert.equal(formatKm(412.4, "bs"), "412,40 KM");
   assert.equal(formatKm(1250.5, "bs"), "1.250,50 KM");
   assert.equal(formatKm(1250.5, "en"), "1,250.50 BAM");
+  // In large type a line would otherwise end between the amount and its currency.
+  assert.equal(keepAmounts("Od 1.400 KM ostalo je 12,50 KM, to je 6,39 €."), "Od 1.400\u00a0KM ostalo je 12,50\u00a0KM, to je 6,39\u00a0€.");
+  assert.equal(keepAmounts("Left of 1,400 BAM for 4 more days"), "Left of 1,400\u00a0BAM for 4 more days");
   assert.equal(formatKm(412, "bs", "always"), "412,00 KM");
   assert.equal(formatEur(toEur(800), "bs"), "409,03 €");
   assert.equal(formatEur(toEur(2500), "bs"), "1.278,23 €");
@@ -333,6 +318,78 @@ test("writes what was spent of a plan", () => {
   assert.equal(formatPlanUse(0, null, "bs"), "bez plana");
 });
 
+test("the trip page says what is left of the plan", () => {
+  const line = (plannedKm, totalKm, language) => formatBudgetLine(planState(plannedKm, totalKm), { plannedKm, totalKm }, language);
+  assert.equal(line(1400, 952.3, "bs"), "Budžet: ostalo 447,70 od 1.400 KM");
+  assert.equal(line(1400, 952.3, "en"), "Budget: 447.70 of 1,400 BAM left");
+  assert.equal(line(380, 410, "bs"), "Budžet: 30 KM preko plana");
+  assert.equal(line(200, 200, "bs"), "Budžet: ostalo 0 od 200 KM");
+  assert.equal(line(null, 68.4, "bs"), "Budžet: 68,40 KM, bez plana");
+  assert.equal(line(null, 0, "en"), "Budget: no plan");
+});
+
 test("every category has a name in both languages", () => {
   for (const language of ["bs", "en"]) assert.deepEqual(Object.keys(text[language].budget.categories), [...EXPENSE_CATEGORIES]);
+});
+
+test("the form says how an amount was read when it could mean something else", () => {
+  for (const input of ["12,505", "12.505", "1.250", "1 250", "1.250,50", "100,000 KM"]) assert.equal(couldBeMisread(input), true, input);
+  for (const input of ["", "24", "12,5", "12.50", "1250", "1250,50", "24 KM"]) assert.equal(couldBeMisread(input), false, input);
+});
+
+test("the plan goes up and down by round fifties, from fifty to the most it can be", () => {
+  const steps = [[1400, 1, 1450], [1400, -1, 1350], [1380, 1, 1400], [1380, -1, 1350], [50, -1, 50], [20.5, -1, 50], [20.5, 1, 50], [null, 1, 50], [null, -1, 50], [1_000_000, 1, 1_000_000], [999_980.55, 1, 1_000_000]];
+  for (const [from, direction, to] of steps) assert.equal(planStep(from, direction), to, `${from} ${direction}`);
+});
+
+test("what a plan would mean: what stays, what is over already, or how much it is a day", () => {
+  assert.deepEqual(planOutlook(1400, 952.3, 7), { kind: "left", amountKm: 447.7 });
+  assert.deepEqual(planOutlook(900, 952.3, 7), { kind: "over", amountKm: 52.3 });
+  assert.deepEqual(planOutlook(952.3, 952.3, 7), { kind: "spent", amountKm: 0 });
+  assert.deepEqual(planOutlook(1000, 0, 7), { kind: "daily", amountKm: 142.85 });
+  assert.equal(planOutlook(1000, 0, 1), null, "a single day has all of it");
+});
+
+test("the words under the number answer what can still be spent, or what was", () => {
+  const budget = (more) => ({ plannedKm: 1400, totalKm: 952.3, travelers: 2, dayCount: 7, ...more });
+  const [onDay4, lastDay, ahead, undated, past] = [{ kind: "current", currentDay: 4 }, { kind: "current", currentDay: 7 }, { kind: "upcoming", daysUntil: 5, monthsUntil: null }, { kind: "undated" }, { kind: "past" }];
+  assert.deepEqual(figureNote(budget(), onDay4), { kind: "more-days", days: 4, dailyKm: 111.92 });
+  assert.deepEqual(figureNote(budget(), lastDay), { kind: "last-day" });
+  assert.deepEqual(figureNote(budget(), ahead), { kind: "all-days", days: 7, dailyKm: 63.95 });
+  assert.deepEqual(figureNote(budget(), undated), { kind: "all-days", days: 7, dailyKm: 63.95 });
+  assert.equal(figureNote(budget({ dayCount: 1 }), ahead), null);
+  assert.deepEqual(figureNote(budget({ dayCount: 1 }), { kind: "current", currentDay: 1 }), { kind: "last-day" });
+  assert.deepEqual(figureNote(budget(), past), { kind: "total", totalKm: 952.3, eachKm: 476.15 });
+  assert.deepEqual(figureNote(budget({ travelers: 1 }), past), { kind: "total", totalKm: 952.3, eachKm: null });
+  assert.deepEqual(figureNote(budget({ totalKm: 0 }), past), { kind: "total", totalKm: 0, eachKm: null });
+  assert.deepEqual(figureNote(budget({ plannedKm: 952.3 }), onDay4), { kind: "spent" });
+  assert.deepEqual(figureNote(budget({ plannedKm: 900 }), onDay4), { kind: "total", totalKm: 952.3, eachKm: 476.15 });
+  assert.deepEqual(figureNote(budget({ plannedKm: null }), onDay4), { kind: "each", eachKm: 476.15 });
+  assert.equal(figureNote(budget({ plannedKm: null, travelers: 1 }), onDay4), null);
+  assert.deepEqual(figureNote(budget({ plannedKm: null, totalKm: 0 }), onDay4), { kind: "empty" });
+  // A plan of a few fening on many days: nobody needs to read "0 KM a day".
+  assert.equal(figureNote(budget({ plannedKm: 0.05, totalKm: 0 }), ahead), null);
+});
+
+test("a day of the trip is short enough for a list of days", () => {
+  assert.deepEqual([null, 4].map((day) => formatExpenseDay(day, null, "bs")), ["Bez dana", "4. dan"]);
+  assert.deepEqual([null, 4].map((day) => formatExpenseDay(day, null, "en")), ["No day", "Day 4"]);
+  assert.equal(formatExpenseDay(1, "2027-05-14", "bs"), "Pet 14.");
+  assert.equal(formatExpenseDay(1, "2027-05-14", "en"), "Fri 14");
+  assert.equal(formatExpenseDay(5, "2027-05-18", "bs"), "Uto 18.");
+});
+
+test("the words around the number are right for one day, a few and many", () => {
+  const { moreDays, allDays, count, total } = text.bs.budget.details;
+  assert.equal(moreDays(4, "111,92 KM"), "Za još 4 dana to je 111,92 KM dnevno.");
+  assert.equal(moreDays(21, "5 KM"), "Za još 21 dan to je 5 KM dnevno.");
+  assert.equal(allDays(7, "5 KM"), "Za 7 dana puta to je 5 KM dnevno.");
+  assert.deepEqual([1, 3, 15, 21].map((many) => count(many, null)), ["1 trošak.", "3 troška.", "15 troškova.", "21 trošak."]);
+  assert.equal(count(15, "476,15 KM"), "15 troškova, 476,15 KM po osobi.");
+  assert.deepEqual([total("5 KM", null), total("5 KM", "2,50 KM")], ["Potrošeno je 5 KM.", "Potrošeno je 5 KM, po osobi 2,50 KM."]);
+  assert.equal(text.en.budget.details.count(1, null), "1 expense.");
+});
+
+test("lodging is short in English, so its band keeps room on a phone", () => {
+  assert.equal(text.en.budget.categories.accommodation, "Stays");
 });

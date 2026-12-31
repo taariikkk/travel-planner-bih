@@ -12,6 +12,7 @@ import { easeOutExpo, LINE_HIDDEN, springSnappy } from "../components/tok/motion
 import tok from "../components/tok/tok.module.css";
 import { useCuratedDestinations } from "../components/trips/use-destination-search";
 import type { Dashboard as Answer, TripBudgetSummary, TripDetails } from "../lib/api";
+import { addAgain } from "../lib/budget-store";
 import { busyDates } from "../lib/calendar";
 import { firstName, greetingAt, tripTiming } from "../lib/dashboard";
 import { formatKm, text } from "../lib/i18n";
@@ -33,6 +34,7 @@ import { useTripSearch } from "./use-trip-search";
 
 const NO_SAVED: Answer["saved"] = [];
 const NO_TRIPS: Answer["trips"] = [];
+const NO_MONEY = { plannedKm: null, totalKm: 0 };
 
 /** The page a traveller comes back to: the trip that is closest, what it still misses, and where to go next. */
 export function DashboardView() {
@@ -96,6 +98,13 @@ function Dashboard({ token, name }: { token: string; name: string | null }) {
       if (!(await list.restore(undo.saved))) setSaid(before);
       return;
     }
+    if (undo.kind === "expense") {
+      const added = await addAgain(undo.add, undo.expense);
+      if (added.ok) return store.applyBudget(added.data);
+      if (added.problem.kind === "session") return expireSession();
+      setSaid(before);
+      return setTrouble("change");
+    }
     const result = await changeItinerary(token, undo.tripId, undo.kind === "nights" ? { kind: "nights", nights: undo.nights } : { kind: "remove", itemId: undo.itemId });
     if (result.ok) return showTrip(result.data, undo.kind === "item" ? { text: (words) => words.said.placeTakenBack(undo.name) } : null);
     if (result.problem.kind === "session") return expireSession();
@@ -107,7 +116,7 @@ function Dashboard({ token, name }: { token: string; name: string | null }) {
   }
 
   const now = dashboard?.today ?? today;
-  const money = trip && (dashboard?.trips.find(({ tripId }) => tripId === trip.id) ?? { plannedKm: null, totalKm: 0 });
+  const money = trip && (dashboard?.trips.find(({ tripId }) => tripId === trip.id) ?? NO_MONEY);
   const { trips, saved } = dashboard ?? { trips: NO_TRIPS, saved: NO_SAVED };
   const nothingAhead = dashboard !== null && trip === null;
   const curated = useCuratedDestinations(nothingAhead || search.panel === "list");
@@ -165,7 +174,7 @@ function Dashboard({ token, name }: { token: string; name: string | null }) {
       {action && (
         <TripDialogs
           action={action.trip.id === trip?.id ? { ...action, trip } : action} token={token} onClose={() => setAction(null)}
-          plannedKm={trips.find(({ tripId }) => tripId === action.trip.id)?.plannedKm ?? null}
+          today={now} money={trips.find(({ tripId }) => tripId === action.trip.id) ?? NO_MONEY}
           onBudget={(budget, outcome) => {
             store.applyBudget(budget);
             if (!outcome) return;

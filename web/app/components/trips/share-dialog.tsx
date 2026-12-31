@@ -4,8 +4,8 @@ import { type RefObject, useEffect, useEffectEvent, useId, useRef, useState } fr
 import type { ShareLink, TripSummary } from "../../lib/api";
 import { text } from "../../lib/i18n";
 import { shareUrl } from "../../lib/shared-trip";
-import { FormProblem } from "../../trips/[id]/budget/form-problem";
 import { createShareLink, getShareLink, removeShareLink, type TripResult } from "../../trips/trip-api";
+import { FormProblem } from "../budget/form-problem";
 import { useLanguage } from "../language-provider";
 import { MagneticButton } from "../tok/magnetic-link";
 import styles from "./share-dialog.module.css";

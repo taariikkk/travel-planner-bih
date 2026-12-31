@@ -28,8 +28,14 @@
 }
 .destination:hover { border-color: var(--jade); background: var(--jade-wash); }
 /* One line from the start: the amount comes later and must not move the days below. */
-.budgetLine { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; min-height: 44px; margin-top: 10px; font-size: 16px; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.budgetLine span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.budgetLine { display: grid; align-content: center; gap: 9px; width: min(100%, 400px); min-height: 58px; margin-top: 10px; font-size: 16px; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.budgetWords { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.budgetWords span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Uneven, as the bands that it leads to. */
+.budgetBand { display: block; height: 10px; background: #1b342d; clip-path: polygon(0 14%, 22% 0, 48% 12%, 74% 2%, 100% 16%, 99.2% 92%, 68% 100%, 36% 88%, 0 100%); }
+.budgetBand span { display: flex; height: 100%; transform-origin: 0 50%; animation: spend .9s var(--ease-out); }
+.budgetBand i { flex: 0 0 auto; min-width: 3px; background: var(--fill); }
+@keyframes spend { from { transform: scaleX(0); } }
 .budgetLine svg { flex: none; color: var(--jade); transition: transform .5s var(--ease-out); }
 .budgetLine:hover svg { transform: translateX(4px); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
@@ -65,4 +71,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .back, .back svg, .destination, .budgetLine svg { transition: none; }
+  .budgetBand span { animation: none; }
 }

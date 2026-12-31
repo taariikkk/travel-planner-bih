@@ -1,10 +1,10 @@
 "use client";
 
 import { type RefObject, useId } from "react";
-import { useLanguage } from "../../../components/language-provider";
-import form from "../../../components/trips/trip-form.module.css";
-import { type KmError, parseKm, toEur } from "../../../lib/budget";
-import { formatEur, formatKm, type Language, text } from "../../../lib/i18n";
+import { useLanguage } from "../language-provider";
+import form from "../trips/trip-form.module.css";
+import { type KmError, parseKm, toEur } from "../../lib/budget";
+import { formatEur, formatKm, type Language, text } from "../../lib/i18n";
 
 type Props = {
   label: string;

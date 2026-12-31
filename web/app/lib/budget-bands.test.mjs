@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EXPENSE_CATEGORIES } from "./budget.ts";
-import {
-  bandLength, bandPaths, bandRoom, bandShares, CATEGORY_COLORS, EMPTY_BAND, GHOST_OPACITY, ghostLength, POUR, pourPath, pourWay, SPLASH_SECONDS, splashDrops, trackPath,
-} from "./budget-bands.ts";
+import { bandLength, bandPaths, bandRoom, bandShares, CATEGORY_COLORS, EMPTY_BAND, GHOST_OPACITY, ghostLength, POUR, pourPath, pourWay, SPLASH_SECONDS, splashDrops, thinBand, trackPath } from "./budget-bands.ts";
 
 const pointsOf = (d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
 const extent = (d) => {
@@ -168,4 +166,12 @@ test("drops fly up from where the water hit, fall and are gone", () => {
   assert.ok(splashDrops(0.1).every(({ y }) => y < 0));
   assert.ok(splashDrops(0.6).every(({ y }) => y > 0));
   assert.deepEqual(splashDrops(SPLASH_SECONDS), []);
+});
+
+test("the thin band is the plan, and its colours are what every category took of it", () => {
+  const spent = [["accommodation", 100], ["food", 250], ["transport", 0]].map(([category, amountKm]) => ({ category, amountKm }));
+  assert.deepEqual(thinBand({ byCategory: spent, plannedKm: 1000, totalKm: 350 }), [{ category: "accommodation", share: 0.1 }, { category: "food", share: 0.25 }]);
+  // Over the plan, and without one, the whole band is coloured.
+  for (const plan of [200, null]) assert.deepEqual(thinBand({ byCategory: spent, plannedKm: plan, totalKm: 350 }).map(({ share }) => share), [100 / 350, 250 / 350]);
+  assert.deepEqual(thinBand({ byCategory: [{ category: "food", amountKm: 0 }], plannedKm: 500, totalKm: 0 }), []);
 });

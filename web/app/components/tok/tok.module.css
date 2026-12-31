@@ -31,7 +31,7 @@
 .ghost .buttonIcon { background: rgb(236 230 218 / 14%); }
 .ghost:hover .buttonIcon { background: var(--night); }
 .buttonIcon svg { transition: transform .5s var(--ease-out); }
-.primary:hover .buttonIcon svg, .ghost:hover .buttonIcon svg { animation: arrowLoop .6s var(--ease-out); }
+.primary:hover .buttonIcon:not([data-own]) svg, .ghost:hover .buttonIcon:not([data-own]) svg { animation: arrowLoop .6s var(--ease-out); }
 @keyframes arrowLoop { 0% { transform: translateX(0); } 45% { transform: translateX(140%); } 46% { transform: translateX(-140%); } 100% { transform: translateX(0); } }
 
 /* Compact pill for navigation bars. */
@@ -77,7 +77,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .primary::before, .ghost::before { transition: none; }
-  .primary:hover .buttonIcon svg, .ghost:hover .buttonIcon svg { animation: none; }
+  .primary:hover .buttonIcon:not([data-own]) svg, .ghost:hover .buttonIcon:not([data-own]) svg { animation: none; }
   .grain, .ring, .tick path { animation: none; }
   .spinner { border-right-color: currentColor; animation: breathe 1.6s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .35; } }

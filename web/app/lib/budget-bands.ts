@@ -1,14 +1,16 @@
 // The five bands of the budget pages: their colours, how far each amount goes, their outlines, and the water that pours from
 // the number into one of them. Lengths are CSS pixels, times are seconds, and y points down.
 // No runtime imports here: node's test runner loads this file as it is.
-import type { CategoryTotal, ExpenseCategory } from "./api";
+import type { CategoryTotal, ExpenseCategory, TripBudget } from "./api";
 import type { NumberBox } from "./budget-number";
 
 type Point = readonly [x: number, y: number];
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
-const drawn = (points: readonly Point[]) => points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+/** Tenths are enough. This runs for every point of every frame, where `toFixed` would take most of the time. */
+const tenth = (value: number) => Math.round(value * 10) / 10;
+const drawn = (points: readonly Point[]) => points.map(([x, y], index) => `${index ? "L" : "M"}${tenth(x)} ${tenth(y)}`).join("");
 
 /** Never alone: the name of the category stands next to its colour. `light` is for edges and small marks, `ink` for text on `fill`. */
 export const CATEGORY_COLORS: Readonly<Record<ExpenseCategory, { fill: string; light: string; ink: string }>> = {
@@ -32,6 +34,12 @@ const largestOf = (byCategory: readonly CategoryTotal[]) => Math.max(...byCatego
 export function bandShares(byCategory: readonly CategoryTotal[]): BandShare[] {
   const largest = largestOf(byCategory);
   return byCategory.map(({ amountKm }) => (amountKm > 0 ? { grown: 1, share: amountKm / largest } : { grown: 0, share: 0 }));
+}
+
+/** The parts of a thin band without names or amounts: what every category took of the plan, or of all that was spent when that is more. */
+export function thinBand({ byCategory, plannedKm, totalKm }: Pick<TripBudget, "byCategory" | "plannedKm" | "totalKm">): { category: ExpenseCategory; share: number }[] {
+  const whole = Math.max(plannedKm ?? 0, totalKm);
+  return byCategory.filter(({ amountKm }) => amountKm > 0).map(({ category, amountKm }) => ({ category, share: amountKm / whole }));
 }
 
 /**

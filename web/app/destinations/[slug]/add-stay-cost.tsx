@@ -2,6 +2,9 @@
 
 import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../components/auth-provider";
+import { FormProblem } from "../../components/budget/form-problem";
+import { KmField, kmErrorText } from "../../components/budget/km-field";
+import { useSending } from "../../components/budget/use-sending";
 import { useLanguage } from "../../components/language-provider";
 import { MagneticButton } from "../../components/tok/magnetic-link";
 import tok from "../../components/tok/tok.module.css";
@@ -16,9 +19,6 @@ import { formatAmount, formatKm, text } from "../../lib/i18n";
 import type { NightRange } from "../../lib/trip-nights";
 import { STAY_LIMITS, stayCost, stayDescription, suggestNights, suggestRooms } from "../../lib/stay-cost";
 import { draftFromDestination, type PlannableDestination } from "../../lib/trips";
-import { FormProblem } from "../../trips/[id]/budget/form-problem";
-import { KmField, kmErrorText } from "../../trips/[id]/budget/km-field";
-import { useSending } from "../../trips/[id]/budget/use-sending";
 import { expenseAdder, useSessionExpiry } from "../../trips/trip-api";
 import { StayNightsFields, useStayNights } from "./stay-nights";
 import styles from "./add-to-plan.module.css";

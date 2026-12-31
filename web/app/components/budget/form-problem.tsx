@@ -1,4 +1,4 @@
-import form from "../../../components/trips/trip-form.module.css";
+import form from "../trips/trip-form.module.css";
 
 /** Why a form stays open, said aloud when it appears. */
 export function FormProblem({ text }: { text: string | null }) {

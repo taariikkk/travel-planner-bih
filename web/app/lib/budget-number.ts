@@ -28,6 +28,13 @@ export function layDigits(text: string, { units, glyphs, kerning }: DigitFont) {
   return { digits, width };
 }
 
+/** The outline of a whole amount in units of the font, from the left edge of its first digit. One shape is much quicker to change than many. */
+export function digitsPath(text: string, font: DigitFont): string {
+  return layDigits(text, font).digits
+    .map(({ char, x }) => font.glyphs[char].d.replace(/M(-?[\d.]+)/g, (_, from: string) => `M${Math.round(Number(from) + x * font.units)}`))
+    .join("");
+}
+
 /** The type size that fills the room. It asks for the widest digits, so the number keeps its size while it counts. */
 export function numberSize(text: string, font: DigitFont, room: { width: number; height: number }): number {
   const widest = layDigits(text.replace(/\d/g, "0"), font).width;

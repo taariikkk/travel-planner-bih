@@ -67,6 +67,8 @@ type MagneticButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "classN
   size?: PillSize;
   /** Shows a turning ring instead of the arrow and ignores presses until the work is done. */
   pending?: boolean;
+  /** Stands in the button instead of the arrow. */
+  icon?: ReactNode;
   /** The work succeeded: a tick replaces the arrow while the next screen loads. Presses are ignored here too. */
   done?: boolean;
   /** Most pixels the pill may lean sideways; for one as wide as its column, where the usual share is too far. */
@@ -75,7 +77,7 @@ type MagneticButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "classN
 };
 
 /** Button twin of MagneticLink. While pending it stays focusable, so keyboard users keep their place. */
-export function MagneticButton({ children, variant = "primary", size = "md", pending = false, done = false, maxPull, className, onClick, type = "button", ...rest }: MagneticButtonProps) {
+export function MagneticButton({ children, variant = "primary", size = "md", icon, pending = false, done = false, maxPull, className, onClick, type = "button", ...rest }: MagneticButtonProps) {
   const magnet = useMagnet(size, maxPull);
 
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
@@ -90,8 +92,8 @@ export function MagneticButton({ children, variant = "primary", size = "md", pen
     <motion.span className={magnetClass(className)} {...magnet}>
       <button {...rest} type={type} className={pillClass(variant, size)} aria-busy={pending || undefined} onClick={handleClick}>
         <span className={styles.buttonLabel}>{children}</span>
-        <span className={styles.buttonIcon}>
-          {done ? <Tick size={size === "sm" ? 15 : 18} /> : pending ? <span className={styles.spinner} aria-hidden="true" /> : <Arrow size={size === "sm" ? 15 : 18} />}
+        <span className={styles.buttonIcon} data-own={icon ? "" : undefined}>
+          {done ? <Tick size={size === "sm" ? 15 : 18} /> : pending ? <span className={styles.spinner} aria-hidden="true" /> : icon ?? <Arrow size={size === "sm" ? 15 : 18} />}
         </span>
       </button>
     </motion.span>

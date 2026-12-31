@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { archLine, bridgeLayout, dayAt, deckLine, HIGHEST_WATER, keystone, PLAN_SHARE, ringLine, ringStones, slosh, travellerX, wallPath, waterLevel } from "./day-bridge.ts";
+import { archLine, bridgeLayout, dayAt, deckLine, HIGHEST_WATER, keystone, PLAN_SHARE, ringLine, ringStones, slosh, travellerX, wallPath, waterLevel, waterShare } from "./day-bridge.ts";
 
 const near = (actual, expected, slack = 0.02) => assert.ok(Math.abs(actual - expected) <= slack, `${actual} is not ${expected}`);
 const cases = [1, 4, 14, 30].flatMap((days) => [[1240, false], [720, false], [328, true]].map(([width, compact]) => ({ width, days, compact })));
@@ -126,4 +126,20 @@ test("the water rises a little too high, falls back and settles exactly on its n
   assert.equal(at[100], 1);
   assert.ok(Math.max(...at) > 1.02 && Math.max(...at) < 1.3);
   assert.ok(Math.abs(at[95] - 1) < 0.01);
+});
+
+test("the water is what was spent of the plan", () => {
+  assert.equal(waterShare(null, 412.4), 0);
+  assert.equal(waterShare(800, 0), 0);
+  assert.equal(waterShare(800, 400), 0.5);
+  assert.equal(waterShare(800, 800), 1);
+  assert.equal(waterShare(800, 8000), HIGHEST_WATER);
+});
+
+test("close to the plan the eye can still tell on which side of it the water is", () => {
+  for (const spent of [792, 799.99]) assert.equal(waterShare(800, spent), 0.97);
+  // One fening over a large plan is over it.
+  assert.equal(waterShare(1_000_000, 1_000_000.01), 1.04);
+  // And the first expense wets the bed.
+  assert.equal(waterShare(1_000_000, 0.01), 0.015);
 });

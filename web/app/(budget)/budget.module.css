@@ -1,0 +1,281 @@
+/* The budgets, "Broj": what is left written large with water in it, below it a band for every category, and beside it the
+   photo of the trip. The page of all budgets has the same, with a photo for every trip.
+   budget-drawing.ts sets the paths, the heights of `.under` and `.body`, and where `.ink` is cut; photos-drawing.ts sets the
+   outlines of the photos and where everything on a row stands. Nothing here moves those.
+   Lengths that the drawings have to know are compared with them in lib/budget-style.test.mjs. */
+/* The photos are larger than what is seen of them, and nobody should scroll there. */
+.page { min-height: 100svh; overflow: clip; background: var(--night); color: var(--limestone); font-family: var(--font-body); }
+.top { position: absolute; top: 0; left: 0; }
+.wrap { container-type: inline-size; }
+.scene { --rows-edge: 100cqi; position: relative; }
+
+/* ---------- The photos ---------- */
+/* On the page of all budgets a list, on that of a trip only its photo behind everything that stands there. */
+.rows { position: relative; z-index: 1; height: var(--list, 0); margin: 0; padding: 0; list-style: none; }
+.scene[data-view="trip"] .rows { position: absolute; top: 0; left: 0; width: 100%; height: 0; }
+.row { position: absolute; top: 0; left: 0; width: 100%; }
+/* What is seen of a photo is cut out by its outline, which does not care how large this is. */
+.picture { position: absolute; top: 0; left: 0; width: 100%; height: 0; }
+.picture[data-empty]::before { content: ""; position: absolute; top: -40px; left: -20px; width: calc(100% + 40px); height: max(100svh, 1400px); background: var(--night-raised); }
+.frame { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.image { object-fit: cover; }
+.page[aria-busy] .frame { visibility: hidden; }
+.veil, .shade, .ground { position: absolute; top: -40px; left: 0; width: calc(var(--rows-edge) + 30px); height: 2400px; }
+.veil { background: linear-gradient(90deg, rgb(12 27 23 / 90%), rgb(12 27 23 / 68%) 28%, rgb(12 27 23 / 18%) 48%, rgb(12 27 23 / 14%) 56%, rgb(12 27 23 / 46%) 70%, rgb(12 27 23 / 70%) 84%, rgb(12 27 23 / 76%)); }
+/* On the first one the menu and the credit stand on the sky. */
+.row:first-child .veil { background: linear-gradient(rgb(12 27 23 / 48%) 40px, rgb(12 27 23 / 0%) 130px), linear-gradient(90deg, rgb(12 27 23 / 90%), rgb(12 27 23 / 68%) 30%, rgb(12 27 23 / 12%) 62%, rgb(12 27 23 / 6%) 76%, rgb(12 27 23 / 62%)); }
+/* The upper edge of a photo moves above the first row, and what is there has the first of the colours. */
+.ground { top: 0; background: var(--night); }
+.shade { width: 100cqi; border-top: 40px solid rgb(12 27 23 / 78%); opacity: 0; background: padding-box linear-gradient(rgb(12 27 23 / 78%), rgb(12 27 23 / 50%) 42%, rgb(12 27 23 / 24%) 60%, rgb(12 27 23 / 55%) 78%, rgb(12 27 23 / 86%)); }
+.picture[data-empty] :is(.veil, .shade) { background: none; }
+
+.open { position: absolute; top: 0; left: 0; display: block; width: 100%; color: var(--limestone); }
+.open:focus-visible { border-radius: 12px; outline-offset: -8px; }
+.onPhoto { position: absolute; inset: 0 20px; }
+.rowName, .state, .rowSum { position: absolute; top: 0; white-space: nowrap; text-shadow: 0 0 12px rgb(8 18 16 / 80%); }
+/* As large as `NAME_SIZE`, and scaled down where the row is low. */
+.rowName { left: 0; overflow-x: clip; font: 400 38px/1 var(--font-editorial); letter-spacing: -.035em; text-overflow: ellipsis; transform-origin: 0 100%; }
+.state { left: 0; overflow-x: clip; color: #e0d8c9; font-size: 13px; line-height: 1.4; text-overflow: ellipsis; }
+.rowSum { right: 0; text-align: right; }
+.rowSpent { font: 400 20px/1.15 var(--font-editorial); letter-spacing: -.015em; }
+.rowEur { font: 400 12px/1 var(--font-body); letter-spacing: 0; }
+.rowRest { color: #e0d8c9; font-size: 14px; line-height: 1.4; }
+.rowCredit { position: absolute; z-index: 1; top: 0; right: 20px; max-width: calc(100% - 40px); margin: 0; overflow: hidden; color: #e0d8c9; font-size: 11px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 3px rgb(8 18 16 / 80%), 0 0 10px rgb(8 18 16 / 80%); }
+
+/* On the way between the pages the words of the one go at once, and those of the other come when there is room for them. */
+.open, .rowCredit { transition: opacity .4s .26s; }
+.scene[data-view="trip"] :is(.open, .rowCredit) { visibility: hidden; opacity: 0; transition: opacity .14s, visibility 0s .14s; }
+.who, .back, .title, .underInside { animation: arrive .4s .2s both; }
+
+.who { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; min-height: 252px; padding: 120px 20px 22px; text-shadow: 0 0 12px rgb(8 18 16 / 80%); }
+.tripName { margin: 0; font-family: var(--font-editorial); font-size: 28px; line-height: 1.1; letter-spacing: -.026em; text-wrap: balance; overflow-wrap: anywhere; }
+.tripName[data-size="m"] { font-size: 24px; }
+.tripName[data-size="s"] { font-size: 20px; line-height: 1.2; }
+.tripName a { display: inline-block; padding-block: 7px; margin-block: -7px; }
+.when { margin: 5px 0 0; color: #e0d8c9; font-size: 14px; line-height: 1.5; }
+.credit { margin: 2px 0 0; color: #e0d8c9; font-size: 12px; line-height: 1.5; }
+.credit a { display: inline-block; padding-block: 3px; }
+
+/* ---------- The number and its words ---------- */
+.side { padding: 24px 20px 0; }
+.scene[data-view="all"] .side { padding-top: calc(var(--header-space) + 16px); }
+.whose { display: block; margin-bottom: 4px; color: var(--mist); font-size: 18px; line-height: 1.2; letter-spacing: -.012em; overflow-wrap: anywhere; }
+.title:focus { outline: none; }
+.together { margin: 0; color: var(--stone); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+.rows + .together { padding: 20px 20px 0; }
+.back {
+  position: absolute; z-index: 2; top: var(--header-space); left: 20px; display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
+  color: var(--limestone); font-size: 15px; text-shadow: 0 0 10px rgb(8 18 16 / 95%); transition: color .25s ease;
+}
+.back svg { transition: transform .4s var(--ease-out); }
+.title { min-height: 31px; margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: 27px; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.room { position: relative; height: clamp(122px, 22cqi, 180px); margin-top: 8px; }
+.number { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rim { fill: none; stroke: #ece6da; stroke-width: 3.2; stroke-linejoin: round; }
+.glass { fill: #35423d; }
+.behind { fill: #3f9c89; opacity: .75; }
+.surface { fill: none; stroke: #b5efe2; stroke-width: 2; }
+.unit { display: none; fill: #b3aa97; font-family: var(--font-editorial); }
+.pour { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+.under { position: relative; z-index: 2; }
+.underInside { padding-top: 14px; }
+.words { display: grid; gap: 14px; }
+.note { margin: 0; color: var(--mist); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.actions:first-child { margin-top: 14px; }
+.actions button { min-height: 52px; font-size: 15px; }
+.outlined { padding: 0 20px; border: 0; border-radius: 999px; background: transparent; color: var(--limestone); font-weight: 500; box-shadow: inset 0 0 0 1.5px rgb(236 230 218 / 34%); transition: background-color .3s ease, box-shadow .3s ease; }
+.outlined { min-height: 44px; }
+.toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-left: -10px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--mist); transition: color .3s ease; }
+.toggle[aria-pressed="true"] { color: var(--limestone); }
+.mark { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgb(236 230 218 / 40%); transition: background-color .3s ease, box-shadow .3s ease; }
+.mark::after { content: ""; position: absolute; top: 4px; left: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--mist); transition: transform .4s var(--ease-out), background-color .3s ease; }
+.toggle[aria-pressed="true"] .mark { background: var(--jade); box-shadow: none; }
+.toggle[aria-pressed="true"] .mark::after { background: var(--night); transform: translateX(14px); }
+/* Only when it takes long: a word that flashes by says nothing. */
+.loading { margin: 0; color: var(--mist); font-size: 16px; line-height: 1.55; animation: arrive .4s .3s both; }
+@keyframes arrive { from { opacity: 0; } }
+
+.message { display: flex; align-items: center; gap: 4px 10px; min-height: 44px; }
+.message svg { flex: none; color: var(--jade); }
+.message p { min-width: 0; margin: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.undo { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--jade); font-size: 16px; font-weight: 500; transition: color .25s ease; }
+.undo[aria-disabled] { opacity: .5; }
+.said:empty { display: none; }
+.toast { position: fixed; z-index: 30; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); left: 14px; }
+.toast .message { padding: 6px 8px 6px 18px; border-radius: 28px; background: #22403a; box-shadow: 0 12px 40px rgb(4 10 9 / 60%); animation: rise .45s var(--ease-out); }
+.toast .message p { flex: 1; }
+.toast:empty { display: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+.sheet {
+  position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; padding: 22px 20px max(20px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0;
+  background: #22403a; box-shadow: 0 -24px 60px rgb(4 10 9 / 55%);
+}
+
+/* ---------- The bands ---------- */
+/* `--inset` is `amountInset`: from the end of the amounts to the end of the row, where the button stands. */
+.bands { --row: 56px; --inset: 56px; display: grid; gap: 7px; margin: 26px 0 0; padding: 0; list-style: none; }
+.scene[data-view="all"] .bands { --row: 44px; margin-bottom: 40px; }
+.band { position: relative; min-width: 0; }
+.paint { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.track { fill: #1b342d; transition: fill .25s ease; }
+.ghost { fill: var(--light); opacity: .35; }
+.fill { fill: var(--fill); }
+.light { fill: none; stroke: var(--light); stroke-width: 1.8; opacity: .7; }
+.header { position: relative; display: block; width: 100%; height: var(--row); padding: 0; border: 0; background: transparent; color: var(--limestone); text-align: left; }
+.text { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 100%; padding-right: var(--inset); }
+.ink { position: absolute; inset: 0; color: var(--ink); clip-path: inset(0 100% 0 0); }
+.name { font: italic 400 23px/1.3 var(--font-editorial); letter-spacing: -.015em; white-space: nowrap; }
+.plus {
+  position: absolute; top: calc(var(--row) / 2 - 22px); right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: rgb(16 33 29 / 40%); color: var(--limestone); box-shadow: inset 0 0 0 1.5px var(--fill); transition: background-color .3s ease, color .3s ease, transform .5s var(--ease-out);
+}
+.band[data-writing] .plus { transform: rotate(45deg); }
+.plus[aria-disabled] { opacity: .5; }
+/* A little wider than its row, so that the focus inside is not cut. */
+.body { position: relative; height: 0; margin-inline: -8px; padding-inline: 8px; overflow: clip; visibility: hidden; transition: visibility 0s .45s; }
+.body[data-open] { visibility: visible; transition: none; }
+.writing { padding: 8px 0 18px; }
+
+.money { display: inline-flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.header .money { font: 400 21px/1.15 var(--font-editorial); letter-spacing: -.02em; }
+.header .rolling, .columnHead .rolling { font-variant-numeric: lining-nums proportional-nums; }
+.eur { color: var(--mist); font: 400 12px/1.3 var(--font-body); letter-spacing: 0; }
+.ink .eur { color: inherit; }
+.rolling { display: inline-flex; line-height: 1.2; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+/* As wide as the figure that it shows, which holds the place unseen; the reel with all of them passes over it. */
+.digit { position: relative; height: 1.2em; overflow: clip; overflow-clip-margin: .06em; }
+.digit::before { content: attr(data-digit); visibility: hidden; }
+.reel { position: absolute; top: 0; left: 50%; text-align: center; white-space: pre; transform: translate(-50%, calc(var(--digit) * -10%)); transition: transform .9s var(--ease-out); transition-delay: calc(var(--late) * 22ms); }
+
+/* ---------- Expenses, in a band and by day ---------- */
+.list { margin: 0; padding: 4px 0 12px; list-style: none; }
+.spent, .expense { display: grid; align-items: center; width: 100%; padding: 0; border: 0; background: transparent; color: var(--limestone); font-size: 15px; line-height: 1.35; text-align: left; }
+.spent { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; min-height: 44px; }
+.what { min-width: 0; padding-block: 5px; overflow-wrap: anywhere; }
+.day { color: var(--mist); font-size: 13px; white-space: nowrap; }
+.sum { text-align: right; }
+.spent .sum { min-width: 66px; }
+.none p { margin: 0; }
+.none button { margin-left: -12px; }
+.none { margin: 0; padding: 12px 0 16px; color: var(--mist); font-size: 15px; line-height: 1.5; }
+
+.days { padding: 56px 20px 104px; }
+.daysHead h2 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: 32px; line-height: 1.15; letter-spacing: -.028em; }
+.daysHead p { margin: 6px 0 0; color: var(--stone); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(228px, 100%), 1fr)); gap: 32px 40px; margin-top: 32px; }
+.column { min-width: 0; }
+.columnHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.columnHead h3 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: 21px; line-height: 1.3; letter-spacing: -.015em; }
+.columnHead p { margin: 0; color: var(--stone); font: 400 19px/1.3 var(--font-editorial); letter-spacing: -.015em; }
+.column[data-today] h3 { color: var(--jade); }
+.column .none { padding-top: 8px; }
+.expense { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; min-height: 46px; }
+.dab { width: 22px; height: 8px; border-radius: 999px; background: var(--fill); transition: transform .35s var(--ease-out); }
+
+.header:focus-visible, .spent:focus-visible, .expense:focus-visible { border-radius: 10px; outline-offset: -2px; }
+.band .header:focus-visible { outline-color: var(--limestone); }
+
+@media (hover: hover) {
+  .back:hover, .toggle:hover, .undo:hover { color: var(--limestone); }
+  .back:hover svg { transform: translateX(-4px); }
+  .tripName a:hover, .credit a:hover, .spent:hover .what, .expense:hover .what { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+  .outlined:hover { background: rgb(236 230 218 / 10%); box-shadow: inset 0 0 0 1.5px var(--limestone); }
+  .band:has(.header:hover) .track { fill: #213d35; }
+  .plus:hover { background: var(--fill); color: var(--ink); }
+  .expense:hover .dab { transform: scaleX(1.25); }
+}
+
+/* Beside "+" the colours need the last pixels, so the currency is left to the sentence above. */
+@container (max-width: 379px) {
+  .header .currency { display: none; }
+}
+
+/* ---------- On a computer the photo stands beside the budget ---------- */
+@media (min-width: 900px) {
+  /* `--edge` is `photoEdge`, and `rowsEdge` for all budgets. It is counted from the page, without the scrollbar. */
+  .scene { --rows-edge: clamp(378px, 61.2cqi - 173px, 46.8cqi); --edge: clamp(252px, 58cqi - 270px, 35.5cqi); --air: clamp(0px, (100svh - 765px) * .2, 28px); min-height: min(100svh, 936px); padding-bottom: 24px; }
+  .scene[data-view="all"] { --edge: var(--rows-edge); min-height: max(100svh, var(--list, 0px) + 24px); }
+  .rows { position: absolute; top: 0; left: 0; width: var(--edge); }
+  .scene[data-view="trip"] .rows { width: var(--edge); }
+  .shade { border-top-color: rgb(12 27 23 / 62%); background: padding-box linear-gradient(rgb(12 27 23 / 62%), rgb(12 27 23 / 20%) 16%, rgb(12 27 23 / 0%) 34%, rgb(12 27 23 / 2%) 62%); }
+  /* As high as the text on it, which can be nine lines beside a narrow window. */
+  .shade::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--text) + 130px); background: linear-gradient(rgb(12 27 23 / 0%), rgb(12 27 23 / 58%) 170px, rgb(12 27 23 / 86%)); }
+  .picture[data-empty] .shade::after { background: none; }
+
+  .onPhoto { inset: 0 28px 0 var(--page-gutter); }
+  .rowCredit { right: 28px; max-width: calc(100% - 28px - var(--page-gutter)); }
+  .row:first-child .veil { background: linear-gradient(rgb(12 27 23 / 62%) 40px, rgb(12 27 23 / 40%) 150px, rgb(12 27 23 / 0%) 230px), linear-gradient(90deg, rgb(12 27 23 / 90%), rgb(12 27 23 / 68%) 30%, rgb(12 27 23 / 12%) 62%, rgb(12 27 23 / 6%) 76%, rgb(12 27 23 / 62%)); }
+  .who { position: absolute; bottom: 24px; left: 0; width: calc(var(--edge) + 20px); min-height: 0; padding: 0 40px 10px 48px; }
+  .tripName { font-size: 42px; line-height: 1.06; letter-spacing: -.028em; }
+  .tripName[data-size="m"] { font-size: 34px; }
+  .tripName[data-size="s"] { font-size: clamp(20px, 2.17cqi, 26px); }
+  .when { margin-top: 8px; font-size: 15px; }
+  .credit { margin-top: 4px; }
+
+  .side { width: min(1180px, 100cqi - var(--edge) - 110px); margin-left: calc(var(--edge) + 62px); padding: var(--header-space) 0 0; }
+  /* Beside a long list the budget stays where it is. The drawing sets `top` when it is higher than the window. */
+  .scene[data-view="all"] .side { position: sticky; top: 0; padding: calc(var(--header-space) + 4px) 0 24px; }
+  .scene[data-view="all"] { padding-bottom: 0; }
+  .whose { margin-bottom: 6px; font-size: 25px; }
+  .back { position: relative; top: auto; left: auto; color: var(--mist); text-shadow: none; }
+  .title { min-height: 39px; font-size: 34px; }
+  .scene[data-view="all"] .title { font-size: 32px; }
+  /* Short amounts are written largest, and the sentence above them has letters that hang down. */
+  .room { height: clamp(112px, 21svh, 206px); margin-top: clamp(6px, 1.4svh, 12px); }
+  .scene[data-view="all"] .room { height: clamp(96px, 17svh, 168px); }
+  .together { padding-top: 10px; }
+  .rim { stroke-width: 4.4; }
+  .unit { display: block; }
+  .note, .message p, .loading { font-size: 17px; line-height: 26px; }
+  .note, .loading { padding-block: 9px; }
+  .underInside { padding-top: calc(14px + var(--air)); }
+  .words { gap: 6px; }
+  .said:not(:empty) + .words { margin-top: 6px; }
+  .planning { padding-top: 8px; }
+  /* Only for a change from the list of days, when the words under the number are out of sight. */
+  .toast { right: auto; bottom: 28px; left: calc(50% - 210px); width: 420px; }
+  .outlined { padding: 0 24px; }
+  .toggle { margin-left: 0; }
+
+  .bands { --row: clamp(44px, 6.4svh, 60px); --inset: 62px; gap: 8px; margin-top: calc(22px + var(--air)); }
+  .scene[data-view="all"] .bands { --row: clamp(44px, 6svh, 56px); margin-bottom: 0; }
+  .name { font-size: 26px; }
+  .header .money { flex-direction: row-reverse; align-items: baseline; gap: 10px; font-size: 25px; }
+  .eur { font-size: 14px; }
+  .spent { grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; padding-right: var(--inset); font-size: 16px; }
+  .day { font-size: 14px; }
+  .spent .sum { min-width: 96px; }
+  .body .none { font-size: 16px; }
+
+  .days { padding: 44px 48px 120px; }
+  .daysHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; }
+  .daysHead h2 { font-size: 40px; }
+  .expense { font-size: 15px; }
+}
+/* From here on a row is wide enough for the amount beside the name (`NARROW_ROW`). */
+@container (min-width: 1067px) {
+  .rowName { font-size: 72px; }
+  .state { font-size: 15px; }
+  .rowSpent { font-size: 26px; }
+  .rowEur { font-size: 14px; }
+  .rowCredit { font-size: 12px; }
+  .row:not(:first-child) .rowRest { display: block; }
+  .row:not(:first-child) .comma { display: none; }
+}
+@media (min-width: 900px) and (max-height: 799px) {
+  .bands { gap: 7px; }
+}
+/* On a low screen the buttons stand beside the words, so that all five bands are still there. */
+@media (min-width: 1200px) and (max-height: 719px) {
+  .side { padding-top: calc(var(--header-space) - 12px); }
+  .underInside { padding-top: 24px; }
+  .words { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; }
+  .note { padding-block: 0; font-size: 16px; line-height: 24px; }
+  .bands { margin-top: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open, .rowCredit, .scene[data-view="trip"] :is(.open, .rowCredit), .who, .title, .underInside, .back, .back svg, .outlined, .toggle, .mark, .mark::after, .loading, .undo, .toast .message, .track, .plus, .body, .body[data-open], .reel, .dab { animation: none; transition: none; }
+}
