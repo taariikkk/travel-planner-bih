@@ -144,7 +144,7 @@ Izmjene vraćaju `Promise<ChangeProblem | "busy" | null>`. Snapshot je `{ budget
 `message = { id; kind: "added" | "changed" | "removed" | "plan" | "expense-gone" | "not-undone"; expense?; plannedKm?; canUndo } | null`,
 `movement = { id; direction: "in" | "back"; category; amountKm } | null`. `BudgetApi` ima `read`, `adder()`, `update`, `remove`, `setPlan`.
 
-- [ ] Testovi koji padaju: jedna po jedna (druga je `"busy"`); `movement` tek poslije potvrde; "Poništi" za upis, izmjenu, brisanje i plan; dva klika na "Poništi" su jedno; ponovni upis poslije brisanja
+- [x] Testovi koji padaju: jedna po jedna (druga je `"busy"`); `movement` tek poslije potvrde; "Poništi" za upis, izmjenu, brisanje i plan; dva klika na "Poništi" su jedno; ponovni upis poslije brisanja
   ide kroz `adder`; izgubljen odgovor ne upiše dvaput; `expense-not-found` pročita budžet i javi `expense-gone`; `day-not-found` pročita budžet i ostavi formu; neuspjelo "Poništi" može ponovo.
 
 ### 2b: Forme
@@ -155,11 +155,11 @@ Izmjene vraćaju `Promise<ChangeProblem | "busy" | null>`. Snapshot je `{ budget
 **Interfaces:** `ExpenseForm({ trip, expense?, category, onCategory, chooseCategory, onDraft?, save, remove, onCancel })`, gdje `trip` daje dane i "danas", `chooseCategory` crta pet dugmadi (Pregled), a bez njega
 kategoriju određuje traka; `PlanForm({ budget, onDraft?, save, onCancel })`.
 
-- [ ] Iznos, dan (`<select>`, `appearance: base-select` gdje postoji), opis, "Upiši", "Odustani", "Obriši trošak" bez potvrde. Plan sa ±50 i rečenicom.
-- [ ] Forma na Pregledu radi kao i prije, sa danom.
-- [ ] Ostalo što druge stranice uvoze iz `trips/[id]/budget/` radi i poslije selidbe: `FormProblem` (`share-dialog`, `add-stay-cost`), `KmField`, `kmErrorText` i `useSending`
+- [x] Iznos, dan (`<select>`, `appearance: base-select` gdje postoji), opis, "Upiši", "Odustani", "Obriši trošak" bez potvrde. Plan sa ±50 i rečenicom.
+- [x] Forma na Pregledu radi kao i prije, sa danom.
+- [x] Ostalo što druge stranice uvoze iz `trips/[id]/budget/` radi i poslije selidbe: `FormProblem` (`share-dialog`, `add-stay-cost`), `KmField`, `kmErrorText` i `useSending`
   (`add-stay-cost`).
-- [ ] Kategorija "Smještaj" je na EN "Stays", i u trakama i u formama i na Pregledu.
+- [x] Kategorija "Smještaj" je na EN "Stays", i u trakama i u formama i na Pregledu.
 
 ### 2c: Stranica bez kretanja
 
@@ -167,9 +167,9 @@ kategoriju određuje traka; `PlanForm({ budget, onDraft?, save, onCancel })`.
 `budget.module.css`, `trips/[id]/budget/page.tsx`; Create `lib/budget-scene.ts` (ivica fotografije, mjere po širini) sa testom; Delete stara ruta `app/trips/[id]/budget/`; Modify `i18n.ts`;
 Test `budget-style.test.mjs` (nova putanja), `budget-scene.test.mjs`.
 
-- [ ] Test stila koji pada: isti prelom u CSS-u i `WIDE_QUERY`; isti razmak iznosa od ivice u CSS-u i `amountInset`; svako kretanje staje uz `prefers-reduced-motion`; 44 px; dug naziv se prelomi, iznos nikad.
-- [ ] Sva stanja iz speca: učitavanje, greška, nema putovanja, istekla sesija, bez plana, bez troškova, preko plana, tačno potrošen, bez fotografije. BS i EN, "Uz EUR".
-- [ ] Pet traka stane u 765 px visine na 1440 px širine, i u 640 px. Ispod 380 px širine iznosi u trakama nemaju "KM".
+- [x] Test stila koji pada: isti prelom u CSS-u i `WIDE_QUERY`; isti razmak iznosa od ivice u CSS-u i `amountInset`; svako kretanje staje uz `prefers-reduced-motion`; 44 px; dug naziv se prelomi, iznos nikad.
+- [x] Sva stanja iz speca: učitavanje, greška, nema putovanja, istekla sesija, bez plana, bez troškova, preko plana, tačno potrošen, bez fotografije. BS i EN, "Uz EUR".
+- [x] Pet traka stane u 765 px visine na 1440 px širine, i u 640 px. Ispod 380 px širine iznosi u trakama nemaju "KM".
 
 ### 2d: Crtež i kretanje
 
@@ -177,16 +177,17 @@ Test `budget-style.test.mjs` (nova putanja), `budget-scene.test.mjs`.
 
 **Interfaces:** `createBudgetDrawing(root, { still })` → `{ show(figure, options), draft(draft | null), pour(movement, onHit), stir(x), resize(), destroy() }`; `show` prima i `k` (0 `/budget`, 1 putovanje).
 
-- [ ] Ulazak, odbrojavanje, voda, trake, forma u traci, mlaz, kapi, prstenovi, smirivanje; opruge i trajanja iz speca. Kako se pravila iz `budget-number.ts` i
+- [x] Ulazak, odbrojavanje, voda, trake, forma u traci, mlaz, kapi, prstenovi, smirivanje; opruge i trajanja iz speca. Kako se pravila iz `budget-number.ts` i
   `budget-bands.ts` slažu u jednu sliku pokazuje `budzet-prototip/work/pravila.mjs`.
-- [ ] Širine naziva i iznosa se mjere kad se promijene raspored, jezik ili iznosi, nikad u kadru. Prikazani iznos ne ide ispod nule (`layDigits` ne zna minus).
-- [ ] Bez kadrova kad ništa ne miče (provjera brojačem kadrova). Rad po kadru do 4 ms, i do 8 ms uz četiri puta sporiji procesor.
+- [x] Širine naziva i iznosa se mjere kad se promijene raspored, jezik ili iznosi, nikad u kadru. Prikazani iznos ne ide ispod nule (`layDigits` ne zna minus).
+- [x] Bez kadrova kad ništa ne miče (provjera brojačem kadrova). Rad po kadru do 4 ms.
+- [ ] Do 8 ms uz četiri puta sporiji procesor. Izmjereno u produkcijskoj verziji: medijana 7,8 do 8,7 ms, a najsporijih 5 % kadrova preko 16 ms.
 
 ### 2e: Pregledač
 
-- [ ] 1440 × 900, 1440 × 765, 1366 × 640, 1920 × 1080, 1024, 900, 768, 430, 390 i 360 px; BS i EN; miš, tastatura, dodir; `prefers-reduced-motion`; zumiran tekst 200 %; poređenje sa slikama u `budzet-prototip/slike/`.
-- [ ] Upis, izmjena, brisanje, plan i svako "Poništi" sa sporim i prekinutim serverom.
-- [ ] Sve provjere iz `AGENTS.md`. Korisniku: šta da pogleda, šta nije provjereno i rečenica za sesiju 3. Ispravke koje da idu odmah.
+- [x] 1440 × 900, 1440 × 765, 1366 × 640, 1920 × 1080, 1024, 900, 768, 430, 390 i 360 px; BS i EN; miš, tastatura, dodir; `prefers-reduced-motion`; zumiran tekst 200 %; poređenje sa slikama u `budzet-prototip/slike/`.
+- [x] Upis, izmjena, brisanje, plan i svako "Poništi" sa sporim i prekinutim serverom.
+- [x] Sve provjere iz `AGENTS.md`. Korisniku: šta da pogleda, šta nije provjereno i rečenica za sesiju 3. Ispravke koje da idu odmah.
 
 ## Task 3: Svi budžeti i ostalo (sesija 3)
 
@@ -195,27 +196,27 @@ Test `budget-style.test.mjs` (nova putanja), `budget-scene.test.mjs`.
 **Files:** Create `app/(budget)/all-budgets.tsx`, `trip-rows.tsx`, `lib/budget-rows.ts` (visine redova, redoslijed, riječi stanja) sa testom, `budget/page.tsx`; Delete `app/budget/`; Modify `budget-scene.tsx`, `lib/budget-store.ts`,
 `i18n.ts`.
 
-- [ ] Testovi koji padaju: prvi red se smanji koliko drugi naraste, pa je visina liste ista; redoslijed iz `groupTrips`; "danas", "sutra", "za 53 dana"; odgovor izmjene zamijeni red i zadrži `updatedAt`.
-- [ ] Fotografije kao linkovi, miš i fokus pokazuju putovanje desno, ljepljiva desna strana za dugu listu, telefon, prazno stanje, 1, 6 i 50 putovanja.
+- [x] Testovi koji padaju: prvi red se smanji koliko drugi naraste, pa je visina liste ista; redoslijed iz `groupTrips`; "danas", "sutra", "za 53 dana"; odgovor izmjene zamijeni red i zadrži `updatedAt`.
+- [x] Fotografije kao linkovi, miš i fokus pokazuju putovanje desno, ljepljiva desna strana za dugu listu, telefon, prazno stanje, 1, 6 i 50 putovanja.
 
 ### 3b: Prelaz
 
-- [ ] Izabrana fotografija se otvori u stranicu putovanja i nazad, ostali redovi odu, broj i trake pređu na novo mjesto (mjere se staro i novo mjesto, kreće se kroz `transform`). Prvo pročitati vodič za Next navigaciju.
-- [ ] Nazad i naprijed u pregledaču, brzi klikovi, otvaranje u novom tabu, direktna adresa, `prefers-reduced-motion`.
+- [x] Izabrana fotografija se otvori u stranicu putovanja i nazad, ostali redovi odu, broj i trake pređu na novo mjesto (mjere se staro i novo mjesto, kreće se kroz `transform`). Prvo pročitati vodič za Next navigaciju.
+- [x] Nazad i naprijed u pregledaču, brzi klikovi, otvaranje u novom tabu, direktna adresa, `prefers-reduced-motion`.
 
 ### 3c: Pregled i stranica putovanja
 
 **Files:** Modify `dashboard/trip-dialogs.tsx`, `dashboard/open-trip.tsx`, `trips/[id]/trip-budget-line.tsx`, `components/trips/day-bridge.tsx`; Delete `components/budget/bridge-gauge.tsx` sa stilom, a iz `lib/bridge-gauge.ts` sve osim
 onoga što treba mostu na Pregledu.
 
-- [ ] Red "Budžet" na stranici putovanja: ostatak, tanka traka po kategorijama i link. Most na Pregledu ostaje isti.
-- [ ] Bez neiskorištenih tekstova, stilova i komponenti. `useShowEur` ostaje (koriste ga i `stay-board` i `stay-detail`), kao i `waterShare` za most na Pregledu.
+- [x] Red "Budžet" na stranici putovanja: ostatak, tanka traka po kategorijama i link. Most na Pregledu ostaje isti.
+- [x] Bez neiskorištenih tekstova, stilova i komponenti. `useShowEur` ostaje (koriste ga i `stay-board` i `stay-detail`), kao i `waterShare` za most na Pregledu.
 
 ### 3d: Završetak
 
-- [ ] `AGENTS.md` (budžet, dizajn, izuzetak za sabiranje na klijentu), `README.md`, `ROADMAP.md`; stari spec dobija napomenu da ga je izgled iz ovog zamijenio.
-- [ ] Pregled cijelog koda grane (`/code-review`), ispravke, sve provjere iz `AGENTS.md`, pregledač kao u 2e na obje stranice i na Pregledu.
-- [ ] Testni nalozi iz razvojne baze (`budzet.*@example.com`): pitati korisnika da li da se obrišu.
+- [x] `AGENTS.md` (budžet, dizajn, izuzetak za sabiranje na klijentu), `README.md`, `ROADMAP.md`; stari spec dobija napomenu da ga je izgled iz ovog zamijenio.
+- [x] Pregled cijelog koda grane (`/code-review`), ispravke, sve provjere iz `AGENTS.md`, pregledač kao u 2e na obje stranice i na Pregledu.
+- [x] Testni nalozi iz razvojne baze (`budzet.*@example.com`): pitati korisnika da li da se obrišu.
 
 ## Rad u pregledaču
 

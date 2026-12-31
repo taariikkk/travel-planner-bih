@@ -555,6 +555,17 @@ pa zadnje mijenjano bez datuma, a kad ima više putovanja, bira se jezičcima.
 - Podaci dolaze iz `GET /api/dashboard` (samo baza, bez vanjskih servisa). Vrijeme za izabrani dan ide kroz postojeći
   `GET /api/weather`. Stranica ne koristi Mapbox.
 
+## Napomene za Budžet
+
+`/budget` pokazuje sva putovanja, svako kao traku svoje fotografije, a `/trips/[id]/budget` jedno. Klik na fotografiju je otvori u
+stranicu putovanja, a "nazad" je vrati među ostale.
+
+- **Broj je ono što je ostalo**, a voda u ciframa je udio plana koji je ostao. Bez plana piše koliko je potrošeno, a preko plana koliko je pređen.
+- **Svaka kategorija je traka** dugačka koliko je na nju otišlo. Na njoj se vide troškovi i u njoj se upisuje novi, uz dan putovanja ako ga korisnik izabere.
+- **Novac se ne prikazuje kao upisan dok ga server ne potvrdi.** Tada se prelije iz broja u traku. Svaka izmjena se osam sekundi može poništiti.
+- **"Dan po dan"** pokazuje na šta je otišao koji dan. Dan uz trošak dodaje migracija `AddExpenseDay`.
+- Iznosi su u KM, a "Uz EUR" dodaje prikaz po fiksnom kursu. Uz `prefers-reduced-motion` sve odmah stoji na svom mjestu.
+
 ## Napomene za dijeljenje putovanja
 
 Dugme "Podijeli" na Pregledu i na stranici putovanja pravi link `/share/{token}`. Ko ga ima, vidi putovanje bez prijave

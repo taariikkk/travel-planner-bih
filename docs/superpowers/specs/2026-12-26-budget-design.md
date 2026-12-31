@@ -2,6 +2,9 @@
 
 Datum: 2026-12-26. Plan izvođenja: `docs/superpowers/plans/2026-12-26-budget.md`.
 
+> **Izgled iz ovog dokumenta više ne važi.** Zamijenio ga je "Broj" (`2026-12-31-budget-number-design.md`): vodostaj pod mostom je ostao samo na
+> Pregledu. Pravila novca, API i odluke korisnika odavde i dalje važe, uz dan troška iz novog dokumenta.
+
 ## Cilj
 
 Korisnik za svako putovanje upiše troškove u KM, vidi zbir po kategorijama i koliko mu je ostalo od planiranog iznosa,

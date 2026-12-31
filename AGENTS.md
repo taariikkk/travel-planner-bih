@@ -200,10 +200,10 @@ Pravila putovanja, itinerera, noći, ruta i mape: `docs/agents/trips.md`. Uvijek
 
 ## Budžet
 
-Pravila budžeta i stanje redizajna "Broj" (u toku, grana `redesign/budget`): `docs/agents/budget.md`. Uvijek važi:
+Pravila budžeta i dizajna "Broj": `docs/agents/budget.md`. Uvijek važi:
 
 - Novac je `decimal` u KM, bez treće decimale. EUR se samo prikazuje i nikad se ne upisuje.
-- Pravila žive u entitetima. AI alat `add_expense` ide kroz `IBudgetService`. Klijent ne sabira novac.
+- Pravila žive u entitetima. AI alat `add_expense` ide kroz `IBudgetService`. Klijent ne sabira novac, osim jednog dana i svih putovanja zajedno (`sumKm`).
 
 ## Pregled (dashboard) i dijeljenje
 

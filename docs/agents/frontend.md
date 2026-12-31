@@ -29,7 +29,7 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Paleta: duboka šumska noć `#10211d` (pozadina) sa tonskim nijansama za dubinu
   sekcija (`#0b1815` dublja, `#152924` i `#1c332d` izdignute površine), krečnjak
   `#ece6da` (tekst), kamen `#a89f8c` (sekundarni tekst), i **jedna** akcentna
-  boja: Neretva žad `#5dc1ac` (jedini izuzetak su Preporuke, vidi ispod). Nema bijelih/krem sekcija na novim ekranima;
+  boja: Neretva žad `#5dc1ac` (izuzeci su Preporuke i budžet, vidi ispod). Nema bijelih/krem sekcija na novim ekranima;
   razlika između sekcija se gradi tonom noći i blagim žad sjajem.
 - Tipografija: Fraunces za naslove (krupno, usko, kurziv za cijele redove, ne za
   pojedinačne riječi), Inter za tekst. Bez novih fontova. Nazivi voda na kartama
@@ -66,7 +66,7 @@ kamenih mostova, kinematski i fotografski vođeno.
 - Preporuke (`app/recommendations/`, opis u `docs/superpowers/specs/2026-12-29-recommendations-streams-design.md`): bez hera i bez koraka. Naslov
   je rečenica koju korisnik piše izborom ("Vuku me rijeka i vino."), a ispod je devet krajolika od planine do mora, na početku svi skupljeni.
   Svaka promjena odmah traži mjesta (`lib/live-results.ts`), a stara ostaju dok nova ne stignu. Izbor i otvoreno mjesto stoje u adresi
-  (`lib/recommendation-choice.ts`), a profil se ne mijenja. Ovo je **jedini ekran sa više boja**: svako interesovanje ima svoju, uvijek uz svoj
+  (`lib/recommendation-choice.ts`), a profil se ne mijenja. Više boja imaju samo ovaj ekran i budžet: svako interesovanje ima svoju, uvijek uz svoj
   naziv (`interest-photos.ts`). Nema ni motiva luka ni zajedničkog tona fotografija: krajolike u prirodnoj boji siječe `build-landscapes.mjs`, a
   CSS im gasi filter. Kredit stoji na krajoliku, a linkovi na izvor i licencu u listi na dnu, jer link ne smije biti u dugmetu.
 - Mjesta na Preporukama (`places.tsx`): od svakog izabranog krajolika teče tok njegove boje do fotografije otvorenog mjesta. Od 900 px je lista
@@ -87,7 +87,8 @@ kamenih mostova, kinematski i fotografski vođeno.
   objekata i najniža cijena dolaze uz destinaciju, a lista se učitava kad se sekcija približi ekranu.
 - Mapa destinacije je noćni Mapbox Standard u Tok paleti, a satelit je na zahtjev. Oporavak od 429 i grešaka tokena je u `map-recovery.ts`: satelit tiho pada na noćnu mapu, a prekidač odbrojava. Nema bannera.
 - Itinerer (`app/trips/[id]/`): od 960 px zaglavlje i dani stoje lijevo, a mapa dana desno; na uspravnom tabletu mapa je usidrena pri dnu, a na telefonu se otvara dugmetom "Mapa" preko cijelog ekrana. Pribadače nose iste brojeve i boju kao lista (žad), a ono što se gleda je krečnjak i u listi i na mapi. Upozorenje uz rutu, Mapbox logo i izvori ostaju vidljivi. Dan sa datumom ispod naslova ima traku neba od 04:00 do 24:00 (`day-light.tsx`): stavke stoje u njoj, vremena izlaska i zalaska ispod nje, a "sada" samo danas. Dnevne boje neba stoje samo u toj traci i ispod mosta na Pregledu (`/dashboard`).
-- Budžet (`app/trips/[id]/budget/`, pregled u `app/budget/`): glavni prikaz je vodostaj pod mostom (`components/budget/bridge-gauge.tsx`, geometrija u `lib/bridge-gauge.ts`). Tjeme luka je plan, voda je potrošeno; bez plana je luk isprekidan i suh, a preko plana voda pređe kamen. Voda miruje i pri učitavanju, a pomjeri se samo kad se iznos promijeni. Tik ispod i tik iznad plana crtež se drži malo dalje od tjemena, da se vidi na kojoj je strani, a tačan broj nosi tekst. Crtež je `aria-hidden`. Trake kategorija su jedne boje (žad), uz naziv, postotak i iznos.
+- Budžet (`app/(budget)/`) je "Broj": šta je ostalo piše veliko sa vodom u ciframa, a ispod je po jedna traka za svaku kategoriju, u njenoj boji i sa nazivom. Lijevo je fotografija: na stranici putovanja njegova, a na `/budget` po jedna za svako putovanje, i klik je otvori u stranicu tog putovanja. Detalji su u `budget.md`.
+- Boje kategorija (`CATEGORY_COLORS`) važe samo na budžetu, u formama za trošak i u tankoj traci na stranici putovanja, i stoje uz naziv ili uz iznos.
 - Pregled (`app/dashboard/`): putovanje je most (`components/trips/day-bridge.tsx`, geometrija u `lib/day-bridge.ts`). Luk je dan, prozor u stubu je noć, voda je novac, a žad svjetlo je putnik. Crtež je `aria-hidden`, a tačan broj i radnja uvijek stoje i kao tekst. Ispod mosta su nebo izabranog dana (`day-scene.tsx`, boje u `lib/day-sky.ts`), tri luka sa onim što fali i sačuvana mjesta. Fotografija se završava iznad mosta: voda je nikad ne dodirne. Gdje za kredit nema mjesta, umjesto male fotografije stoji obris BiH sa tačkom (`components/bih-locator.tsx`). Karte su SVG (`places-map.tsx`, natpisi u `lib/map-labels.ts`), bez Mapboxa.
 - Commons slike se traže samo u standardnim širinama (120, 250, 330, 500, 960, 1280, 1920, 3840) kroz `web/app/lib/commons-image.ts`. Nestandardne širine Wikimedia ograničava (429). Unsplash slike destinacija (`images.unsplash.com`) idu kroz isti `photoThumbnail`/`photoLoader` sa parametrom `w` u istim koracima.
 - Kad se od fotografije vidi samo traka, `#xywh=percent:0,50,100,30` na kraju `image.url` kurirane destinacije kaže koji dio mora ostati vidljiv (most, minaret). Čita ga `photoFocus()`, a fragment ne odlazi na server. Bez njega je to horizont, malo iznad sredine.

@@ -308,8 +308,10 @@ Izbačeno iz MVP-a: rute do graničnih gradova (Dubrovnik, Split, Beograd) idu u
 - [x] `Expense` CRUD endpoint-i, sve u KM, uz opcioni planirani budžet putovanja
 - [x] Endpoint koji vraća zbir po kategorijama (smještaj, hrana, prevoz, aktivnosti, ostalo)
 - [x] Frontend: prikaz budžeta sa opcionim EUR prikazom (fiksni kurs 1,95583)
-- [x] Budžet putovanja (`/trips/[id]/budget`): vodostaj pod mostom, kategorije, troškovi, plan
-- [x] Pregled budžeta svih putovanja (`/budget`) i red sa budžetom na stranici putovanja
+- [x] Budžet putovanja (`/trips/[id]/budget`), pregled svih (`/budget`) i red sa budžetom na stranici putovanja
+- [x] Redizajn "Broj" (dizajn: `docs/superpowers/specs/2026-12-31-budget-number-design.md`): veliki broj sa vodom, traka za
+      svaku kategoriju, "Dan po dan", dan uz trošak, "Poništi" za svaku izmjenu i prelaz između dvije stranice
+- [ ] Pregled budžeta na pravom telefonu: dodir, tastatura i brzina
 
 ### Smještaj
 Dizajn: `docs/superpowers/specs/2026-12-26-accommodation-design.md`.
