@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BUDGET_LIMITS, categoryShares, createExpenseAdder, EXPENSE_CATEGORIES, findAdded, parseKm, perPerson, planState, toEur } from "./budget.ts";
-import { formatAmount, formatEur, formatKm, formatPlanUse, text } from "./i18n.ts";
+import {
+  BUDGET_LIMITS, budgetFigure, categoryShares, createExpenseAdder, daysToSpend, EXPENSE_CATEGORIES, expenseDays, findAdded, parseKm, perDay, perPerson, planState,
+  sumKm, todayIn, toEur,
+} from "./budget.ts";
+import { formatAmount, formatEur, formatKm, formatPlanUse, numberFormat, text } from "./i18n.ts";
 
 const MAX = BUDGET_LIMITS.amountKm;
 const value = (input) => {
@@ -51,6 +54,62 @@ test("says how the spending stands against the plan", () => {
   assert.deepEqual(planState(0.3, 0.1), { kind: "left", amountKm: 0.2 });
 });
 
+test("the figure is what is left, what was spent without a plan, or what is over it", () => {
+  assert.deepEqual(budgetFigure(1400, 447.7), { kind: "left", amountKm: 952.3, level: 952.3 / 1400 });
+  assert.deepEqual(budgetFigure(380, 410), { kind: "over", amountKm: 30, level: 0 });
+  assert.deepEqual(budgetFigure(800, 800), { kind: "spent", amountKm: 0, level: 0 });
+  assert.deepEqual(budgetFigure(null, 268.4), { kind: "none", amountKm: 268.4, level: 0 });
+  assert.deepEqual(budgetFigure(null, 0), { kind: "none", amountKm: 0, level: 0 });
+});
+
+test("a full plan fills the digits, and the last fening still shows", () => {
+  assert.equal(budgetFigure(900, 0).level, 1);
+  assert.equal(budgetFigure(1_000_000, 999_999.99).level, 0.05);
+  assert.equal(budgetFigure(100, 90).level, 0.1);
+});
+
+const UNDER_WAY = { kind: "current", currentDay: 4 };
+const AHEAD = { kind: "upcoming", daysUntil: 53, monthsUntil: null };
+
+test("what is left is spread over the days that are still to come, today included", () => {
+  assert.equal(daysToSpend(UNDER_WAY, 7), 4);
+  assert.equal(daysToSpend({ kind: "current", currentDay: 7 }, 7), 1);
+  for (const timing of [AHEAD, { kind: "undated" }]) assert.equal(daysToSpend(timing, 7), 7);
+  assert.equal(daysToSpend({ kind: "past" }, 7), 0);
+});
+
+test("the amount for a day is rounded down, so that all the days together never pass what is left", () => {
+  assert.equal(perDay(447.7, 4), 111.92);
+  assert.equal(perDay(100, 3), 33.33);
+  assert.equal(perDay(0.29, 29), 0.01);
+  // One day has all of it, and a trip that is over has none.
+  for (const days of [1, 0]) assert.equal(perDay(447.7, days), null);
+});
+
+test("amounts are added without the drift of decimals", () => {
+  assert.equal(sumKm([0.1, 0.2]), 0.3);
+  assert.equal(sumKm([]), 0);
+  assert.equal(sumKm(Array(500).fill(0.07)), 35);
+});
+
+test("expenses stand by day, the oldest first, and those of the whole trip before all", () => {
+  const spent = (id, dayNumber, amountKm) => ({ id, dayNumber, amountKm, category: "food", description: null, createdAt: "" });
+  // Newest first, as the server answers.
+  const expenses = [spent("e", 2, 0.2), spent("d", null, 270), spent("c", 6, 40), spent("b", 2, 0.1), spent("a", null, 82)];
+  const shown = (days) => days.map(({ dayNumber, today, totalKm, expenses: own }) => [dayNumber, today, totalKm, own.map(({ id }) => id).join("")]);
+
+  assert.deepEqual(shown(expenseDays(expenses, AHEAD)), [[null, false, 352, "ad"], [2, false, 0.3, "be"], [6, false, 40, "c"]]);
+  // Today is there also without expenses, to be written into.
+  assert.deepEqual(shown(expenseDays(expenses, UNDER_WAY)), [[null, false, 352, "ad"], [2, false, 0.3, "be"], [4, true, 0, ""], [6, false, 40, "c"]]);
+  assert.deepEqual(shown(expenseDays(expenses, { kind: "current", currentDay: 2 })).map(([dayNumber, today]) => [dayNumber, today]), [[null, false], [2, true], [6, false]]);
+  assert.deepEqual(expenseDays([], AHEAD), []);
+});
+
+test("a new expense starts on the day that is today", () => {
+  assert.equal(todayIn(UNDER_WAY), 4);
+  for (const timing of [AHEAD, { kind: "undated" }, { kind: "past" }]) assert.equal(todayIn(timing), null);
+});
+
 test("the shares of the categories add up to 100", () => {
   const percents = (...amounts) => categoryShares(EXPENSE_CATEGORIES.map((category, index) => ({ category, amountKm: amounts[index] }))).map((share) => share.percent);
   assert.deepEqual(percents(240, 112.4, 60, 0, 0), [58, 27, 15, 0, 0]);
@@ -76,18 +135,18 @@ test("the amount per person is there only for more than one traveller", () => {
 });
 
 test("finds an expense that was saved although its answer was lost", () => {
-  const lunch = { category: "food", amountKm: 24, description: null };
+  const lunch = { category: "food", amountKm: 24, description: null, dayNumber: 1 };
   const saved = (id, over) => ({ id, ...lunch, createdAt: "", ...over });
   const before = [saved("old")];
   assert.equal(findAdded(before, [saved("new"), saved("old")], lunch)?.id, "new");
-  // The same lunch from yesterday is not the one that was just sent, and neither is what another tab added.
+  // The same lunch added before is not the one that was just sent, and neither is what another tab added.
   assert.equal(findAdded(before, before, lunch), null);
-  for (const other of [{ amountKm: 24.5 }, { category: "other" }, { description: "Kafa" }]) assert.equal(findAdded(before, [saved("new", other), saved("old")], lunch), null);
+  for (const other of [{ amountKm: 24.5 }, { category: "other" }, { description: "Kafa" }, { dayNumber: 2 }, { dayNumber: null }]) assert.equal(findAdded(before, [saved("new", other), saved("old")], lunch), null);
 });
 
 /* ---------- Adding: the one change that must not reach the server twice ---------- */
 
-const HOTEL = { category: "accommodation", amountKm: 355.5, description: "Hotel Story, 3 noći" };
+const HOTEL = { category: "accommodation", amountKm: 355.5, description: "Hotel Story, 3 noći", dayNumber: null };
 const LONGER = { ...HOTEL, amountKm: 474, description: "Hotel Story, 4 noći" };
 const LOST = { ok: false, problem: { kind: "unknown" } };
 
@@ -204,6 +263,15 @@ test("a form that says something else by now changes the expense that got throug
   assert.deepEqual(added(), [[474, LONGER.description]]);
 });
 
+test("an expense that got through is moved to the day that was chosen since", async () => {
+  const { api, calls } = server("lost", "lost");
+  const add = createExpenseAdder(api);
+  await add(HOTEL, OLD);
+  const result = await add({ ...HOTEL, dayNumber: 2 }, OLD);
+  assert.deepEqual(result.data.expenses.map(({ id, dayNumber }) => [id, dayNumber]), [["new1", 2], ["old", null]]);
+  assert.deepEqual(calls, ["send", "read", "read", "update"]);
+});
+
 test("the expense that got through is handed over when changing it fails, and stays the one that is changed", async () => {
   const { api, calls, added } = server("lost", "lost", "answered", "unsent");
   const add = createExpenseAdder(api);
@@ -244,6 +312,11 @@ test("writes amounts in each language", () => {
   assert.equal(formatEur(toEur(800), "bs"), "409,03 €");
   assert.equal(formatEur(toEur(2500), "bs"), "1.278,23 €");
   assert.equal(formatEur(toEur(2500), "en"), "€1,278.23");
+});
+
+test("asks no browser for Bosnian numbers", () => {
+  // Chrome and Edge say that they know Bosnian and then write 1,250.50. Node does know it, so the amounts above cannot tell.
+  assert.doesNotMatch(numberFormat("bs").resolvedOptions().locale, /^bs/);
 });
 
 test("an amount written into the form is read back unchanged", () => {

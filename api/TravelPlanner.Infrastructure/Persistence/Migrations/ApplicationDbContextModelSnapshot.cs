@@ -397,10 +397,15 @@ namespace TravelPlanner.Api.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<Guid?>("TripDayId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TripDayId");
 
                     b.HasIndex("TripId");
 
@@ -914,6 +919,11 @@ namespace TravelPlanner.Api.Migrations
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.Expense", b =>
                 {
+                    b.HasOne("TravelPlanner.Api.Domain.Entities.TripDay", "TripDay")
+                        .WithMany()
+                        .HasForeignKey("TripDayId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("TravelPlanner.Api.Domain.Entities.Trip", "Trip")
                         .WithMany("Expenses")
                         .HasForeignKey("TripId")
@@ -921,6 +931,8 @@ namespace TravelPlanner.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Trip");
+
+                    b.Navigation("TripDay");
                 });
 
             modelBuilder.Entity("TravelPlanner.Api.Domain.Entities.ItineraryItem", b =>

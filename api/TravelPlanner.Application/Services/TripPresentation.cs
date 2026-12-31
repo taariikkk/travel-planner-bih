@@ -31,6 +31,9 @@ internal static class TripPresentation
     /// <summary>The mode as the API writes it.</summary>
     internal static string ModeName(TravelMode mode) => mode == TravelMode.Walk ? Walk : Drive;
 
+    /// <summary>The destination whose photo stands for the trip; null when it has none.</summary>
+    public static TripDestinationResponse? FirstDestination(Trip trip) => Destinations(trip).FirstOrDefault();
+
     // Two destinations added at the same moment share a position until the next change of the trip; the id keeps them in one order.
     private static List<TripDestinationResponse> Destinations(Trip trip) =>
         trip.Destinations.OrderBy(link => link.Position).ThenBy(link => link.DestinationId).Select(link => ToDestination(link.Destination)).ToList();

@@ -5,8 +5,9 @@ namespace TravelPlanner.Application.Interfaces;
 /// <summary>
 /// What the user plans to spend and has spent on their trips, in KM. A null result means the trip does not exist or is
 /// not the user's, and every change answers with the whole budget, so that no client has to add up money itself.
-/// Invalid input throws <see cref="System.ComponentModel.DataAnnotations.ValidationException"/>, and an expense that is
-/// not on the trip throws <see cref="Exceptions.UnknownExpenseException"/>.
+/// Invalid input throws <see cref="System.ComponentModel.DataAnnotations.ValidationException"/>, an expense that is
+/// not on the trip <see cref="Exceptions.UnknownExpenseException"/>, and a day that the trip does not have
+/// <see cref="Exceptions.UnknownTripDayException"/>.
 /// </summary>
 public interface IBudgetService
 {

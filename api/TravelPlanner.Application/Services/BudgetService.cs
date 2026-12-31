@@ -12,8 +12,12 @@ namespace TravelPlanner.Application.Services;
 /// </summary>
 public sealed class BudgetService(IExpenseRepository expenses, ITripRepository trips, TimeProvider clock) : IBudgetService
 {
-    public Task<IReadOnlyList<TripBudgetSummaryResponse>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
-        expenses.ListTotalsAsync(userId, cancellationToken);
+    public async Task<IReadOnlyList<TripBudgetSummaryResponse>> ListAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var owned = await trips.ListForUserAsync(userId, cancellationToken);
+        var sums = (await expenses.SumByCategoryAsync(userId, cancellationToken)).ToLookup(sum => sum.TripId);
+        return owned.Select(trip => ToSummary(trip, ByCategory(sums[trip.Id].Select(sum => (sum.Category, sum.AmountKm))))).ToList();
+    }
 
     public async Task<TripBudgetResponse?> GetAsync(Guid userId, Guid tripId, CancellationToken cancellationToken) =>
         await expenses.GetTripAsync(tripId, userId, cancellationToken) is { } trip ? ToResponse(trip) : null;
@@ -50,10 +54,12 @@ public sealed class BudgetService(IExpenseRepository expenses, ITripRepository t
         if (count >= Expense.MaxPerTrip)
             throw new ExpenseLimitException();
 
-        var expense = Expense.Create(tripId, category, amount, request.Description, clock.GetUtcNow());
-        return await expenses.AddAsync(expense, cancellationToken)
-            ? await GetAsync(userId, tripId, cancellationToken)
-            : null;
+        var day = await FindDayAsync(userId, tripId, request.DayNumber, cancellationToken);
+        var added = await expenses.AddAsync(
+            Expense.Create(tripId, category, amount, request.Description, clock.GetUtcNow(), day), cancellationToken);
+        var budget = await GetAsync(userId, tripId, cancellationToken);
+        // Not added although the trip is still here: its day went meanwhile.
+        return added || budget is null ? budget : throw new UnknownTripDayException();
     }
 
     public async Task<TripBudgetResponse?> UpdateExpenseAsync(
@@ -61,7 +67,7 @@ public sealed class BudgetService(IExpenseRepository expenses, ITripRepository t
     {
         var (category, amount) = Validate(request);
         var expense = await expenses.FindForUpdateAsync(tripId, expenseId, userId, cancellationToken);
-        expense?.Update(category, amount, request.Description);
+        expense?.Update(category, amount, request.Description, await FindDayAsync(userId, tripId, request.DayNumber, cancellationToken));
         var saved = expense is not null && await expenses.SaveChangesAsync(cancellationToken);
         return await AnswerAsync(userId, tripId, expenseFound: saved, cancellationToken);
     }
@@ -78,6 +84,11 @@ public sealed class BudgetService(IExpenseRepository expenses, ITripRepository t
         var budget = await GetAsync(userId, tripId, cancellationToken);
         return budget is null || expenseFound ? budget : throw new UnknownExpenseException();
     }
+
+    private async Task<Guid?> FindDayAsync(Guid userId, Guid tripId, int? dayNumber, CancellationToken cancellationToken) =>
+        dayNumber is not { } number
+            ? null
+            : await expenses.FindDayIdAsync(tripId, number, userId, cancellationToken) ?? throw new UnknownTripDayException();
 
     private static (ExpenseCategory Category, decimal AmountKm) Validate(ExpenseRequest request)
     {
@@ -98,19 +109,29 @@ public sealed class BudgetService(IExpenseRepository expenses, ITripRepository t
             throw new ValidationException(FormattableString.Invariant($"An amount is 0.01 to {max:0} KM, with at most two decimals."));
     }
 
-    private static TripBudgetResponse ToResponse(Trip trip) => new(
-        trip.Id, trip.Title, trip.StartDate, trip.EndDate, trip.DayCount, trip.Travelers,
-        trip.PlannedBudgetKM,
-        trip.Expenses.Sum(expense => expense.AmountKM),
-        ExpenseCategories.All
-            .Select(category => new CategoryTotalResponse(
-                ExpenseCategories.NameOf(category),
-                trip.Expenses.Where(expense => expense.Category == category).Sum(expense => expense.AmountKM)))
-            .ToList(),
-        trip.Expenses
-            .OrderByDescending(expense => expense.CreatedAt)
-            .ThenBy(expense => expense.Id)
-            .Select(expense => new ExpenseResponse(
-                expense.Id, ExpenseCategories.NameOf(expense.Category), expense.AmountKM, expense.Description, expense.CreatedAt))
-            .ToList());
+    private static TripBudgetSummaryResponse ToSummary(Trip trip, List<CategoryTotalResponse> byCategory) => new(
+        trip.Id, trip.Title, trip.StartDate, trip.EndDate, trip.DayCount, trip.Travelers, TripPresentation.FirstDestination(trip),
+        trip.PlannedBudgetKM, byCategory.Sum(category => category.AmountKm), byCategory, trip.UpdatedAt);
+
+    private static TripBudgetResponse ToResponse(Trip trip)
+    {
+        var byCategory = ByCategory(trip.Expenses.Select(expense => (expense.Category, expense.AmountKM)));
+        return new(
+            trip.Id, trip.Title, trip.StartDate, trip.EndDate, trip.DayCount, trip.Travelers, TripPresentation.FirstDestination(trip),
+            trip.PlannedBudgetKM, byCategory.Sum(category => category.AmountKm), byCategory,
+            trip.Expenses
+                .OrderByDescending(expense => expense.CreatedAt)
+                .ThenBy(expense => expense.Id)
+                .Select(expense => new ExpenseResponse(
+                    expense.Id, ExpenseCategories.NameOf(expense.Category), expense.AmountKM, expense.Description,
+                    expense.TripDay?.DayNumber, expense.CreatedAt))
+                .ToList());
+    }
+
+    /// <summary>Every category in its fixed order, also those without expenses.</summary>
+    private static List<CategoryTotalResponse> ByCategory(IEnumerable<(ExpenseCategory Category, decimal AmountKm)> amounts)
+    {
+        var spent = amounts.ToLookup(amount => amount.Category, amount => amount.AmountKm);
+        return ExpenseCategories.All.Select(category => new CategoryTotalResponse(ExpenseCategories.NameOf(category), spent[category].Sum())).ToList();
+    }
 }

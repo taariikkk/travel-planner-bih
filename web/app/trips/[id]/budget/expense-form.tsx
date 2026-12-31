@@ -69,7 +69,7 @@ export function ExpenseForm({ expense, titleId, save, remove, onCancel }: Props)
     clearProblem();
     if (!parsed.ok) return pointOut(amountRef.current);
     if (!category) return pointOut(categoryRef.current);
-    void send(() => save({ category, amountKm: parsed.value, description: description.trim() || null }));
+    void send(() => save({ category, amountKm: parsed.value, description: description.trim() || null, dayNumber: expense?.dayNumber ?? null }));
   }
 
   const messages: Partial<Record<ChangeProblem["kind"], string>> = {

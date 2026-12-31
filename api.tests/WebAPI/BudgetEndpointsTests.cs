@@ -39,10 +39,10 @@ public sealed class BudgetEndpointsTests
         Assert.Equal((800m, 0m), (planned.PlannedKm, planned.TotalKm));
         await OkAsync(client.PostAsJsonAsync($"/api/trips/{trip}/expenses", new { category = "accommodation", amountKm = 240 }));
         var added = await OkAsync(client.PostAsJsonAsync(
-            $"/api/trips/{trip}/expenses", new { category = "food", amountKm = 112.4, description = "Ćevapi" }));
+            $"/api/trips/{trip}/expenses", new { category = "food", amountKm = 112.4, description = "Ćevapi", dayNumber = 2 }));
         Assert.Equal(352.40m, added.TotalKm);
         var food = added.Expenses.Single(expense => expense.Category == "food");
-        Assert.Equal((112.40m, "Ćevapi"), (food.AmountKm, food.Description));
+        Assert.Equal((112.40m, "Ćevapi", 2), (food.AmountKm, food.Description, food.DayNumber));
 
         var changed = await OkAsync(client.PutAsJsonAsync(
             $"/api/trips/{trip}/expenses/{food.Id}", new { category = "transport", amountKm = 60 }));
@@ -54,7 +54,8 @@ public sealed class BudgetEndpointsTests
         Assert.Equal(JsonSerializer.Serialize(removed), JsonSerializer.Serialize(await OkAsync(client.GetAsync($"/api/trips/{trip}/budget"))));
 
         var overview = Assert.Single((await client.GetFromJsonAsync<TripBudgetSummaryResponse[]>("/api/budgets"))!);
-        Assert.Equal((trip, "Hercegovina", 800m, 240m), (overview.TripId, overview.Title, overview.PlannedKm, overview.TotalKm));
+        Assert.Equal((trip, "Hercegovina", 2, 800m, 240m), (overview.TripId, overview.Title, overview.Travelers, overview.PlannedKm, overview.TotalKm));
+        Assert.Equal(removed.ByCategory, overview.ByCategory);
     }
 
     [Fact]
@@ -88,6 +89,7 @@ public sealed class BudgetEndpointsTests
     [InlineData("""{"category":"food","amountKm":12.345}""")]
     [InlineData("""{"category":"taxi","amountKm":10}""")]
     [InlineData("""{"category":1,"amountKm":10}""")]
+    [InlineData("""{"category":"food","amountKm":10,"dayNumber":1.5}""")]
     public async Task An_invalid_expense_is_a_bad_request(string body)
     {
         using var factory = new ApiFactory();
@@ -116,7 +118,7 @@ public sealed class BudgetEndpointsTests
     }
 
     [Fact]
-    public async Task A_missing_expense_and_a_full_trip_are_told_by_their_codes()
+    public async Task A_missing_expense_a_missing_day_and_a_full_trip_are_told_by_their_codes()
     {
         using var factory = new ApiFactory();
         using var client = await factory.SignedInClientAsync();
@@ -126,6 +128,11 @@ public sealed class BudgetEndpointsTests
             client.PutAsJsonAsync($"/api/trips/{trip}/expenses/{Guid.NewGuid()}", Expense()));
         await IsRefusedAsync(HttpStatusCode.NotFound, "expense-not-found",
             client.DeleteAsync($"/api/trips/{trip}/expenses/{Guid.NewGuid()}"));
+
+        var kept = Assert.Single((await OkAsync(client.PostAsJsonAsync($"/api/trips/{trip}/expenses", Expense()))).Expenses).Id;
+        var onDayFour = new { category = "food", amountKm = 10, dayNumber = 4 };
+        await IsRefusedAsync(HttpStatusCode.NotFound, "day-not-found", client.PostAsJsonAsync($"/api/trips/{trip}/expenses", onDayFour));
+        await IsRefusedAsync(HttpStatusCode.NotFound, "day-not-found", client.PutAsJsonAsync($"/api/trips/{trip}/expenses/{kept}", onDayFour));
 
         await factory.FillAsync(trip);
         await IsRefusedAsync(HttpStatusCode.Conflict, "expense-limit", client.PostAsJsonAsync($"/api/trips/{trip}/expenses", Expense()));

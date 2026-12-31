@@ -219,11 +219,16 @@ export function formatBestTime(months: readonly number[] | null | undefined, sea
   return words.inSeasons(joinNames(known.map((season) => words.seasonsIn[season]), language));
 }
 
-/** German writes numbers like Bosnian, for browsers without Bosnian; they would fall back to their own language. */
-const numberLocales: Record<Language, string[]> = { bs: ["bs-BA", "de-DE"], en: ["en-GB"] };
+/**
+ * German writes numbers like Bosnian. Bosnian itself is never asked for: Chrome and Edge say that they know it and then
+ * write "1,250.50", and only Node writes it right, so a test of the text alone would not notice.
+ */
+const numberLocales: Record<Language, string> = { bs: "de-DE", en: "en-GB" };
+export const numberFormat = (language: Language, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(numberLocales[language], options);
+
 const amountFormats = (language: Language) => ({
-  whole: new Intl.NumberFormat(numberLocales[language], { maximumFractionDigits: 0 }),
-  cents: new Intl.NumberFormat(numberLocales[language], { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  whole: numberFormat(language, { maximumFractionDigits: 0 }),
+  cents: numberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 });
 const amountNumbers: Record<Language, ReturnType<typeof amountFormats>> = { bs: amountFormats("bs"), en: amountFormats("en") };
 
@@ -260,7 +265,7 @@ export function formatPlanUse(totalKm: number, plannedKm: number | null, languag
 
 /** A KM (BAM) range per the language: "45–80 KM" in Bosnian, "45–80 BAM" in English. */
 export function formatKmRange(range: { min: number; max: number }, language: Language): string {
-  const number = new Intl.NumberFormat(numberLocales[language], { maximumFractionDigits: 2 });
+  const number = numberFormat(language, { maximumFractionDigits: 2 });
   const amount = range.min === range.max ? number.format(range.max) : `${number.format(range.min)}–${number.format(range.max)}`;
   return `${amount} ${text[language].destinationPage.story.currency}`;
 }

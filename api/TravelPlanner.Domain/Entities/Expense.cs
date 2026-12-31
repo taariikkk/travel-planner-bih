@@ -18,18 +18,26 @@ public sealed class Expense
     public ExpenseCategory Category { get; private set; }
     public decimal AmountKM { get; private set; }
     public string? Description { get; private set; }
+
+    /// <summary>The day of the trip it belongs to; null: none. A trip made shorter drops the day and keeps the money.</summary>
+    public Guid? TripDayId { get; private set; }
+
+    /// <summary>Loaded only for reading, as <see cref="ItineraryItem.Place"/> is.</summary>
+    public TripDay? TripDay { get; set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public Trip Trip { get; private set; } = null!;
 
-    public static Expense Create(Guid tripId, ExpenseCategory category, decimal amountKm, string? description, DateTimeOffset now)
+    /// <summary><paramref name="tripDayId"/> must be a day of the same trip; the caller has looked it up there.</summary>
+    public static Expense Create(
+        Guid tripId, ExpenseCategory category, decimal amountKm, string? description, DateTimeOffset now, Guid? tripDayId = null)
     {
         var expense = new Expense { Id = Guid.NewGuid(), TripId = tripId, CreatedAt = now };
-        expense.Update(category, amountKm, description);
+        expense.Update(category, amountKm, description, tripDayId);
         return expense;
     }
 
-    /// <summary>Replaces every detail; nothing changes when one of them is invalid.</summary>
-    public void Update(ExpenseCategory category, decimal amountKm, string? description)
+    /// <summary>Replaces every detail, also the day; nothing changes when one of them is invalid.</summary>
+    public void Update(ExpenseCategory category, decimal amountKm, string? description, Guid? tripDayId)
     {
         var note = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (!Enum.IsDefined(category))
@@ -42,5 +50,6 @@ public sealed class Expense
         Category = category;
         AmountKM = amountKm;
         Description = note;
+        TripDayId = tripDayId;
     }
 }

@@ -104,7 +104,7 @@ function StayCostForm({ trip, stay, destination, titleId, busyRef, onOther, onGo
       return { kind: "unknown" };
     }
     const result = planned.ok
-      ? await add({ category: "accommodation", amountKm, description: stayDescription(stay.name, parts, BUDGET_LIMITS.descriptionLength) })
+      ? await add({ category: "accommodation", amountKm, description: stayDescription(stay.name, parts, BUDGET_LIMITS.descriptionLength), dayNumber: null })
       : { ok: false as const, problem: { kind: planned.problem } };
     busyRef.current = false;
     if (result.ok) onAdded(trip, amountKm, planned.ok ? planned.nights : null);
