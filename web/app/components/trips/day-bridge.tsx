@@ -2,9 +2,8 @@
 
 import { animate, useReducedMotion } from "motion/react";
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { waterShare } from "../../lib/bridge-gauge";
 import type { BridgeDay } from "../../lib/dashboard";
-import { type BridgeLayout, bridgeLayout, NARROW_SPAN, slosh, type Traveller, travellerX, wallPath, waterLevel, WIDE_FROM } from "../../lib/day-bridge";
+import { type BridgeLayout, bridgeLayout, NARROW_SPAN, slosh, type Traveller, travellerX, wallPath, waterLevel, waterShare, WIDE_FROM } from "../../lib/day-bridge";
 import { formatDayDate, formatDayOfMonth, formatKm, formatLongDay, type Language, text } from "../../lib/i18n";
 import { useLanguage } from "../language-provider";
 import { BridgeBody, type Paints } from "./bridge-body";

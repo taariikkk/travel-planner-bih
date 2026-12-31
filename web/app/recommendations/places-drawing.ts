@@ -8,10 +8,10 @@ import {
   type Bed, bedWidth, CALM, type Course, LINE_Y, listShore, type PhoneCourse, phoneCourses, phoneLead, photoOutline, ribbon, ribbonCourses, riverbed, seenRuns, type Water,
 } from "../lib/ribbon-paths";
 import type { Ground, GroundStore } from "./ground";
-import { all, one, px } from "./parts";
+import { all, one, px } from "../components/tok/parts";
 import { drawPhoneRibbon, drawPhoneRow } from "./phone-places";
 import { type LayerParts, layerParts, ribbonParts, type RowParts, rowParts } from "./place-parts";
-import { createSprings, PIXEL, SHARE, type Spring } from "./springs";
+import { createSprings, PIXEL, SHARE, type Spring } from "../components/tok/springs";
 
 export type PlacesState = {
   /** From the first row; those that are on their way out come last. */

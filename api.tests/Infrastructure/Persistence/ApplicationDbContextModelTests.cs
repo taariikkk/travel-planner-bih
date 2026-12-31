@@ -179,7 +179,10 @@ public sealed class ApplicationDbContextModelTests
         Assert.Equal("character varying(120)", expense.FindProperty(nameof(Expense.Description))!.GetColumnType());
         Assert.True(expense.FindProperty(nameof(Expense.Description))!.IsNullable);
         Assert.Equal("CURRENT_TIMESTAMP", expense.FindProperty(nameof(Expense.CreatedAt))!.GetDefaultValueSql());
-        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(expense.GetForeignKeys()).DeleteBehavior);
+        // A shorter trip drops days, never money.
+        Assert.Equal(
+            [(nameof(Expense.TripDayId), false, DeleteBehavior.SetNull), (nameof(Expense.TripId), true, DeleteBehavior.Cascade)],
+            expense.GetForeignKeys().Select(key => (key.Properties.Single().Name, key.IsRequired, key.DeleteBehavior)).OrderBy(key => key.Name));
         Assert.Equal(
             ["CK_Expense_Amount", "CK_Expense_Category"],
             context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Expense))!.GetCheckConstraints().Select(constraint => constraint.Name).Order());

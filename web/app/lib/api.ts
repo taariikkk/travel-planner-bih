@@ -215,23 +215,23 @@ export type TripRequest = {
 
 export type ExpenseCategory = "accommodation" | "food" | "transport" | "activities" | "other";
 
-export type Expense = { id: string; category: ExpenseCategory; amountKm: number; description: string | null; createdAt: string };
+/** `dayNumber` is null for an expense of the whole trip, such as fuel. */
+export type Expense = { id: string; category: ExpenseCategory; amountKm: number; description: string | null; dayNumber: number | null; createdAt: string };
 
 export type CategoryTotal = { category: ExpenseCategory; amountKm: number };
 
-/** One trip of GET /api/budgets. `plannedKm` is null while the trip has no plan. */
-export type TripBudgetSummary = Pick<TripSummary, "title" | "startDate" | "endDate" | "dayCount" | "updatedAt"> & {
+/** One trip of GET /api/budgets. `plannedKm` is null while the trip has no plan; `byCategory` holds all categories. */
+export type TripBudgetSummary = Pick<TripSummary, "title" | "startDate" | "endDate" | "dayCount" | "travelers" | "updatedAt"> & {
   tripId: string;
+  /** The first one; null while the trip has none. */
+  destination: TripDestination | null;
   plannedKm: number | null;
   totalKm: number;
+  byCategory: CategoryTotal[];
 };
 
-/** GET /api/trips/{id}/budget, also the answer to every change. `byCategory` holds all categories, `expenses` newest first. */
-export type TripBudget = Omit<TripBudgetSummary, "updatedAt"> & {
-  travelers: number;
-  byCategory: CategoryTotal[];
-  expenses: Expense[];
-};
+/** GET /api/trips/{id}/budget, also the answer to every change. `expenses` are newest first. */
+export type TripBudget = Omit<TripBudgetSummary, "updatedAt"> & { expenses: Expense[] };
 
 /** GET /api/dashboard: the trip that matters now, every trip with its money, and what was saved, newest first. */
 export type Dashboard = {
@@ -247,7 +247,7 @@ export type Dashboard = {
 };
 
 /** Body of POST and PUT for one expense. */
-export type ExpenseRequest = { category: ExpenseCategory; amountKm: number; description: string | null };
+export type ExpenseRequest = Pick<Expense, "category" | "amountKm" | "description" | "dayNumber">;
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5138";
 

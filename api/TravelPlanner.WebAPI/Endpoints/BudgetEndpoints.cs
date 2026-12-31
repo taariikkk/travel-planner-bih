@@ -86,6 +86,10 @@ public static class BudgetEndpoints
         {
             return Results.NotFound(new { message = exception.Message, code = "expense-not-found" });
         }
+        catch (UnknownTripDayException exception)
+        {
+            return Results.NotFound(new { message = exception.Message, code = "day-not-found" });
+        }
         catch (ExpenseLimitException exception)
         {
             return Results.Conflict(new { message = exception.Message, code = "expense-limit" });

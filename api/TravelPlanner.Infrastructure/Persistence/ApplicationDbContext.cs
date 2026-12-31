@@ -210,6 +210,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             entity.Property(expense => expense.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasOne(expense => expense.Trip).WithMany(trip => trip.Expenses)
                 .HasForeignKey(expense => expense.TripId).OnDelete(DeleteBehavior.Cascade);
+            // A trip made shorter deletes days, never the money spent on them.
+            entity.HasOne(expense => expense.TripDay).WithMany()
+                .HasForeignKey(expense => expense.TripDayId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<ShareLink>(entity =>

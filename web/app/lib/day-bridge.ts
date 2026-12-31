@@ -148,6 +148,20 @@ export function keystone(layout: BridgeLayout, column: Column): { path: string; 
   };
 }
 
+// Close to the plan the eye cannot tell which side of it the water is on, so it keeps clear of it on both.
+const JUST_UNDER = 0.97;
+const JUST_OVER = 1.04;
+/** The first expense wets the bed, also beside a plan it is nothing to. */
+const FILM = 0.015;
+
+/** How high the water stands: 0 dry, 1 exactly the plan. Dry without a plan. */
+export function waterShare(plannedKm: number | null, totalKm: number): number {
+  if (plannedKm === null || plannedKm <= 0 || totalKm <= 0) return 0;
+  if (totalKm === plannedKm) return 1;
+  const share = totalKm / plannedKm;
+  return share < 1 ? clamp(share, FILM, JUST_UNDER) : clamp(share, JUST_OVER, HIGHEST_WATER);
+}
+
 /** Where the surface is for a share of the plan: 0 an empty bed, 1 exactly the plan; `null`, without a plan, is dry too. */
 export function waterLevel(layout: BridgeLayout, share: number | null): number {
   return round(layout.bed - clamp(share ?? 0, 0, HIGHEST_WATER) * PLAN_SHARE * (layout.bed - layout.crown));

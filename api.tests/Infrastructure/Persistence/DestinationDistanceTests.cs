@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using System.Data.Common;
 using TravelPlanner.Api.Infrastructure.Persistence;
 using TravelPlanner.Infrastructure.Repositories;
 using Xunit;
@@ -55,17 +53,6 @@ public sealed class DestinationDistanceTests
         Assert.Contains("ORDER BY", placesSql);
         Assert.Contains("LIMIT", placesSql);
         await transaction.RollbackAsync();
-    }
-
-    private sealed class ReadCommands : DbCommandInterceptor
-    {
-        public List<string> Sql { get; } = [];
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
-            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-        {
-            Sql.Add(command.CommandText);
-            return ValueTask.FromResult(result);
-        }
     }
 
     [Fact]

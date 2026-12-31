@@ -2,7 +2,7 @@ import { mix, smooth, softPath } from "../lib/landscape-strips";
 import { nameSpacing, nameTop, phoneOutline, phonePicture, type PhoneSize, phoneWave, TAGS_GAP } from "../lib/places-layout";
 import { PHONE_LINE_Y, phoneRibbon, phoneStream, seenRuns } from "../lib/ribbon-paths";
 import type { Ground } from "./ground";
-import { px } from "./parts";
+import { px } from "../components/tok/parts";
 import type { RibbonParts, RowParts } from "./place-parts";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

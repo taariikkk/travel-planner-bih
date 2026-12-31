@@ -7,21 +7,26 @@ public sealed class ExpenseTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 26, 10, 0, 0, TimeSpan.Zero);
     private static readonly Guid TripId = Guid.NewGuid();
+    private static readonly Guid DayId = Guid.NewGuid();
 
     public static TheoryData<decimal> InvalidAmounts => new() { 0m, -1m, 100_000.01m, 12.345m, 0.001m };
 
     [Fact]
     public void Create_keeps_what_was_entered()
     {
-        var expense = Expense.Create(TripId, ExpenseCategory.Food, 12.40m, "  Ćevapi  ", Now);
+        var expense = Expense.Create(TripId, ExpenseCategory.Food, 12.40m, "  Ćevapi  ", Now, DayId);
 
         Assert.NotEqual(Guid.Empty, expense.Id);
-        Assert.Equal(TripId, expense.TripId);
+        Assert.Equal((TripId, DayId), (expense.TripId, expense.TripDayId));
         Assert.Equal(ExpenseCategory.Food, expense.Category);
         Assert.Equal(12.40m, expense.AmountKM);
         Assert.Equal("Ćevapi", expense.Description);
         Assert.Equal(Now, expense.CreatedAt);
     }
+
+    [Fact]
+    public void An_expense_needs_no_day() =>
+        Assert.Null(Expense.Create(TripId, ExpenseCategory.Food, 12.40m, null, Now).TripDayId);
 
     [Theory]
     [InlineData(0.01)]
@@ -63,24 +68,24 @@ public sealed class ExpenseTests
     [Fact]
     public void Update_replaces_every_detail_and_keeps_when_it_was_added()
     {
-        var expense = Expense.Create(TripId, ExpenseCategory.Food, 10m, "Ručak", Now);
+        var expense = Expense.Create(TripId, ExpenseCategory.Food, 10m, "Ručak", Now, DayId);
         var id = expense.Id;
 
-        expense.Update(ExpenseCategory.Transport, 24m, description: null);
+        expense.Update(ExpenseCategory.Transport, 24m, description: null, tripDayId: null);
 
         Assert.Equal(id, expense.Id);
-        Assert.Equal((ExpenseCategory.Transport, 24m, null, Now), (expense.Category, expense.AmountKM, expense.Description, expense.CreatedAt));
+        Assert.Equal((ExpenseCategory.Transport, 24m, null, null, Now), (expense.Category, expense.AmountKM, expense.Description, expense.TripDayId, expense.CreatedAt));
     }
 
     [Fact]
     public void A_refused_update_changes_nothing()
     {
-        var expense = Expense.Create(TripId, ExpenseCategory.Food, 10m, "Ručak", Now);
+        var expense = Expense.Create(TripId, ExpenseCategory.Food, 10m, "Ručak", Now, DayId);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => expense.Update(ExpenseCategory.Transport, 0m, "Taksi"));
-        Assert.Throws<ArgumentException>(() => expense.Update(ExpenseCategory.Transport, 24m, new string('a', 121)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => expense.Update(ExpenseCategory.Transport, 0m, "Taksi", tripDayId: null));
+        Assert.Throws<ArgumentException>(() => expense.Update(ExpenseCategory.Transport, 24m, new string('a', 121), tripDayId: null));
 
-        Assert.Equal((ExpenseCategory.Food, 10m, "Ručak"), (expense.Category, expense.AmountKM, expense.Description));
+        Assert.Equal((ExpenseCategory.Food, 10m, "Ručak", DayId), (expense.Category, expense.AmountKM, expense.Description, expense.TripDayId));
     }
 
     [Fact]

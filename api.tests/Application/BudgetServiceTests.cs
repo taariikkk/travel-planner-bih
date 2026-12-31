@@ -13,6 +13,7 @@ public sealed class BudgetServiceTests
     private static readonly DateTimeOffset Now = new(2026, 12, 26, 10, 0, 0, TimeSpan.Zero);
     private static readonly Guid UserId = Guid.NewGuid();
     private static readonly Guid OtherUserId = Guid.NewGuid();
+    private const string PhotoUrl = "https://upload.wikimedia.org/a.jpg";
 
     private readonly InMemoryTripRepository trips = new();
     private readonly InMemoryExpenseRepository expenses;
@@ -96,8 +97,63 @@ public sealed class BudgetServiceTests
 
         var budget = await service.UpdateExpenseAsync(UserId, trip, added.Id, new("transport", 24m, null), default);
 
-        Assert.Equal(new ExpenseResponse(added.Id, "transport", 24m, null, Now), Assert.Single(budget!.Expenses));
+        Assert.Equal(new ExpenseResponse(added.Id, "transport", 24m, null, null, Now), Assert.Single(budget!.Expenses));
         Assert.Equal(24m, budget.TotalKm);
+    }
+
+    [Fact]
+    public async Task An_expense_stays_on_its_day_until_it_is_moved_or_taken_off()
+    {
+        var trip = await PlanAsync();
+        var added = Assert.Single((await AddAsync(trip, "food", 10m, dayNumber: 2)).Expenses);
+        Assert.Equal(2, added.DayNumber);
+
+        var moved = await service.UpdateExpenseAsync(UserId, trip, added.Id, new("food", 10m, null, DayNumber: 3), default);
+        Assert.Equal(3, Assert.Single(moved!.Expenses).DayNumber);
+        // Left out, like a description that is left out.
+        var takenOff = await service.UpdateExpenseAsync(UserId, trip, added.Id, new("food", 10m, null), default);
+        Assert.Null(Assert.Single(takenOff!.Expenses).DayNumber);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(4)]
+    public async Task A_day_that_the_trip_does_not_have_is_refused_and_changes_nothing(int dayNumber)
+    {
+        var trip = await PlanAsync();
+        var kept = Assert.Single((await AddAsync(trip, "food", 10m, "Ručak", dayNumber: 1)).Expenses);
+        ExpenseRequest request = new("transport", 24m, null, dayNumber);
+
+        await Assert.ThrowsAsync<UnknownTripDayException>(() => service.AddExpenseAsync(UserId, trip, request, default));
+        await Assert.ThrowsAsync<UnknownTripDayException>(() => service.UpdateExpenseAsync(UserId, trip, kept.Id, request, default));
+
+        Assert.Equal(kept, Assert.Single((await service.GetAsync(UserId, trip, default))!.Expenses));
+    }
+
+    [Fact]
+    public async Task A_full_trip_and_a_missing_expense_are_told_before_a_missing_day()
+    {
+        var trip = await PlanAsync();
+        ExpenseRequest request = new("food", 1m, null, DayNumber: 99);
+        await Assert.ThrowsAsync<UnknownExpenseException>(() => service.UpdateExpenseAsync(UserId, trip, Guid.NewGuid(), request, default));
+
+        for (var added = 0; added < Expense.MaxPerTrip; added++)
+            await expenses.AddAsync(Expense.Create(trip, ExpenseCategory.Food, 1m, null, Now), default);
+        await Assert.ThrowsAsync<ExpenseLimitException>(() => service.AddExpenseAsync(UserId, trip, request, default));
+    }
+
+    [Fact]
+    public async Task Money_stays_when_a_shorter_trip_drops_its_day()
+    {
+        var trip = await PlanAsync();
+        await AddAsync(trip, "food", 10m, dayNumber: 3);
+        await AddAsync(trip, "food", 5m, dayNumber: 1);
+
+        Reschedule(trip, dayCount: 2);
+        var shorter = await service.GetAsync(UserId, trip, default);
+        Assert.Equal(15m, shorter!.TotalKm);
+        Assert.Equal([(5m, 1), (10m, null)], shorter.Expenses.OrderBy(expense => expense.AmountKm).Select(expense => (expense.AmountKm, expense.DayNumber)));
     }
 
     [Fact]
@@ -175,7 +231,22 @@ public sealed class BudgetServiceTests
 
         var second = await PlanAsync();
         expenses.BeforeNextWrite = () => trips.DeleteAsync(second, UserId, default);
-        Assert.Null(await service.AddExpenseAsync(UserId, second, change, default));
+        Assert.Null(await service.AddExpenseAsync(UserId, second, change with { DayNumber = 1 }, default));
+    }
+
+    [Fact]
+    public async Task Losing_to_a_shorter_trip_in_another_tab_is_answered_as_a_missing_day()
+    {
+        var trip = await PlanAsync();
+        var kept = Assert.Single((await AddAsync(trip, "food", 10m)).Expenses);
+        ExpenseRequest onLastDay = new("food", 11m, null, DayNumber: 3);
+
+        expenses.BeforeNextWrite = () => { Reschedule(trip, dayCount: 2); return Task.CompletedTask; };
+        await Assert.ThrowsAsync<UnknownTripDayException>(() => service.AddExpenseAsync(UserId, trip, onLastDay, default));
+
+        Reschedule(trip, dayCount: 3);
+        expenses.BeforeNextWrite = () => { Reschedule(trip, dayCount: 2); return Task.CompletedTask; };
+        await Assert.ThrowsAsync<UnknownTripDayException>(() => service.UpdateExpenseAsync(UserId, trip, kept.Id, onLastDay, default));
     }
 
     [Fact]
@@ -216,15 +287,66 @@ public sealed class BudgetServiceTests
         Assert.Equal([(newer, 0m), (older, 10m)], list.Select(trip => (trip.TripId, trip.TotalKm)));
     }
 
-    private async Task<Guid> PlanAsync(string title = "Hercegovina", DateTimeOffset? now = null, Guid? userId = null)
+    [Fact]
+    public async Task The_list_splits_every_total_by_category_as_the_budget_of_the_trip_does()
     {
-        var trip = Trip.Plan(userId ?? UserId, title, new DateOnly(2027, 5, 12), 3, 2, [], now ?? Now);
+        var spent = await PlanAsync("Spent");
+        await AddAsync(spent, "food", 100m);
+        await AddAsync(spent, "transport", 60m);
+        await AddAsync(spent, "food", 12.40m);
+        await PlanAsync("Empty", Now.AddHours(1));
+        var foreign = await PlanAsync("Foreign", userId: OtherUserId);
+        await service.AddExpenseAsync(OtherUserId, foreign, new("food", 500m, null), default);
+
+        var list = await service.ListAsync(UserId, default);
+
+        Assert.Equal([("Empty", 2, 0m), ("Spent", 2, 172.40m)], list.Select(trip => (trip.Title, trip.Travelers, trip.TotalKm)));
+        Assert.Equal([0m, 0m, 0m, 0m, 0m], list[0].ByCategory.Select(category => category.AmountKm));
+        Assert.Equal((await service.GetAsync(UserId, spent, default))!.ByCategory, list[1].ByCategory);
+    }
+
+    [Fact]
+    public async Task A_budget_carries_the_first_destination_and_a_photo_only_with_its_credit()
+    {
+        var mostar = AddDestination("mostar", photoAuthor: "Autor");
+        var neum = AddDestination("neum", photoAuthor: null);
+        var photographed = await PlanAsync("Photographed", destinations: [mostar, neum]);
+        var uncredited = await PlanAsync("Uncredited", destinations: [neum, mostar]);
+        var nowhere = await PlanAsync("Nowhere");
+
+        var listed = (await service.ListAsync(UserId, default)).ToDictionary(trip => trip.TripId, trip => trip.Destination);
+
+        Assert.Equal((mostar, "mostar", PhotoUrl, "Autor"),
+            (listed[photographed]!.Id, listed[photographed]!.Slug, listed[photographed]!.ImageUrl, listed[photographed]!.ImageAttribution?.Author));
+        Assert.Equal((neum, null, null), (listed[uncredited]!.Id, listed[uncredited]!.ImageUrl, listed[uncredited]!.ImageAttribution));
+        Assert.Null(listed[nowhere]);
+        foreach (var trip in new[] { photographed, uncredited, nowhere })
+            Assert.Equal(listed[trip], (await service.GetAsync(UserId, trip, default))!.Destination);
+    }
+
+    private async Task<Guid> PlanAsync(string title = "Hercegovina", DateTimeOffset? now = null, Guid? userId = null, Guid[]? destinations = null)
+    {
+        var trip = Trip.Plan(userId ?? UserId, title, new DateOnly(2027, 5, 12), 3, 2, destinations ?? [], now ?? Now);
         await trips.AddAsync(trip, default);
         return trip.Id;
     }
 
-    private async Task<TripBudgetResponse> AddAsync(Guid tripId, string category, decimal amount, string? description = null) =>
-        (await service.AddExpenseAsync(UserId, tripId, new(category, amount, description), default))!;
+    private Guid AddDestination(string slug, string? photoAuthor)
+    {
+        var destination = new Destination
+        {
+            Id = Guid.NewGuid(), Slug = slug, Name = slug, Type = "city", Region = "Federacija BiH", IsDestination = true,
+            ImageUrl = PhotoUrl, ImageAuthor = photoAuthor, ImageLicense = "CC BY 4.0", ImageSourceUrl = "https://commons.wikimedia.org/wiki/File:A.jpg",
+        };
+        trips.Destinations.Add(destination.Id, destination);
+        return destination.Id;
+    }
+
+    private async Task<TripBudgetResponse> AddAsync(Guid tripId, string category, decimal amount, string? description = null, int? dayNumber = null) =>
+        (await service.AddExpenseAsync(UserId, tripId, new(category, amount, description, dayNumber), default))!;
+
+    private void Reschedule(Guid tripId, int dayCount) =>
+        trips.Stored(tripId).Reschedule(new DateOnly(2027, 5, 12), dayCount, removePlannedDays: true, Now);
 
     private sealed class Clock : TimeProvider
     {

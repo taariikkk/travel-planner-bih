@@ -1,6 +1,6 @@
 import type { MotionValue } from "motion/react";
 import type { Course, PhoneCourse } from "../lib/ribbon-paths";
-import { one } from "./parts";
+import { one } from "../components/tok/parts";
 
 type Moving = (start: number) => MotionValue<number>;
 

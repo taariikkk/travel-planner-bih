@@ -1,3 +1,5 @@
+import type { PlanState } from "./budget";
+import type { RowSum } from "./budget-rows";
 import type { TripTiming } from "./dashboard";
 import type { PlaceCopy } from "./place-sentences";
 
@@ -100,6 +102,22 @@ export function formatTripDay(dayNumber: number, date: string | null, language: 
 export function formatDayDate(date: string, language: Language): string {
   const { day, month, weekday } = dateParts(date, language);
   return language === "bs" ? `${weekday} ${day}. ${Number(date.slice(5, 7))}.` : `${weekday} ${month.slice(0, 3)} ${day}`;
+}
+
+/** "Pet 14.", in English "Fri 14"; without dates "3. dan", and without a day "Bez dana". */
+export function formatExpenseDay(dayNumber: number | null, date: string | null, language: Language): string {
+  if (dayNumber === null) return text[language].budget.noDay;
+  if (!date) return text[language].budget.dayNumber(dayNumber);
+  const { day, weekday } = dateParts(date, language);
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${language === "bs" ? `${day}.` : day}`;
+}
+
+/** Where a trip stands, for its row among all budgets: "U toku, 4. dan od 7", "Počinje sutra". */
+export function formatTripState(timing: TripTiming, dayCount: number, language: Language): string {
+  const { state } = text[language].budget.rows;
+  if (timing.kind === "undated" || timing.kind === "past") return state[timing.kind];
+  if (timing.kind === "upcoming") return timing.daysUntil === 1 ? state.tomorrow : state.startsIn(timing.daysUntil);
+  return timing.currentDay === 1 ? state.today : state.current(timing.currentDay, dayCount);
 }
 
 /** The day of the month alone, "8.", in English "8", and the first letters of its month: for an arch too narrow for more. */
@@ -219,11 +237,16 @@ export function formatBestTime(months: readonly number[] | null | undefined, sea
   return words.inSeasons(joinNames(known.map((season) => words.seasonsIn[season]), language));
 }
 
-/** German writes numbers like Bosnian, for browsers without Bosnian; they would fall back to their own language. */
-const numberLocales: Record<Language, string[]> = { bs: ["bs-BA", "de-DE"], en: ["en-GB"] };
+/**
+ * German writes numbers like Bosnian. Bosnian itself is never asked for: Chrome and Edge say that they know it and then
+ * write "1,250.50", and only Node writes it right, so a test of the text alone would not notice.
+ */
+const numberLocales: Record<Language, string> = { bs: "de-DE", en: "en-GB" };
+export const numberFormat = (language: Language, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(numberLocales[language], options);
+
 const amountFormats = (language: Language) => ({
-  whole: new Intl.NumberFormat(numberLocales[language], { maximumFractionDigits: 0 }),
-  cents: new Intl.NumberFormat(numberLocales[language], { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  whole: numberFormat(language, { maximumFractionDigits: 0 }),
+  cents: numberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 });
 const amountNumbers: Record<Language, ReturnType<typeof amountFormats>> = { bs: amountFormats("bs"), en: amountFormats("en") };
 
@@ -237,6 +260,9 @@ export function formatAmount(amount: number, language: Language, cents: "auto" |
 export function formatKm(amount: number, language: Language, cents: "auto" | "always" = "auto"): string {
   return `${formatAmount(amount, language, cents)} ${text[language].destinationPage.story.currency}`;
 }
+
+/** A sentence that never breaks between an amount and its currency. */
+export const keepAmounts = (sentence: string) => sentence.replace(/(\d) (?=KM|BAM|€)/g, "$1\u00a0");
 
 /** An amount that is already in EUR (`toEur`): "409,03 €", in English "€409.03". */
 export function formatEur(eur: number, language: Language): string {
@@ -258,9 +284,27 @@ export function formatPlanUse(totalKm: number, plannedKm: number | null, languag
   return totalKm > 0 ? `${formatKm(totalKm, language)}, ${noPlan}` : noPlan;
 }
 
+/** The way to the budget of a trip, with what is left there: "Budžet: ostalo 447,70 od 1.400 KM". */
+export function formatBudgetLine({ kind, amountKm }: PlanState, { plannedKm, totalKm }: { plannedKm: number | null; totalKm: number }, language: Language): string {
+  const { name, leftOf, rows } = text[language].budget;
+  if (plannedKm === null) return `${name}: ${formatPlanUse(totalKm, null, language)}`;
+  return `${name}: ${kind === "over" ? rows.over(formatKm(amountKm, language)) : leftOf(formatAmount(amountKm, language), formatKm(plannedKm, language))}`;
+}
+
+/** What was spent on a trip and what of, in two parts; `short` puts all of it into the first one, for a narrow row. */
+export function formatRowSum(sum: RowSum, language: Language, short = false): [string, string | null] {
+  const { rows } = text[language].budget;
+  const km = (amount: number) => formatKm(amount, language);
+  if (sum.kind === "nothing" || sum.kind === "only-plan") return [sum.kind === "nothing" ? rows.noPlan : rows.plan(km(sum.plannedKm)), short ? null : rows.nothingSpent];
+  if (short) return [sum.kind === "no-plan" ? km(sum.amountKm) : formatPlanUse(sum.amountKm, sum.plannedKm, language), null];
+  if (sum.kind === "no-plan") return [km(sum.amountKm), text[language].budget.noPlan];
+  if (sum.kind === "over") return [km(sum.amountKm), rows.over(km(sum.overKm))];
+  return [km(sum.amountKm), sum.kind === "past" ? rows.ofWithRest(km(sum.plannedKm), formatAmount(sum.leftKm, language)) : rows.of(km(sum.plannedKm))];
+}
+
 /** A KM (BAM) range per the language: "45–80 KM" in Bosnian, "45–80 BAM" in English. */
 export function formatKmRange(range: { min: number; max: number }, language: Language): string {
-  const number = new Intl.NumberFormat(numberLocales[language], { maximumFractionDigits: 2 });
+  const number = numberFormat(language, { maximumFractionDigits: 2 });
   const amount = range.min === range.max ? number.format(range.max) : `${number.format(range.min)}–${number.format(range.max)}`;
   return `${amount} ${text[language].destinationPage.story.currency}`;
 }
@@ -731,6 +775,7 @@ export const text = {
       },
       said: {
         expense: (amount: string) => `Trošak je sačuvan: ${amount}.`,
+        expenseRemoved: (amount: string) => `Trošak je obrisan: ${amount}.`,
         plan: (amount: string) => `Budžet putovanja je ${amount}.`,
         planRemoved: "Putovanje je sada bez plana budžeta.",
         stay: (name: string, count: number) => `${name}: ${count} ${pluralBs(count, "noć", "noći", "noći")} u planu.`,
@@ -809,75 +854,125 @@ export const text = {
       },
     },
     budget: {
-      title: ["Budžet", "svakog putovanja."],
-      description: "Koliko je planirano, koliko potrošeno i koliko još ostaje.",
       loading: "Učitavamo budžet…",
       loadError: "Budžet trenutno ne možemo učitati.",
       retry: "Pokušaj ponovo",
-      emptyTitle: ["Još nema putovanja,", "pa ni troškova."],
-      emptyText: "Kreiraj putovanje, a njegov budžet će se pojaviti ovdje.",
+      emptyTitle: "Još nema putovanja, pa ni troškova.",
       emptyAction: "Otvori putovanja",
+      rows: {
+        label: "Putovanja",
+        state: {
+          current: (day: number, days: number) => `U toku, ${day}. dan od ${days}`,
+          today: "Počinje danas",
+          tomorrow: "Počinje sutra",
+          startsIn: (days: number) => `Počinje za ${days} ${pluralBs(days, "dan", "dana", "dana")}`,
+          undated: "Bez datuma",
+          past: "Prošlo",
+        },
+        plan: (amount: string) => `Plan ${amount}`,
+        noPlan: "Bez plana",
+        nothingSpent: "ništa potrošeno",
+        of: (plan: string) => `od ${plan}`,
+        ofWithRest: (plan: string, left: string) => `od ${plan}, ostalo ${left}`,
+        over: (amount: string) => `${amount} preko plana`,
+        together: (total: string) => `Na svim putovanjima zajedno otišlo je ${total}.`,
+      },
+      expensesLoading: "Učitavamo troškove…",
+      expensesError: "Troškove trenutno ne možemo učitati.",
       name: "Budžet",
       noPlan: "bez plana",
       ofPlan: (total: string, plan: string) => `${total} od ${plan}`,
+      leftOf: (left: string, plan: string) => `ostalo ${left} od ${plan}`,
       categories: { accommodation: "Smještaj", food: "Hrana", transport: "Prijevoz", activities: "Aktivnosti", other: "Ostalo" },
-      percent: (share: number) => (share === 0 ? "<1 %" : `${share} %`),
+      /** After an amount: "28 KM za hranu". */
+      spentOn: { accommodation: "smještaj", food: "hranu", transport: "prijevoz", activities: "aktivnosti", other: "ostalo" },
+      noDay: "Bez dana",
+      today: "Danas",
+      dayNumber: (day: number) => `${day}. dan`,
       details: {
-        /** Follows the total, so the two read as one sentence. */
-        spentOf: (plan: string) => `potrošeno od ${plan}`,
-        spentSoFar: "potrošeno do sada",
-        left: (amount: string) => `Ostalo ${amount}`,
-        spent: "Plan je tačno potrošen",
-        over: (amount: string) => `Plan je probijen za ${amount}`,
-        perPerson: (amount: string) => `${amount} po osobi`,
+        back: "Svi budžeti",
+        /** Each one is followed by the large amount, so the two read as one sentence. */
+        leftOf: (plan: string) => `Od ${plan} ostalo je`,
+        overPlan: (plan: string) => `Plan od ${plan} pređen je za`,
+        left: "Ostalo je",
+        over: "Preko plana je",
+        planIs: (plan: string) => `Plan je ${plan}.`,
+        spentSoFar: "Potrošeno je",
+        nothingYet: "Još nema plana ni troškova",
+        inEur: (amount: string) => `U eurima je to ${amount}.`,
+        moreDays: (days: number, daily: string) => `Za još ${days} ${pluralBs(days, "dan", "dana", "dana")} to je ${daily} dnevno.`,
+        allDays: (days: number, daily: string) => `Za ${days} ${pluralBs(days, "dan", "dana", "dana")} puta to je ${daily} dnevno.`,
+        lastDay: "Zadnji je dan, pa je to za danas.",
+        total: (total: string, each: string | null) => (each === null ? `Potrošeno je ${total}.` : `Potrošeno je ${total}, po osobi ${each}.`),
+        each: (amount: string) => `Po osobi ${amount}.`,
+        spent: "Plan je tačno potrošen.",
+        start: "Upiši koliko planiraš potrošiti, ili dodaj prvi trošak i bez plana.",
         add: "Dodaj trošak",
+        addTo: (category: string) => `Dodaj trošak: ${category}`,
+        closeForm: "Zatvori formu",
         setPlan: "Postavi plan",
-        editPlan: "Izmijeni plan",
+        editPlan: "Promijeni plan",
         withEur: "Uz EUR",
         byCategory: "Po kategorijama",
-        expenses: "Troškovi",
-        noExpenses: "Još nema troškova. Upiši prvi čim nešto platiš.",
-        expenseGone: "Ovaj trošak je u međuvremenu obrisan.",
+        noneYet: "Još nema troškova.",
+        edit: (what: string) => `Izmijeni: ${what}`,
+        dayByDay: "Dan po dan",
+        count: (count: number, each: string | null) => `${count} ${pluralBs(count, "trošak", "troška", "troškova")}${each === null ? "" : `, ${each} po osobi`}.`,
+        howToEdit: "Klikni na trošak da ga izmijeniš.",
+        noExpenses: "Ovdje će stajati svaki trošak.",
+        noneThatDay: "Bez troškova.",
       },
       said: {
-        added: (what: string) => `Dodano: ${what}.`,
-        changed: (what: string) => `Izmijenjeno: ${what}.`,
-        removed: (what: string) => `Obrisano: ${what}.`,
-        planSet: (amount: string) => `Plan je ${amount}.`,
+        added: (amount: string, what: string) => `${amount} za ${what}, upisano.`,
+        changed: "Trošak je izmijenjen.",
+        removed: (what: string) => `${what}, obrisano.`,
+        plan: (amount: string) => `Plan je sada ${amount}.`,
         planRemoved: "Plan je uklonjen.",
-        none: (total: string) => `Ukupno ${total}.`,
-        left: (total: string, amount: string) => `Ukupno ${total}, ostalo ${amount}.`,
-        spent: (total: string) => `Ukupno ${total}, plan je tačno potrošen.`,
-        over: (total: string, amount: string) => `Ukupno ${total}, plan je probijen za ${amount}.`,
+        expenseGone: "Ovaj trošak je u međuvremenu obrisan.",
+        notUndone: "Nije poništeno. Pokušaj ponovo.",
+        notAdded: (amount: string, what: string) => `Server nije potvrdio ${amount} za ${what}. Provjeri, i upiši ponovo ako nedostaje.`,
+        notSaved: "Server nije potvrdio zadnju izmjenu. Provjeri i pokušaj ponovo.",
+        /** What was said about a trip that is not the one on the screen. */
+        elsewhere: (title: string, said: string) => `„${title}“: ${said}`,
+        undo: "Poništi",
       },
       form: {
         addTitle: "Novi trošak",
-        editTitle: "Izmijeni trošak",
+        editTitle: "Izmjena troška",
         amount: "Iznos u KM",
         amountHint: "Npr. 24 ili 12,50",
+        readAs: (amount: string) => `To je ${amount}.`,
         category: "Kategorija",
-        description: "Opis, ako želiš",
-        descriptionPlaceholder: "Npr. ručak u Mostaru",
-        save: "Sačuvaj trošak",
+        day: "Dan",
+        description: "Opis, nije obavezan",
+        descriptionPlaceholder: "Opis, ako želiš",
+        add: "Upiši",
+        adding: "Upisujemo…",
+        save: "Sačuvaj",
         saving: "Spremamo…",
         cancel: "Odustani",
-        delete: "Obriši",
-        deleteTitle: "Obrisati trošak?",
-        deleteText: (what: string) => `Iz budžeta se briše: ${what}. Ovo se ne može vratiti.`,
-        deleteConfirm: "Obriši trošak",
+        delete: "Obriši trošak",
         deleting: "Brišemo…",
-        keep: "Zadrži trošak",
-        planTitle: "Plan za putovanje",
-        planText: "Koliko ukupno želiš potrošiti, za sve putnike zajedno.",
+        planTitle: "Koliko planiraš potrošiti na cijelo putovanje?",
+        plan: "Plan u KM",
+        less: "50 KM manje",
+        more: "50 KM više",
+        outlook: {
+          left: (spent: string, left: string) => `Potrošeno je ${spent}, pa ostaje ${left}.`,
+          over: (amount: string) => `Već je potrošeno ${amount} više.`,
+          spent: "Plan bi bio tačno potrošen.",
+          daily: (amount: string) => `To je ${amount} po danu.`,
+        },
         savePlan: "Sačuvaj plan",
         removePlan: "Ukloni plan",
+        removing: "Uklanjamo…",
         errors: {
           empty: "Upiši iznos.",
           format: "Upiši iznos brojevima, npr. 24 ili 12,50.",
           decimals: "Iznos može imati najviše dvije decimale.",
           range: (min: string, max: string) => `Iznos može biti od ${min} do ${max}.`,
-          category: "Odaberi kategoriju.",
           invalid: "Provjeri unesene podatke i pokušaj ponovo.",
+          dayGone: "Tog dana više nema na putovanju. Odaberi drugi, ili upiši trošak bez dana.",
           expenseLimit: "Ovo putovanje ima 500 troškova, koliko najviše može. Obriši neki pa pokušaj ponovo.",
           tripGone: "Ovo putovanje više ne postoji.",
           notSaved: "Trošak nije sačuvan. Pokušaj ponovo.",
@@ -1744,6 +1839,7 @@ export const text = {
       },
       said: {
         expense: (amount: string) => `Expense saved: ${amount}.`,
+        expenseRemoved: (amount: string) => `Expense deleted: ${amount}.`,
         plan: (amount: string) => `The budget of this trip is ${amount}.`,
         planRemoved: "This trip no longer has a budget.",
         stay: (name: string, count: number) => `${name}: ${count} ${count === 1 ? "night" : "nights"} in the plan.`,
@@ -1821,74 +1917,122 @@ export const text = {
       },
     },
     budget: {
-      title: ["The budget", "of every trip."],
-      description: "What you planned, what you have spent and what is still left.",
       loading: "Loading the budget…",
       loadError: "We cannot load the budget right now.",
       retry: "Try again",
-      emptyTitle: ["No trips yet,", "so no expenses either."],
-      emptyText: "Create a trip and its budget will appear here.",
+      emptyTitle: "No trips yet, so no expenses either.",
       emptyAction: "Open trips",
+      rows: {
+        label: "Trips",
+        state: {
+          current: (day: number, days: number) => `Under way, day ${day} of ${days}`,
+          today: "Starts today",
+          tomorrow: "Starts tomorrow",
+          startsIn: (days: number) => `Starts in ${days} days`,
+          undated: "No dates yet",
+          past: "Past",
+        },
+        plan: (amount: string) => `Plan ${amount}`,
+        noPlan: "No plan",
+        nothingSpent: "nothing spent",
+        of: (plan: string) => `of ${plan}`,
+        ofWithRest: (plan: string, left: string) => `of ${plan}, ${left} left`,
+        over: (amount: string) => `${amount} over the plan`,
+        together: (total: string) => `All trips together: ${total} spent.`,
+      },
+      expensesLoading: "Loading the expenses…",
+      expensesError: "We cannot load the expenses right now.",
       name: "Budget",
       noPlan: "no plan",
       ofPlan: (total: string, plan: string) => `${total} of ${plan}`,
-      categories: { accommodation: "Accommodation", food: "Food", transport: "Transport", activities: "Activities", other: "Other" },
-      percent: (share: number) => (share === 0 ? "<1%" : `${share}%`),
+      leftOf: (left: string, plan: string) => `${left} of ${plan} left`,
+      categories: { accommodation: "Stays", food: "Food", transport: "Transport", activities: "Activities", other: "Other" },
+      spentOn: { accommodation: "stays", food: "food", transport: "transport", activities: "activities", other: "other things" },
+      noDay: "No day",
+      today: "Today",
+      dayNumber: (day: number) => `Day ${day}`,
       details: {
-        spentOf: (plan: string) => `spent of ${plan}`,
-        spentSoFar: "spent so far",
-        left: (amount: string) => `${amount} left`,
-        spent: "The plan is spent exactly",
-        over: (amount: string) => `${amount} over the plan`,
-        perPerson: (amount: string) => `${amount} per person`,
+        back: "All budgets",
+        leftOf: (plan: string) => `Left of ${plan}`,
+        overPlan: (plan: string) => `Over the ${plan} plan by`,
+        left: "Left to spend",
+        over: "Over the plan by",
+        planIs: (plan: string) => `The plan is ${plan}.`,
+        spentSoFar: "Spent so far",
+        nothingYet: "No plan and no expenses yet",
+        inEur: (amount: string) => `In euros that is ${amount}.`,
+        moreDays: (days: number, daily: string) => `That is ${daily} a day for ${days} more ${days === 1 ? "day" : "days"}.`,
+        allDays: (days: number, daily: string) => `That is ${daily} a day for a ${days}-day trip.`,
+        lastDay: "It is the last day, so all of it is for today.",
+        total: (total: string, each: string | null) => (each === null ? `${total} spent.` : `${total} spent, ${each} per person.`),
+        each: (amount: string) => `${amount} per person.`,
+        spent: "The plan is spent exactly.",
+        start: "Enter how much you plan to spend, or add the first expense without a plan.",
         add: "Add an expense",
+        addTo: (category: string) => `Add an expense: ${category}`,
+        closeForm: "Close the form",
         setPlan: "Set a plan",
         editPlan: "Change the plan",
         withEur: "With EUR",
         byCategory: "By category",
-        expenses: "Expenses",
-        noExpenses: "No expenses yet. Add the first one as soon as you pay for something.",
-        expenseGone: "This expense was deleted in the meantime.",
+        noneYet: "No expenses yet.",
+        edit: (what: string) => `Change: ${what}`,
+        dayByDay: "Day by day",
+        count: (count: number, each: string | null) => `${count} ${count === 1 ? "expense" : "expenses"}${each === null ? "" : `, ${each} per person`}.`,
+        howToEdit: "Choose an expense to change it.",
+        noExpenses: "Every expense will be listed here.",
+        noneThatDay: "No expenses.",
       },
       said: {
-        added: (what: string) => `Added: ${what}.`,
-        changed: (what: string) => `Changed: ${what}.`,
-        removed: (what: string) => `Deleted: ${what}.`,
-        planSet: (amount: string) => `The plan is ${amount}.`,
+        added: (amount: string, what: string) => `${amount} for ${what}, added.`,
+        changed: "The expense is changed.",
+        removed: (what: string) => `${what}, deleted.`,
+        plan: (amount: string) => `The plan is now ${amount}.`,
         planRemoved: "The plan is removed.",
-        none: (total: string) => `${total} in total.`,
-        left: (total: string, amount: string) => `${total} in total, ${amount} left.`,
-        spent: (total: string) => `${total} in total, the plan is spent exactly.`,
-        over: (total: string, amount: string) => `${total} in total, ${amount} over the plan.`,
+        expenseGone: "This expense was deleted in the meantime.",
+        notUndone: "Not undone. Try again.",
+        notAdded: (amount: string, what: string) => `The server did not confirm ${amount} for ${what}. Check, and add it again if it is missing.`,
+        notSaved: "The server did not confirm the last change. Check, and try again.",
+        elsewhere: (title: string, said: string) => `“${title}”: ${said}`,
+        undo: "Undo",
       },
       form: {
         addTitle: "New expense",
-        editTitle: "Edit the expense",
+        editTitle: "Change the expense",
         amount: "Amount in BAM",
         amountHint: "E.g. 24 or 12.50",
+        readAs: (amount: string) => `That is ${amount}.`,
         category: "Category",
-        description: "Description, if you like",
-        descriptionPlaceholder: "E.g. lunch in Mostar",
-        save: "Save the expense",
+        day: "Day",
+        description: "Description, optional",
+        descriptionPlaceholder: "Description, if you like",
+        add: "Add",
+        adding: "Adding…",
+        save: "Save",
         saving: "Saving…",
         cancel: "Cancel",
-        delete: "Delete",
-        deleteTitle: "Delete the expense?",
-        deleteText: (what: string) => `This removes it from the budget: ${what}. It cannot be undone.`,
-        deleteConfirm: "Delete the expense",
+        delete: "Delete the expense",
         deleting: "Deleting…",
-        keep: "Keep the expense",
-        planTitle: "Plan for the trip",
-        planText: "How much you want to spend altogether, for all travellers.",
+        planTitle: "How much do you plan to spend on the whole trip?",
+        plan: "Plan in BAM",
+        less: "50 BAM less",
+        more: "50 BAM more",
+        outlook: {
+          left: (spent: string, left: string) => `${spent} is spent, so ${left} stays.`,
+          over: (amount: string) => `${amount} more is spent already.`,
+          spent: "The plan would be spent exactly.",
+          daily: (amount: string) => `That is ${amount} a day.`,
+        },
         savePlan: "Save the plan",
         removePlan: "Remove the plan",
+        removing: "Removing…",
         errors: {
           empty: "Enter an amount.",
           format: "Enter the amount in numbers, e.g. 24 or 12.50.",
           decimals: "An amount can have at most two decimals.",
           range: (min: string, max: string) => `An amount can be from ${min} to ${max}.`,
-          category: "Choose a category.",
           invalid: "Check the details and try again.",
+          dayGone: "That day is no longer on the trip. Choose another one, or add the expense without a day.",
           expenseLimit: "This trip has 500 expenses, the most it can keep. Delete one and try again.",
           tripGone: "This trip no longer exists.",
           notSaved: "The expense was not saved. Try again.",

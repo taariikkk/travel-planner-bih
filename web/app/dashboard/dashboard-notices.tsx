@@ -2,7 +2,8 @@
 
 import { useLanguage } from "../components/language-provider";
 import { Notices } from "../components/trips/notices";
-import type { SavedPlace } from "../lib/api";
+import type { Expense, SavedPlace } from "../lib/api";
+import type { Adder } from "../lib/budget-store";
 import { text } from "../lib/i18n";
 import type { OverviewEvent } from "../lib/overview-store";
 import type { Night } from "../lib/trip-nights";
@@ -14,6 +15,7 @@ type Labels = (typeof text)["bs" | "en"]["dashboard"];
 export type Undo =
   | { kind: "nights"; tripId: string; nights: readonly Night[] }
   | { kind: "item"; tripId: string; itemId: string; name: string }
+  | { kind: "expense"; tripId: string; expense: Expense; add: Adder }
   | { kind: "saved"; saved: SavedPlace };
 
 /** What a change did, in whichever language the page is when it is read. */

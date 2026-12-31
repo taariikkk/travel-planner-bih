@@ -1,0 +1,100 @@
+/* The forms for an expense and for the plan. The same ones open in a band of the budget page, under its number and in a
+   dialog of the overview, so they follow the width of what holds them, not of the window. */
+.form { container-type: inline-size; color: var(--limestone); font-family: var(--font-body); }
+.title { margin: 0 0 14px; padding-right: 60px; font-family: var(--font-editorial); font-weight: 400; font-size: 30px; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; }
+.question { margin: 0 0 2px; color: var(--mist); font: 400 16px/1.5 var(--font-body); }
+.fields { display: grid; gap: 14px; }
+.amount { min-width: 0; }
+
+/* The amount is written as large as it will be read, with nothing around it. */
+.money { display: inline-flex; align-items: baseline; gap: .2em; max-width: 100%; font: 400 60px/1.12 var(--font-editorial); letter-spacing: -.034em; white-space: nowrap; cursor: text; }
+.money input {
+  max-width: calc(100cqi - 1.5em); padding: 0; border: 0; background: transparent; color: inherit; caret-color: var(--fill, var(--jade));
+  font: inherit; letter-spacing: inherit; font-variant-numeric: lining-nums tabular-nums; color-scheme: dark;
+}
+.money input::placeholder { color: rgb(236 230 218 / 40%); opacity: 1; }
+.money span { color: var(--stone); font-size: .62em; }
+/* The caret alone would be too little for a field without a border. The outline that all fields have is in globals.css. */
+.money input:focus-visible { outline: none; }
+.money:has(input:focus-visible) { box-shadow: 0 2px 0 -.5px var(--light, var(--jade)); }
+.reading { margin: 2px 0 0; color: var(--mist); font-size: 14px; line-height: 1.5; }
+.reading[data-wrong] { color: var(--limestone); }
+/* No red in the palette: a wrong amount is limestone and says so in words. */
+.reading[data-wrong]::before { content: "! "; font-family: var(--font-editorial); font-weight: 600; }
+.reading:empty { display: none; }
+/* Room for the line under the amount. */
+.form [role="alert"] > p { margin-top: 14px; }
+
+.categories { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.category {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; overflow: hidden; min-height: 48px; padding: 0 20px; border-radius: 999px;
+  box-shadow: inset 0 0 0 2px var(--fill); font-size: 16px; font-weight: 500; line-height: 1.2; cursor: pointer; transition: color .2s ease;
+}
+.category::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--fill); transform: translateY(102%); transition: transform .45s var(--ease-out); }
+.category:has(input:checked) { color: var(--ink); }
+.category:has(input:checked)::before { transform: none; }
+.category:has(input:focus-visible) { outline: 2px solid var(--limestone); outline-offset: 3px; }
+/* Over the whole pill, so the browser scrolls to it and touch finds it, but unseen. */
+.category input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+.extras { display: flex; gap: 10px; min-width: 0; }
+.field {
+  height: 50px; min-width: 0; padding: 0 20px; border: 0; border-radius: 999px; background-color: rgb(236 230 218 / 9%); color: var(--limestone);
+  font: 400 16px/1.4 var(--font-body); color-scheme: dark; transition: background-color .25s ease;
+}
+.field::placeholder { color: var(--mist); opacity: 1; }
+.what { flex: 1; width: 100%; }
+.day {
+  flex: none; appearance: none; min-width: 132px; max-width: 50%; padding-right: 44px; background-repeat: no-repeat; background-position: right 19px center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23ece6da' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5'/%3E%3C/svg%3E");
+}
+.field:disabled { opacity: 1; }
+/* The list of days in our own colours, where the browser can do that. A phone keeps its own, which is made for a thumb. */
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    .day, .day::picker(select) { appearance: base-select; }
+    .day { align-items: center; }
+    .day::picker-icon { display: none; }
+    .day::picker(select) { max-height: 330px; margin-block: 6px; padding: 8px; border: 0; border-radius: 22px; background: #264239; color: var(--limestone); box-shadow: 0 24px 60px rgb(4 10 9 / 65%); }
+    .day option { min-height: 44px; padding: 0 14px; border-radius: 14px; font-size: 15px; }
+    .day option::checkmark { display: none; }
+    .day option:is(:hover, :focus) { background: rgb(236 230 218 / 12%); outline: none; }
+    .day option:checked { background: var(--limestone); color: var(--night); }
+  }
+}
+
+.step { display: flex; align-items: center; gap: 10px; }
+.step .amount { flex: none; margin-right: 12px; }
+.round {
+  display: grid; flex: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--limestone);
+  box-shadow: inset 0 0 0 1.5px rgb(236 230 218 / 40%); transition: background-color .25s ease;
+}
+.outlook { min-height: 26px; margin: 4px 0 0; color: var(--mist); font-size: 16px; line-height: 1.6; }
+
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.quiet {
+  min-height: 48px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--mist); font: 400 15px/1.2 var(--font-body);
+  transition: color .3s ease, background-color .3s ease;
+}
+.quiet:disabled { opacity: .5; }
+.apart { margin-left: auto; }
+
+@media (hover: hover) {
+  .category:hover::before { transform: translateY(72%); }
+  .category:has(input:checked):hover::before { transform: none; }
+  .field:hover, .round:hover { background-color: rgb(236 230 218 / 14%); }
+  .quiet:hover:not(:disabled) { background: rgb(236 230 218 / 8%); color: var(--limestone); }
+}
+/* As in a band on a computer: the day and the description stand beside the amount. */
+@container (min-width: 600px) {
+  .fields { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 28px; }
+  .fields .amount { min-width: 210px; }
+}
+@container (max-width: 379px) {
+  .money { font-size: 52px; }
+  .step { flex-wrap: wrap; }
+  .quiet { padding: 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .category, .category::before, .field, .round, .quiet { animation: none; transition: none; }
+}
