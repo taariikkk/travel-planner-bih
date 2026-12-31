@@ -4,8 +4,8 @@ import {
   stripEdges, stripLook, stripOutline, underline, WIDE_QUERY,
 } from "../lib/landscape-strips";
 import type { GroundLine, GroundStore } from "./ground";
-import { all, one, px } from "./parts";
-import { createSprings, PIXEL, SHARE, type Spring } from "./springs";
+import { all, one, px } from "../components/tok/parts";
+import { createSprings, PIXEL, SHARE, type Spring } from "../components/tok/springs";
 
 /** What the traveller has picked, and what they are looking at. */
 export type LandscapeState = { picked: readonly boolean[]; hovered: number | null };
